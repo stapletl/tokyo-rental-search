@@ -23,7 +23,7 @@ export default defineConfig({
     { name: "3d", testMatch: /viewer3d/ },
   ],
   webServer: [
-    { command: "node tests/support/fakeClaude.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },
+    { command: "node tests/support/serveFakeClaude.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },
     { command: `vite build --mode test && vite preview --mode test --port ${PORT} --strictPort`, port: PORT, timeout: 120_000, reuseExistingServer: !!process.env.REUSE_SERVER },
   ],
 });

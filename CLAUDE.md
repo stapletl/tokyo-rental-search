@@ -1,77 +1,72 @@
 # Tokyo rental search
 
-A demo of plain-language rental search across Greater Tokyo: a web page and an MCP server over the same search engine. It was built in a claude.ai chat, where the page runs as an artifact. The next goal is to host it as a normal web app on Cloudflare: see `docs/cloudflare-plan.md`. Open decisions and ideas are in `docs/backlog.md`.
+A demo of plain-language rental search across Greater Tokyo: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. It has not been deployed yet: see `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
+
+It began as a claude.ai artifact. That version is kept under the git tag `artifact-final` and is no longer maintained.
 
 ## Rules
 
 - **All 1,500 homes are made up.** Keep the "Sample data" and "Independent prototype" labels on the page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos.
-- Never put an API key in `web/`. Everything in that folder is public.
-- `web/engine.js`, `web/listings.json` and `web/region.json` are the only copies. The MCP server reads them from there.
+- Never put an API key in code the browser gets, which is everything but `src/server/`, or in `public/`. Locally it goes in `.env`.
+- **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tools and the model. Everything the browser sends is checked in `src/server/ask/request.ts`, earlier answers included.
 - Keep the credits in the page footer and in `mcp/README.md`. The station data is CC BY 4.0.
+- **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
+- **An area drawn on the map** (`map_shape`) is never shown to Claude, which only sees `in_drawn_area: true`. A shared link does hold its corners.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `web/` | The page. Plain HTML, CSS and ES modules, no framework and no build step |
-| `web/index.html` | Layout, styles, state, cards, dialogs, and the call to Claude |
-| `web/engine.js` | Search, scoring, rail routing and the tool definitions (`TOOLS`). No dependencies; runs in the browser, Node or a Worker |
-| `web/map.js`, `web/map/` | MapLibre map drawn from our own vector files, with no tile server |
-| `web/plans.js` | Floor plan templates, the SVG plan and the model behind the 3D view |
-| `web/rooms.json` | Furniture placement per home id, worked out ahead of time |
-| `web/house.js`, `furniture.js`, `mesh.js`, `stage.js`, `view3d.js` | 3D doll-house: geometry, furniture, drawing helpers, rendering, viewer controls |
-| `web/three.js`, `web/maplibre-gl.*` | Vendored libraries: three.js r188, MapLibre GL 5.24.1 |
-| `mcp/` | MCP server over stdio, the sample data generator and its tests |
-| `tests/` | Browser tests (Python Playwright) |
-| `tools/` | Furniture solver, layout checks, and how the map files and three.js bundle were made |
-| `wrangler.jsonc` | Serves `web/` as static files on Cloudflare |
+| `src/domain/engine/` | Search, scoring, rail routing and the tool definitions (`TOOLS`). No dependencies; runs in the browser, the Worker and Node |
+| `src/domain/plans/` | Floor plan templates, the SVG plan and the model behind the 3D view |
+| `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of Claude), `data` |
+| `src/server/ask/` | The Worker's side of Claude: prompt, tools, loop, input checks, limits |
+| `src/routes/` | `/` (made at build time), `/search` (made by the Worker) and `/api/ask` |
+| `src/ui/`, `src/styles/` | Shared pieces, and plain CSS by feature. The order in `index.css` matters |
+| `data/` | Homes, region and furniture. The only copies |
+| `public/map/` | The map's ground, drawn from our own files with no tile server |
+| `mcp/` | MCP server over stdio |
+| `scripts/` | How the listings, furniture and map files were made |
+| `tests/` | Browser tests, `golden/` outputs of the original engine, and a stand-in for Claude |
+| `cloudflare.config.ts` | The Worker, its limits and its secret |
 
 ## Commands
 
 ```
-npm install && npm install --prefix mcp
-pip install -r tests/requirements.txt && playwright install chromium
+npm install && npx playwright install chromium
 
-npm run dev                       # the page on http://localhost:8787
-npm run test:mcp                  # 21 checks, seconds
-python3 tests/run_all.py cards    # one browser test by name, 1 to 4 minutes
-npm run test:web                  # all page tests, about 13 minutes on two cores
-python3 tests/run_all.py --3d     # adds the 3D viewer, about 15 minutes more
-npm run deploy                    # asks for a Cloudflare sign-in the first time
+npm run dev            # http://localhost:8787
+npm test               # engine, Worker and MCP, seconds
+npm run test:browser   # the page, a minute or two
+npm run test:3d        # the 3D view, a minute or two
+npm run check          # all of these, with types and lint
+npm run format
+npm run build && npm run preview
 ```
 
-- Browser tests share port 8126, so run one at a time. Pictures go to `tests/out/`.
-- `tests/helpers_strict.py` is a stand-in for Claude that enforces the real limits. No test calls a real model.
+Browser tests make their own build and use ports 8126 and 8127, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeClaude.ts` stands in for the API: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
 ## How a search works
 
-1. `submit()` in `web/index.html` calls `ask()`, which sends the prompt from `brief()`, the last turns, and the engine's tools to `sample()`.
-2. The model calls `search_listings` (and others). Each call runs `engine.call(name, input)` in the page.
-3. It finishes with `show_homes` (1 to 3 picks with reasons) and 1 to 3 sentences of text.
-4. `finish()` stores the final arguments in `S.args`, and `draw()` renders cards, chips and map from the engine, not from the model's words.
+1. `useAssistant` posts the request, recent turns, filters, compared homes and map view to `/api/ask` (`src/features/assistant/protocol.ts`).
+2. The Worker checks it, counts it against the limits, and runs `askClaude`: up to 6 rounds in which Claude calls the engine's tools and then `show_homes`.
+3. It streams lines of JSON: progress, then `done` with the text, the final filters and the picks.
+4. The reducer in `src/features/search/state.ts` takes those, and the page draws cards, chips and map from the engine, not from Claude's words.
 
-Changing a filter by hand calls `set()`, which runs the engine without a model.
-
-**`sample()` exists only inside a claude.ai artifact.** It comes from `window.claude.use("sample")`. Anywhere else, typed requests show "Claude isn't available in this view", while the examples, filters, map and 3D still work. Its shape, which a replacement should keep:
-
-```js
-const { text } = await sample(messages, {
-  tools: [{ name, description, inputSchema, execute }],
-  signal, onText: ({ text }) => {},   // text so far
-});
-// throws an error with .code: cancelled, refused, prompt_too_large, rate_limited, ... (see WHY in index.html)
-```
+A filter set by hand is one reducer action and never needs a model. The filters live in the address, so a search can be shared, reloaded and stepped back through (`useAddress.ts`).
 
 ## Things that bite
 
-- **`search_listings` schema:** artifacts reject a tool schema over 4,096 bytes, and a test fails above 3,850. It is 3,777 now. This limit goes away once the page no longer needs to run as an artifact.
-- **`web/rooms.json` depends on the listings and the plan templates.** After changing `plans.js` templates or regenerating listings, run `npm run solve-rooms` (about 10 minutes), then `node tools/check-rooms.mjs`. The check prints a short list of known minor notes.
-- **`npm run generate` rewrites `web/listings.json` and `web/region.json`.** The same seed gives the same homes, so an unchanged generator gives the same data, though the key order in `region.json` can differ.
-- **`tools/map-build/` is for reference.** Its raw downloads (about 650 MB) are not included, and the finished files are in `web/map/`.
-- **Drawn map areas** (`map_shape`) stay in the page. The model only sees `in_drawn_area: true`.
-- **Buttons on cards must line up** whatever the content length. The owner asked for this, and `test_cards.py` checks it.
-- The code is written in long, dense lines. Match it in small edits; splitting `index.html` into modules is reasonable once there is a build step.
+- **The prompt and the tools must be the same for every request**, or the prompt cache is lost. Whatever changes goes in `requestMessage`.
+- **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
+- **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
+- **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
+- **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.
+- **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included.
+- **Browsers keep `public/map/` for a week** (`public/_headers`). Rename a file if a change must show at once.
+- **Golden tests** compare the engine, plans and 3D models with the original's output. Record them again (`tests/golden/record.ts`) only for a change that is meant.
+- Types for the Worker come from the build, so run `npm run build` once before `npm run typecheck` in a fresh copy.
 
 ## Not tested
 
-Real phones, Safari, a real screen reader, and live model replies outside the artifact. Everything was checked in simulated Chromium.
+Real phones, Safari, a real screen reader, a real deployment, and replies from a real model since the move from the artifact. Everything was checked in simulated Chromium.

@@ -37,24 +37,28 @@ class BackButton {
     return !!this.history.location.state.over;
   }
 
-  /** Waits a moment, because one window often opens as another closes. */
-  settle = () => {
-    setTimeout(() => {
-      const { href } = this.history.location;
-      if (this.leaving || !!this.open.length === this.isOver) return;
-      if (this.open.length) {
-        this.below = href;
-        this.history.push(href, { over: true });
-      } else if (href === this.below) {
-        this.leaving = true;
-        this.history.back();
-      } else this.history.replace(href, { over: false });
-    });
+  /** Makes the history match: one step more while something is open. */
+  private match = () => {
+    const { href } = this.history.location;
+    if (this.leaving || !!this.open.length === this.isOver) return;
+    if (this.open.length) {
+      this.below = href;
+      this.history.push(href, { over: true });
+    } else if (href === this.below) {
+      this.leaving = true;
+      this.history.back();
+    } else this.history.replace(href, { over: false });
   };
+
+  /** Waits a moment after something closes, because another window often opens at the same time. */
+  private settle() {
+    setTimeout(this.match);
+  }
 
   add(close: Close) {
     this.open.push(close);
-    this.settle();
+    // At once: on a busy phone, a quick Back could otherwise come first and leave the page.
+    this.match();
     return () => {
       this.open.splice(this.open.indexOf(close), 1);
       this.settle();

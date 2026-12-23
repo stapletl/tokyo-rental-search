@@ -82,6 +82,20 @@ for (const size of [LAPTOP, PHONE])
 test.describe("windows", () => {
   test.use(onDevice(LAPTOP));
 
+  test("Back works from the moment a window opens, however busy the page is", async ({ page }) => {
+    await open(page);
+    const ready = await cards(page)
+      .first()
+      .locator(".yen")
+      .evaluate(async (button: HTMLElement) => {
+        button.click();
+        // Lets React finish, but no timer.
+        for (let i = 0; i < 50; i++) await null;
+        return [!!document.querySelector("#sheet")?.checkVisibility(), !!history.state?.over];
+      });
+    expect(ready).toEqual([true, true]);
+  });
+
   test("the parts of the score add up to the score", async ({ page }) => {
     await open(page, `/search?${new URLSearchParams({ prefer: '{"quiet":5,"cafes":3}' })}`);
     const weights = [5, 3];

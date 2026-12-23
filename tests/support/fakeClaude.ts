@@ -132,5 +132,3 @@ export function startFakeClaude(port = FAKE_PORT) {
   });
   return new Promise<typeof server>((done) => server.listen(port, "127.0.0.1", () => done(server)));
 }
-
-if (import.meta.main) await startFakeClaude();

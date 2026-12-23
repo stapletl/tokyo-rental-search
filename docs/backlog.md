@@ -8,7 +8,7 @@ Do not build these without a yes.
 
 | Decision | Raised by | Recommendation | Other options |
 | --- | --- | --- | --- |
-| Share or save homes. A refresh loses everything | 8 | "Copy shortlist" in Compare, then a link that reopens the search | Printable page; homes saved in the browser |
+| Share or save chosen homes. The search is in the address now, but the shortlist is still lost on a refresh | 8 | "Copy shortlist" in Compare | Printable page; homes saved in the browser |
 | Follow-up box. Asking for a change means scrolling back up | 6 | An "Ask for a change" field under Claude's answer | Search field in the bar that stays on screen |
 | Undo. Clear all, or a drawn area, can wipe work without warning | 3 | A "Cleared. Undo" message | Lock the chips while searching |
 | Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to Claude's answer |
@@ -30,3 +30,9 @@ Do not build these without a yes.
 | Questions to ask at the viewing | Steps, handrails and bath height are not recorded | Low |
 | Floors side by side in 3D | Stacked floors hide each other | Low |
 | Use more of a very wide screen | The page stops at 1,440 px | Low |
+
+## Decided
+
+- **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
+- **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.
+- **On a phone the map is a still picture until it is opened** (December 2026). This saves over a megabyte.

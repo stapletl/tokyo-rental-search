@@ -6,27 +6,25 @@ An MCP server that lets Claude search rentals across Greater Tokyo from a plain-
 
 ## Run it
 
-Needs Node 18 or later (22 to regenerate the data).
+From the top of the project, with Node 22.18 or later:
 
 ```
 npm install
-npm test
+npm run mcp
 ```
 
-Claude Code:
+Inside this project it is already set up for Claude Code, in `.mcp.json`. Claude Code asks you to approve it the first time. To use it elsewhere:
 
 ```
-claude mcp add tokyo-rentals -- node /full/path/to/tokyo-rental-search/mcp/server.js
+claude mcp add tokyo-rentals -- node /full/path/to/this/project/mcp/server.ts
 ```
-
-Inside this project it is already set up, in `.mcp.json`. Claude Code asks you to approve it the first time.
 
 Claude desktop app, in `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "tokyo-rentals": { "command": "node", "args": ["/full/path/to/tokyo-rental-search/mcp/server.js"] }
+    "tokyo-rentals": { "command": "node", "args": ["/full/path/to/this/project/mcp/server.ts"] }
   }
 }
 ```
@@ -52,7 +50,7 @@ Each home scores 0 to 10 for quiet, nightlife, cafes, green, riverside, family, 
 
 - **Quiet** starts at 10 and loses points for expressways, main roads, surface railways and busy stations nearby.
 - **Riverside** is the distance to a main river, the harbour or the sea.
-- **The rest** mostly depend on the time, on foot or by train, to the closest area known for it. Those areas are a hand-made list in `data/rail.js`.
+- **The rest** mostly depend on the time, on foot or by train, to the closest area known for it. Those areas are a hand-made list in `scripts/listings/data/rail.js`.
 
 These are estimates, not measurements. Counts of real bars, cafes and parks would improve them without changing how the search works.
 
@@ -74,18 +72,18 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 
 6. **Positions**: each building stands beside a real street, at about the right walk from its station, in the station's own ward and off the rivers. They are not real addresses.
 
-`npm run generate` runs `generate.js`, then `tidy.js`, which gives each home its closest station. `node generate.js 3000` makes 3,000 homes instead.
+`npm run generate` runs `generate.js`, then `tidy.js`, which gives each home its closest station. `node scripts/listings/generate.js 3000` makes 3,000 homes instead.
 
 ## Files
 
-- `../web/engine.js`: all the search and rail routing, with no dependencies. The web page runs this same file.
-- `server.js`: connects the engine to MCP over stdio.
-- `generate.js`: writes `../web/listings.json` and `../web/region.json`. The same seed gives the same homes.
-- `prepare.js`: builds `data/model.json` from the station database and the figures. Only needed to change the region.
-- `data/areas.js`: population, density and leasing figures, with sources.
-- `data/spots.json`: the places homes can stand, worked out from official street data.
-- `data/rail.js`: line names, speeds, express patterns and what areas are known for.
-- `test.js`: starts the real server and checks it as an MCP client.
+- `src/domain/engine/`: all the search and rail routing, with no dependencies. The web app runs the same code.
+- `mcp/server.ts`: connects the engine to MCP over stdio.
+- `tests/mcp.test.js`: starts the real server and checks it as an MCP client.
+- `scripts/listings/generate.js`: writes `data/listings.json` and `data/region.json`. The same seed gives the same homes.
+- `scripts/listings/prepare.js`: builds `scripts/listings/data/model.json` from the station database and the figures. Only needed to change the region.
+- `scripts/listings/data/areas.js`: population, density and leasing figures, with sources.
+- `scripts/listings/data/spots.json`: the places homes can stand, worked out from official street data.
+- `scripts/listings/data/rail.js`: line names, speeds, express patterns and what areas are known for.
 
 ## Limits
 
@@ -104,4 +102,4 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 
 ## Connecting real listings
 
-Replace `../web/listings.json` with an authorised feed in the same shape. Get written permission from the listing owner first, link each result to its live page, and keep `last_checked` accurate.
+Replace `data/listings.json` with an authorised feed in the same shape. Get written permission from the listing owner first, link each result to its live page, and keep `last_checked` accurate.

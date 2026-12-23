@@ -6,7 +6,7 @@ import { claudeTools, ToolDesk } from "./tools.ts";
 
 /**
  * Turning a sentence into filters is a small job, so little effort is enough. Compare models before changing this:
- * see docs/claude.md. These models always think, and refuse a forced tool choice.
+ * see docs/deploy.md. These models always think, and refuse a forced tool choice.
  */
 const SETTINGS = { model: "claude-opus-5-6", max_tokens: 8000, output_config: { effort: "low" } } as const;
 /** Each round is one request to Claude. A usual search takes three. */
