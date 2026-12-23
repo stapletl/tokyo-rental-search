@@ -15,8 +15,18 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     contextOptions: { reducedMotion: "reduce" },
-    // Draws the map and the 3D view without a graphics card.
-    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
+    launchOptions: {
+      args: [
+        // Draws the map and the 3D view without a graphics card.
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--ignore-gpu-blocklist",
+        // But not the text and boxes of the page: that way, opening a window takes ten times the work.
+        "--disable-gpu-rasterization",
+        // Linux would round the width of every letter, so that text is wider than on a phone or a Mac.
+        "--font-render-hinting=none",
+      ],
+    },
   },
   projects: [
     { name: "page", testIgnore: /viewer3d/ },

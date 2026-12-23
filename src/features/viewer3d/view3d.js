@@ -9,6 +9,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   TAU = Math.PI * 2,
   CALM = matchMedia("(prefers-reduced-motion: reduce)"),
   TOUCH = matchMedia("(hover: none)").matches;
+/** How many pictures are averaged into a smooth one. The browser tests draw without a graphics card, where each takes seconds, so they make do with a few. */
+const SAMPLES = import.meta.env.MODE === "test" ? { quick: 1, best: 2, still: 2 } : TOUCH ? { quick: 4, best: 20, still: 24 } : { quick: 5, best: 32, still: 48 };
 const ico = (d, w = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // The sides with a button. A photo can also be taken from a corner, and then the view opens there with no button pressed.
@@ -82,7 +84,7 @@ export function create3D({ model, title, onDetails, words }) {
     });
   };
   // Quick versions of every photo first, then each one is finished in turn. Work is cut into slices so the page stays responsive.
-  async function photos(id, on, { w = TOUCH ? 1080 : 1200, h = TOUCH ? 720 : 800, quick = TOUCH ? 4 : 5, best = TOUCH ? 20 : 32 } = {}) {
+  async function photos(id, on, { w = TOUCH ? 1080 : 1200, h = TOUCH ? 720 : 800, quick = SAMPLES.quick, best = SAMPLES.best } = {}) {
     const mine = ++job,
       over = () => mine !== job || open || stage.lost,
       tick = async () => {
@@ -272,7 +274,7 @@ export function create3D({ model, title, onDetails, words }) {
       dial();
       limits();
     }
-    const most = TOUCH ? 24 : 48;
+    const most = SAMPLES.still;
     stage.refine(canvas.width, canvas.height, most);
     still++;
     stage.present(clamp((still - 5) / 12, 0, 1));
