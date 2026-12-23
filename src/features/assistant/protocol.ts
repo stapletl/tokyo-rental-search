@@ -1,13 +1,14 @@
 // What the page and the Worker say to each other. Types only, so the browser loads no checking code.
 import type { SearchArgs } from "~/domain/engine/index.ts";
 
-/** Everything the model may need to know. The prompt itself belongs to the Worker: this is never a list of messages. */
+/**
+ * Everything the model may need to know. The prompt itself belongs to the Worker: this is never a list of messages.
+ * Every request is a new search, so the filters on the page are not part of it.
+ */
 export interface AskRequest {
   question: string;
-  /** The filters on the page now. */
-  args: SearchArgs;
-  /** Whether those are the person's own and not an example's, so that the model keeps them for "same but cheaper". */
-  own: boolean;
+  /** The corners of the area drawn on the map, if there is one. The model is not told of it, and the search keeps to it only if the request says so. */
+  shape: [number, number][] | null;
   /** The part of the map in view, as [west, south, east, north]. */
   view: [number, number, number, number] | null;
 }

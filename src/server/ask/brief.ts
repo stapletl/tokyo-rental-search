@@ -1,10 +1,24 @@
-import type { SearchArgs } from "~/domain/engine/index.ts";
 import type { AskRequest } from "~/features/assistant/protocol.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
+import type { ToolFilters } from "./tools.ts";
+
+/**
+ * Requests with their filters, for the model to go by. A model that doesn't think follows these better than rules.
+ * Never take one from scripts/models/cases.ts, which would then measure nothing.
+ */
+export const EXAMPLES: [string, ToolFilters][] = [
+  ["Two-bedroom flat in Nerima for up to ¥210,000, I have a dog", { areas: ["Nerima"], min_bedrooms: 2, max_monthly: 210_000, pet: "dog" }],
+  ["studio with an elevator, 15 minutes or less to Ikebukuro", { max_bedrooms: 0, features: ["elevator"], commute_to: "Ikebukuro", max_commute_minutes: 15 }],
+  ["a one-bedroom on the top floor, south-facing", { min_bedrooms: 1, features: ["top floor", "south-facing"] }],
+  ["2LDK in Adachi, on a low floor", { areas: ["Adachi"], layouts: ["2LDK"], max_floor: 2 }],
+  ["2LDK以上、駐車場と庭付き、八王子市", { areas: ["Hachioji"], min_bedrooms: 2, parking: true, features: ["garden"] }],
+  ["I paint at home and would rather have old streets than bars", { prefer: { "old-town": 5, quiet: 4 } }],
+  ["この地図の範囲で家具付きのワンルーム", { in_map_view: true, furnished: true, max_bedrooms: 0 }],
+];
 
 /**
  * What the model is told every time. It must be the same for every request, so that a provider can cache it:
- * the date, the filters and anything else that changes go in `requestMessage`.
+ * the date and anything else that changes go in `requestMessage`.
  */
 export function systemPrompt({ engine, options }: Catalogue): string {
   const areas = engine.regions.map((g) => `${g}: ${options.regions[g].map((x) => x.area).join(", ")}`).join("\n");
@@ -17,25 +31,20 @@ Rules:
 - Firm requirements (a price, bedrooms, a pet, a named place, a time they state) are filters, with their numbers exactly as given: "under 150,000" is 150000, and 15万円 is 150000.
 - Wishes and feelings (quiet, lively, leafy, cosy, like a village, good for writing) go in prefer with weights, however unusual: work out which vibes add up to what they mean.
 - "Close to" or "near" something like nightlife, cafes or shops is close_to: 20 minutes, or 10 if they want to walk, unless they give a time. Weight it in prefer too. Example: "a quiet area close to nightlife" is prefer {"quiet":5,"nightlife":4} with close_to {"nightlife":20}.
-- A station or workplace they travel to is commute_to, with max_commute_minutes only if they give a time. If they name an office or a school, use its nearest station.
+- Bedrooms: "two bedrooms" is min_bedrooms 2, "one bedroom" is min_bedrooms 1, and a studio, one-room flat or ワンルーム is max_bedrooms 0. layouts is only for a code they write themselves, such as 2LDK or 1K, and then without bedrooms. With "or bigger" (1LDK以上) it is min_bedrooms instead.
+- A station or workplace they travel to is commute_to. If they give a time for the trip, it always goes in max_commute_minutes. If they name an office or a school, use its nearest station.
 - For a park or another landmark to live near, use near with its coordinates if you are sure of them. Otherwise use the nearest station. 1 km is about 16 minutes on foot or 6 by bike.
-- A highest floor is max_floor, which can't ask for a high floor. An elevator or bike parking is in features. Leave out what no filter covers.
-- Notes in round brackets after a request come from the page. One gives the filters on the page now. If the request changes them or adds to them ("cheaper", "what about Setagaya?", "with parking"), give all of them again with that change. If it describes a home from the start, leave them behind. For "cheaper" or "bigger" without a number, move that limit by about a fifth.
-- "Here", "this area", "on the map" or similar, with no place named, is in_map_view: the page knows what its map shows.
+- max_floor is for people who want a low floor. The top floor is in features, and so are a garden, a balcony, an elevator and bike parking. Leave out what no filter covers.
+- Every request is a new search. If it points back to an earlier one ("same but up to 120,000"), use only what it says itself.
+- "Here", "this area", "on the map" or similar, with no place named, is in_map_view: the page knows what its map shows. An area they say they drew is in_drawn_area.
 - Requests come in any language. Values of filters are in English, as in the lists above.
-- If the request has nothing to do with finding a home, don't call set_filters.`;
-}
-
-/** Filters as the model sees them. The corners of an area drawn on the map are never shown to it. */
-export function toldFilters({ map_shape, ...rest }: SearchArgs): string {
-  return JSON.stringify(map_shape ? { ...rest, in_drawn_area: true } : rest);
+- If the request has nothing to do with finding a home, don't call set_filters. Otherwise always call it, even for a single wish.
+Examples:
+${EXAMPLES.map(([request, filters]) => `${request} → ${JSON.stringify(filters)}`).join("\n")}`;
 }
 
 /** The date in Tokyo, as 2026-12-23. */
 export const tokyoDate = (now: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
 
-/** The request with what the page knows around it. */
-export function requestMessage({ question, args, own }: AskRequest, now: Date): string {
-  const notes = [`Today is ${tokyoDate(now)}`, own ? `Filters on the page now: ${toldFilters(args)}` : "", args.map_shape ? "They have drawn an area on the map" : ""];
-  return [question, ...notes.filter(Boolean).map((note) => `(${note})`)].join("\n");
-}
+/** The request and the date. That an area is drawn on the map is not said: told of one, the model kept to it unasked. */
+export const requestMessage = ({ question }: AskRequest, now: Date) => `${question}\n(Today is ${tokyoDate(now)})`;

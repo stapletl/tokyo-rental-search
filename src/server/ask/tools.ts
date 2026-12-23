@@ -1,11 +1,13 @@
-import { type Engine, type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
+import { type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
 import type { AskRequest } from "~/features/assistant/protocol.ts";
+import type { Catalogue } from "~/features/data/catalogue.ts";
+import { settleRooms } from "./rooms.ts";
 
 const search = TOOLS.find((t) => t.name === "search_listings");
 if (!search) throw new Error("The engine has no search");
 // The model can keep to a drawn area, or to what the map shows, without being told where that is: given the corners,
 // it uses them unasked. How many homes to list is up to the page.
-const { map_shape: _shape, limit: _limit, ...properties } = search.inputSchema.properties;
+const { map_shape: _shape, map_area: _area, limit: _limit, ...properties } = search.inputSchema.properties;
 
 const also = (key: string, words: string) => ({ ...properties[key], description: `${properties[key].description}. ${words}` });
 
@@ -22,21 +24,40 @@ export const FILTER_TOOL = {
       ...properties,
       areas: also("areas", "Only for a place they name. Leave it out to search everywhere"),
       available_by: also("available_by", "Only if they say when they want to move in"),
-      layouts: also("layouts", "Only for a layout they name in this way. Otherwise use min_bedrooms and max_bedrooms"),
+      layouts: also("layouts", "Only for a code they write themselves. A studio is max_bedrooms 0, and one bedroom is min_bedrooms 1"),
       min_bedrooms: also("min_bedrooms", '"Two bedrooms" is 2 here and no max_bedrooms'),
       max_bedrooms: { type: "integer", description: 'Only for "exactly" or "at most", and 0 for a studio' },
-      map_area: also("map_area", "Only to keep one that is in the filters on the page"),
       in_map_view: { type: "boolean", description: 'Keep to what the map shows now. Only if they say "here", "this area", "on the map" or similar' },
-      in_drawn_area: { type: "boolean", description: "Keep to the area the person drew on the map. Only when a note says they have drawn one" },
+      in_drawn_area: {
+        type: "boolean",
+        description: 'Keep to the area the person drew on the map. Only if they mention it, as in "in the area I drew"',
+      },
     },
   },
 };
 
+/** What the model fills in: the engine's filters, and two places that the page knows and it does not. */
+export type ToolFilters = SearchArgs & { in_drawn_area?: boolean; in_map_view?: boolean };
+
+const EDGES = /^[\s"'`{}<|>]+|[\s"'`{}<|>]+$/g;
+/**
+ * A model's call can reach us with bits of its own notation left in it, most of all without thinking: '<|"|>riverside<|"|>'
+ * or '"Shibuya"' for a name, and "5" for 5. No filter has a text that looks like a number.
+ */
+function tidy(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(tidy);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k.replace(EDGES, ""), tidy(v)]));
+  if (typeof value !== "string") return value;
+  const text = value.replace(EDGES, "");
+  return /^\d+(\.\d+)?$/.test(text) ? Number(text) : text;
+}
+
 /** The model's filters as the engine reads them: Japanese names in English, and nothing empty. Throws an error the model can act on. */
-export function readFilters(engine: Engine, input: unknown, { args: { map_shape }, view }: Pick<AskRequest, "args" | "view">): SearchArgs {
-  const { in_drawn_area, in_map_view, limit: _, map_shape: __, ...args } = (input ?? {}) as SearchArgs & { in_drawn_area?: boolean; in_map_view?: boolean };
-  if (in_map_view && view) args.map_area = view;
-  const { min_bedrooms, ...rest } = engine.match(in_drawn_area && map_shape ? { ...args, map_shape } : args).args;
+export function readFilters({ engine, options }: Catalogue, input: unknown, { question, shape, view }: AskRequest): SearchArgs {
+  const { in_drawn_area, in_map_view, limit: _, map_shape: __, map_area: ___, ...args } = tidy(input ?? {}) as ToolFilters;
+  const place = { ...(in_map_view && view ? { map_area: view } : {}), ...(in_drawn_area && shape ? { map_shape: shape } : {}) };
+  const { layouts, min_bedrooms, max_bedrooms, ...rest } = engine.match({ ...args, ...place }).args;
   // Some models give a studio a lowest of 0 bedrooms too, which hides nothing.
-  return min_bedrooms ? { ...rest, min_bedrooms } : rest;
+  const rooms = settleRooms(question, { layouts, min_bedrooms: min_bedrooms || undefined, max_bedrooms }, options.layouts);
+  return Object.fromEntries(Object.entries({ ...rest, ...rooms }).filter(([, v]) => v !== undefined));
 }

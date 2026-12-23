@@ -25,10 +25,9 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
     const mine = new AbortController();
     running.current = mine;
     dispatch({ type: "asking", question, notice: assistant.reading });
-    const { args, own } = state;
     let reply: AskReply = { code: "failed" };
     try {
-      reply = await send({ question, args, own, view: map.current?.view() ?? null }, mine.signal);
+      reply = await send({ question, shape: state.args.map_shape ?? null, view: map.current?.view() ?? null }, mine.signal);
     } catch (error) {
       if (!mine.signal.aborted) console.warn("Typed search failed", error);
     }

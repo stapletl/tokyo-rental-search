@@ -1,0 +1,31 @@
+import { expect, it } from "vitest";
+import type { SearchArgs } from "~/domain/engine/index.ts";
+import { loadCatalogue } from "~/features/data/catalogue.ts";
+import { CASES, UNSEEN } from "../../../scripts/models/cases.ts";
+import { FEATURE_WORDS, overlooked } from "./overlooked.ts";
+
+it("knows every feature a home can have", async () => {
+  const { options } = await loadCatalogue();
+  expect(Object.keys(FEATURE_WORDS).sort()).toEqual([...options.features].sort());
+});
+it.each(
+  [...CASES, ...UNSEEN].flatMap(({ ask, want, wishes = [] }) =>
+    [want ?? []].flat().map((right): [string, SearchArgs] => [ask, { ...right, prefer: Object.fromEntries(wishes.map((w) => [w, 5])) }]),
+  ),
+)("has nothing to say about the right filters for: %s", (ask, right) => {
+  expect(overlooked(ask, right)).toEqual([]);
+});
+it.each<[string, SearchArgs, string[]]>([
+  ["犬OK、庭付きの一戸建て", { pet: "dog", home_types: ["house"] }, ["garden"]],
+  ["¥100,000 to ¥140,000", { min_monthly: 100_000 }, ["140000 yen"]],
+  ["１２．５万円以下、駅まで８分", {}, ["125000 yen", "8 minutes"]],
+  ["under 90k, 30 sqm, bike parking", { parking: true }, ["90000 yen", "30 m2", "bike parking"]],
+  ["Bring my cats, no key money", {}, ["a cat", "no key money"]],
+  ["I don't need parking, no garden, unfurnished, near a kindergarten", {}, []],
+  ["near shops, and quiet", { prefer: { quiet: 5 } }, ["shopping"]],
+  ["parks rather than cafés", { prefer: { green: 5 } }, []],
+  ["20 minutes on foot from Yoyogi Park", { near: { lat: 35.67, lng: 139.69, km: 1.25 } }, []],
+  ["built since 2010, moving on 2027-03-01, phone 2", {}, []],
+])("%s, as %j, leaves out %j", (ask, args, missed) => {
+  expect(overlooked(ask, args)).toEqual(missed);
+});

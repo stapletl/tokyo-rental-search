@@ -17,8 +17,6 @@ export interface SearchState {
   limit: number;
   /** List the homes that fit less well too. */
   everything: boolean;
-  /** The filters are the person's own, typed or set by hand, and not an example's. The model is told about them. */
-  own: boolean;
   /** The wishes of the last search, heaviest first: they lead the row of switches. */
   lead: SearchArgs["prefer"];
   /** The big header, before anything has been searched for. */
@@ -66,7 +64,6 @@ export function firstState(args: SearchArgs | null, question: string): SearchSta
     pinned: [],
     limit: PAGE,
     everything: false,
-    own: !!args,
     lead: undefined,
     hero: !args,
     moves: 1,
@@ -87,7 +84,6 @@ const fresh = (state: SearchState, args: SearchArgs): SearchState => ({
   everything: false,
   moves: state.moves + 1,
   stay: samePlace(state.args, args),
-  own: Object.keys(args).length > 0,
   step: "replace",
   scroll: null,
 });
@@ -103,7 +99,7 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
       return { ...fresh(state, action.args), ...(action.still ? { moves: state.moves } : {}), scroll: action.scroll ? scrollTo("list") : null };
     case "example": {
       const args = EXAMPLES[action.index];
-      return { ...fresh(state, args), question: action.question, lead: args.prefer, hero: false, step: "push", own: false, scroll: scrollTo("results") };
+      return { ...fresh(state, args), question: action.question, lead: args.prefer, hero: false, step: "push", scroll: scrollTo("results") };
     }
     case "asking":
       return { ...state, question: action.question, notice: action.notice, waiting: true, hero: false, scroll: scrollTo("results") };
