@@ -1,6 +1,8 @@
 import type { Listing } from "../engine/types.ts";
 
 export type Side = "n" | "e" | "s" | "w";
+/** A side of the home, or a corner between two. */
+export type Direction = Side | "ne" | "se" | "sw" | "nw";
 export type Rect = [x: number, y: number, width: number, height: number];
 export type Vector = [x: number, y: number];
 /** Left, top, right, bottom. */

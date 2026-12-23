@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
+import { type Direction, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useViewer } from "~/features/viewer3d/ViewerContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
@@ -7,12 +8,11 @@ import { CubeIcon, NextIcon, PreviousIcon } from "~/ui/icons.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
 import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
 
-type Slide = "plan" | "n" | "e" | "s" | "w" | "all";
-const SIDES: Slide[] = ["n", "e", "s", "w"];
+type Slide = "plan" | Direction | "all";
 const THUMB = { width: 216, height: 144 };
 
-/** The 3D view opens on the side in the picture, or else from the south. */
-const sideOf = (slide: Slide) => (SIDES.includes(slide) ? slide : "s");
+/** The 3D view opens at the angle of the picture, or else from the south. */
+const sideOf = (slide: Slide): Direction => (slide === "plan" || slide === "all" ? "s" : slide);
 
 /**
  * The floor plan, then pictures of a 3D model made from it. The pictures are drawn one by one as the window opens:
@@ -20,12 +20,13 @@ const sideOf = (slide: Slide) => (SIDES.includes(slide) ? slide : "s");
  * the truth, and the caption and the small pictures follow it.
  */
 export function Gallery({ home, note }: { home: Listing; note: string }) {
-  const { tour, lang } = useSearch();
+  const { tour, lang, catalogue } = useSearch();
   const { gallery } = lang.words.homes;
   const { viewer, round } = useViewer();
   const no3D = useNo3D();
   const plan = useFloorPlan(home);
-  const slides: Slide[] = no3D ? ["plan"] : ["plan", ...SIDES, ...(home.floors_inside > 1 ? (["all"] as const) : [])];
+  const views = useMemo(() => viewsOf(catalogue.model(home, lang)), [catalogue, home, lang]);
+  const slides: Slide[] = no3D ? ["plan"] : ["plan", ...views, ...(home.floors_inside > 1 ? (["all"] as const) : [])];
   const [at, setAt] = useState(0);
   const reel = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);

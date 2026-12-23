@@ -75,6 +75,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - **The prompt and the tool must be the same for every request**, so that a provider can cache them. Whatever changes goes in `requestMessage`.
 - **The model's tool is the engine's search with some descriptions extended** (`src/server/ask/tools.ts`). Change them there: the MCP server and a golden test use the engine's own.
 - **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
+- **A photo is named after where its camera stands.** `viewsOf` in `src/domain/plans/views.ts` picks the four views of a home, for the names, the camera and the 3D view alike. Long homes get two corners. Don't turn a photo's camera anywhere else.
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
 - **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
 - **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.
