@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import type { SearchArgs } from "~/domain/engine/index.ts";
+import { useAssistant } from "~/features/assistant/useAssistant.ts";
+import { CompareDialog } from "~/features/compare/CompareDialog.tsx";
+import type { Catalogue } from "~/features/data/catalogue.ts";
+import { DetailsDialog } from "~/features/listings/Details.tsx";
+import { FloorTextures } from "~/features/listings/FloorPlan.tsx";
+import { HomeList } from "~/features/listings/HomeList.tsx";
+import type { MapHandle } from "~/features/map/handle.ts";
+import { MapButton } from "~/features/map/MapButton.tsx";
+import { MapPanel } from "~/features/map/MapPanel.tsx";
+import { useViewerControls } from "~/features/viewer3d/useViewerControls.ts";
+import { ViewerContext } from "~/features/viewer3d/ViewerContext.tsx";
+import { announce } from "~/ui/announce.ts";
+import { toast } from "~/ui/toast.ts";
+import { Chips, firmFilters, Wishes } from "./Controls.tsx";
+import { FiltersDialog } from "./FiltersDialog.tsx";
+import { Footer } from "./Footer.tsx";
+import { activeFilters, type FieldKey } from "./filters.ts";
+import { Header } from "./Header.tsx";
+import { Reply } from "./Reply.tsx";
+import { ResultsBar } from "./ResultsBar.tsx";
+import { resultsOf } from "./results.ts";
+import { type Search, SearchProvider } from "./SearchContext.tsx";
+import { toList, toMap, toResults } from "./scroll.ts";
+import { firstState, MAX_COMPARED, reduce } from "./state.ts";
+import { usable } from "./url.ts";
+import { useAddress } from "./useAddress.ts";
+
+/** Which window is open over the page. */
+type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
+
+const comparing = (n: number) => (!n ? "Nothing to compare." : n < 2 ? "Pick one more home to compare." : `${n} homes to compare.`);
+
+/** `start`: the filters in the address, or null on the start page. */
+export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: SearchArgs | null }) {
+  const { engine } = catalogue;
+  const [state, dispatch] = useReducer(reduce, null, () => firstState(start && usable(engine, start)));
+  const { args, picks, limit, everything, resorted, pinned, hero, waiting, scroll } = state;
+  const results = useMemo(() => resultsOf(catalogue, { args, picks, limit, everything, resorted }), [catalogue, args, picks, limit, everything, resorted]);
+  const [open, setOpen] = useState<Window>(null);
+  const [details, setDetails] = useState<string | null>(null);
+  const map = useRef<MapHandle | null>(null);
+
+  useAddress(engine, state, dispatch);
+  const assistant = useAssistant({ dispatch });
+  const openHome = useCallback((id: string) => setDetails(id), []);
+  const { tour, viewer, round } = useViewerControls(catalogue, details, openHome);
+
+  // ---- moving about the page after a change ----
+  useEffect(() => {
+    if (scroll && !map.current?.isFull()) (scroll.to === "list" ? toList : toResults)();
+  }, [scroll]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current && !hero && !map.current?.isFull()) scrollTo(0, 0);
+    started.current = true;
+  }, [hero]);
+  /** The filters when the full-screen map was opened. If they changed there, the list starts again from the top. */
+  const before = useRef<SearchArgs | null>(null);
+  const onFull = (on: boolean) => {
+    if (!on && before.current !== args) toList();
+    before.current = on ? args : null;
+  };
+
+  const heading = [results.heading.text, results.heading.of].filter(Boolean).join(" ");
+  useEffect(() => announce(`${heading}.`), [heading]);
+
+  const search: Search = {
+    catalogue,
+    state,
+    results,
+    dispatch,
+    filter: (next) => dispatch({ type: "filter", args: next }),
+    ask: assistant.ask,
+    stop: assistant.stop,
+    pin(id) {
+      const on = pinned.includes(id);
+      if (!on && pinned.length >= MAX_COMPARED) return toast(`You can compare ${MAX_COMPARED} homes. Take one out first.`);
+      dispatch({ type: "pin", id });
+      const n = pinned.length + (on ? -1 : 1);
+      announce(comparing(n));
+      if (n < 2 && open?.name === "compare") setOpen(null);
+    },
+    openHome,
+    openFilters: (field) => setOpen({ name: "filters", field }),
+    openCompare: () => setOpen({ name: "compare" }),
+    showOnMap(id) {
+      setDetails(null);
+      map.current?.show(id);
+      if (!map.current?.isFull()) toMap();
+    },
+    tour,
+  };
+  const firm = firmFilters(activeFilters(args));
+
+  return (
+    <SearchProvider value={search}>
+      <ViewerContext.Provider value={useMemo(() => ({ viewer, round }), [viewer, round])}>
+        <div className={`page${hero ? "" : " slim"}${waiting ? " waiting" : ""}`}>
+          <a className="skip" href="#results">
+            Skip to the homes
+          </a>
+          <Header />
+          <main className="band">
+            <div className="in">
+              <Reply />
+              <ResultsBar />
+              <div className="tools row">
+                <Chips id="chips" className="chips" keys={firm} clearAll={activeFilters(args).length > 1} fallback=".ctl [data-filters]" />
+              </div>
+              <div className="want">
+                <b id="want">What matters most?</b>
+                <Wishes className="pills row" labelledBy="want" />
+              </div>
+              <div className="split">
+                <HomeList onHover={(id) => map.current?.hover(id)} />
+                <MapPanel map={map} onFull={onFull} />
+              </div>
+            </div>
+          </main>
+          <MapButton onOpen={() => map.current?.setFull(true)} />
+          <Footer />
+          <DetailsDialog id={details} onClose={() => setDetails(null)} />
+          <FiltersDialog
+            open={open?.name === "filters"}
+            field={open?.name === "filters" ? open.field : undefined}
+            onClose={() => setOpen(null)}
+            onShow={() => {
+              setOpen(null);
+              if (!map.current?.isFull()) toList();
+            }}
+          />
+          <CompareDialog open={open?.name === "compare"} onClose={() => setOpen(null)} />
+          <FloorTextures />
+        </div>
+      </ViewerContext.Provider>
+    </SearchProvider>
+  );
+}

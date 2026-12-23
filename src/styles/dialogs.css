@@ -1,0 +1,360 @@
+/* Dialogs, the filter form, the comparison and its tray */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: start;
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+}
+tbody th {
+  font-weight: 400;
+  color: var(--soft);
+}
+td.win {
+  font-weight: 700;
+}
+td.win::after {
+  content: "✓";
+  margin-inline-start: 6px;
+  color: var(--hot);
+}
+#list .part {
+  font-weight: 600;
+  font-size: 16px;
+}
+#list .set ~ .part {
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+#list .part span {
+  font-weight: 400;
+  color: var(--soft);
+}
+#every {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: center;
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 15px;
+}
+#every[hidden] {
+  display: none;
+}
+#every.up {
+  margin: -6px 0 8px;
+}
+#cmp thead th {
+  vertical-align: top;
+}
+#cmp th small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--soft);
+  margin-top: 3px;
+}
+#cmp .link {
+  padding: 0;
+  min-height: 0;
+  white-space: normal;
+  text-align: start;
+  color: var(--ink);
+  position: relative;
+  line-height: 1.35;
+}
+#cmp .link::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+#cmp thead .link {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 104px;
+  max-width: 190px;
+  text-decoration: none;
+}
+#cmp thead .link span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#cmp thead svg {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #f3efe8;
+}
+#cmp thead svg text {
+  display: none;
+}
+#cmp thead .link:hover svg {
+  border-color: var(--soft);
+}
+#cmp .end td,
+#cmp .end th {
+  border: 0;
+}
+#cmp .end .link {
+  color: var(--soft);
+  font-weight: 500;
+}
+#more {
+  margin-top: 20px;
+  width: 100%;
+  background: var(--card);
+}
+dialog {
+  border: 0;
+  padding: 0;
+  margin: auto;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  overflow: hidden;
+  width: min(var(--w, 560px), calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog::backdrop {
+  background: #0b0e12a6;
+}
+.dhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 10px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dhead h2 {
+  font-size: 19px;
+}
+.close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+}
+.close:hover {
+  background: light-dark(#eef1f4, #2a3037);
+}
+.dbody {
+  overflow: auto;
+  padding: 18px 20px;
+  display: grid;
+  gap: 20px;
+  overscroll-behavior: contain;
+}
+.dfoot .link {
+  margin-left: -8px;
+}
+.dfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.go2 {
+  border: 0;
+  background: var(--fired);
+  color: #fff;
+  font-weight: 600;
+  padding: 0 22px;
+}
+.go2:hover {
+  background: #a83800;
+}
+.dbody h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.grid label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.grid select,
+.grid input {
+  width: 100%;
+}
+.grid input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+.grid input {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+}
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tick {
+  position: relative;
+}
+.tick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.tick:has(:checked) {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+.tick:has(:focus-visible) {
+  outline: 3px solid #2b7de9;
+  outline-offset: 2px;
+}
+#tray {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 16px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 99px;
+  padding: 6px 6px 6px 20px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 28px #0000004d;
+}
+#tray[hidden] {
+  display: none;
+}
+#tray button {
+  border: 0;
+  font-weight: 600;
+  padding: 0 18px;
+  background: var(--card);
+  color: var(--ink);
+}
+#tray button:last-child {
+  background: none;
+  color: var(--card);
+  padding: 0 14px;
+}
+#tray button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.mapped #tray,
+.mapped #float {
+  display: none;
+}
+#float {
+  position: fixed;
+  z-index: 19;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 16px;
+  border: 0;
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 600;
+  padding: 0 24px;
+  box-shadow: 0 6px 22px #00000047;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition:
+    translate 0.2s,
+    opacity 0.2s;
+}
+#float.away:not(:focus-visible) {
+  translate: -50% 90px;
+  opacity: 0;
+  pointer-events: none;
+}
+#float[hidden] {
+  display: none;
+}
+body:has(#tray:not([hidden])) #float {
+  display: none;
+}
+#t-text {
+  min-width: 102px;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  #tray {
+    left: auto;
+    translate: none;
+    right: max(3vw, 16px, calc((100vw - 1440px) / 2));
+    bottom: 12px;
+  }
+  body:has(#tray:not([hidden])) #map:not(.full) {
+    height: calc(100vh - 156px);
+  }
+}
+@media (max-width: 480px) {
+  #tray {
+    padding-left: 18px;
+    font-size: 14px;
+  }
+  #t-text {
+    min-width: 92px;
+  }
+  #tray button {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  #tray button:last-child {
+    padding: 0 12px 0 8px;
+  }
+}
+@media (max-width: 600px) {
+  table {
+    font-size: 13px;
+  }
+  dialog {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    max-height: 90dvh;
+  }
+}
+#cmp thead .plan {
+  display: contents;
+}

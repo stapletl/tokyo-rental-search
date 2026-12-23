@@ -14,12 +14,14 @@
   },
   "linter": {
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": { "noDescendingSpecificity": "off" },
+      "complexity": { "noImportantStyles": "off" }
     }
   },
   "overrides": [
     {
-      "includes": ["scripts/**/*.js", "src/features/viewer3d/**/*.js"],
+      "includes": ["scripts/**/*.js", "src/features/viewer3d/**/*.js", "src/features/map/**/*.js"],
       "linter": {
         "enabled": false
       }

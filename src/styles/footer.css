@@ -1,0 +1,69 @@
+/* How it works, and the credits */
+.how {
+  background: #14181d;
+  color: #f1f3f5;
+  margin-top: 28px;
+  padding-block: 40px 48px;
+  scroll-margin-top: 0;
+}
+.how .s {
+  color: #a9b1bb;
+  max-width: 110ch;
+}
+.how .in {
+  display: grid;
+  gap: 26px;
+}
+.how h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.how .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 26px 40px;
+}
+.how .cols p {
+  font-size: 15px;
+  color: #d5dae0;
+}
+.how ul {
+  margin: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid #363c44;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 40px;
+  font-size: 15px;
+  color: #d5dae0;
+}
+.how li b {
+  display: block;
+  color: #fff;
+  font:
+    600 14px / 1.8 ui-monospace,
+    Menlo,
+    monospace;
+}
+.how summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 0;
+}
+pre {
+  margin: 0;
+  background: #242a31;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font:
+    14px / 1.5 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.how a {
+  color: inherit;
+}

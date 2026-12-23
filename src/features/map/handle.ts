@@ -1,0 +1,53 @@
+import type { Engine, Listing, Options, Region, SearchArgs } from "~/domain/engine/index.ts";
+
+/** What the map draws. */
+export interface Places {
+  args: SearchArgs;
+  hits: Listing[];
+  dest?: string;
+  picks: { id: string }[];
+  pinned: string[];
+  noun: string;
+  total: string;
+  /** What a star on a pin means. */
+  best: string;
+  loosen: [key: string, label: string, homes: string][];
+}
+
+/** The map as the rest of the page sees it. It is drawn by map.js, outside React. */
+export interface MapHandle {
+  /** `move`: go to the results. `stay`: unless the person moved the map and some are already in view. */
+  update(places: Places, move: boolean, stay: boolean): void;
+  /** Goes to one home. On a phone this opens the full-screen map. */
+  show(id: string): void;
+  hover(id: string | null): void;
+  /** The part in view as [west, south, east, north], or null while it is only a preview. */
+  view(): [number, number, number, number] | null;
+  setFull(on: boolean): void;
+  isFull(): boolean;
+}
+
+export interface MapEvents {
+  open(id: string): void;
+  area(box: [number, number, number, number]): void;
+  shape(points: [number, number][]): void;
+  clear(): void;
+  commute(station: string): void;
+  station(name: string): void;
+  drop(key: string): void;
+  chooseStation(): void;
+  full(on: boolean): void;
+}
+
+export interface MapSetup {
+  data: Region & { listings: Listing[] };
+  engine: Engine;
+  opt: Options;
+  esc(text: unknown): string;
+  yen(n: number): string;
+  plural(n: number, word: string): string;
+  /** The small card of a home in the strip under the map, as HTML. */
+  mini(home: Listing): string;
+  placeless(args: SearchArgs): SearchArgs;
+  on: MapEvents;
+}

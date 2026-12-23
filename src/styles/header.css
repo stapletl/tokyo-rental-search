@@ -1,0 +1,348 @@
+/* The two headers: the big one with the skyline, and the slim row after a search */
+nav {
+  background: var(--card);
+  padding: 14px max(3vw, 16px);
+}
+nav .in {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+nav {
+  position: relative;
+  z-index: 16;
+}
+#brand {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 34px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  border-radius: 6px;
+  position: relative;
+}
+#brand::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+#finder {
+  display: grid;
+  gap: 14px;
+}
+.slim .top {
+  display: none;
+}
+.slim nav {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.slim nav .in {
+  gap: 10px 28px;
+}
+.slim nav a {
+  order: 2;
+}
+nav #finder {
+  flex: 1;
+  max-width: 760px;
+  position: relative;
+  gap: 0;
+  animation: arrive 0.2s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+nav #ask {
+  margin: 0;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  align-items: start;
+}
+nav #ask:focus-within {
+  outline: 3px solid #2b7de9;
+  outline-offset: 0;
+  background: var(--card);
+}
+nav #q {
+  color: var(--ink);
+  font-size: 16px;
+  height: 32px;
+  min-height: 0;
+  padding: 8px 12px 0;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+nav #q:focus {
+  height: 88px;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+}
+@supports (field-sizing: content) {
+  nav #q {
+    height: 32px;
+    max-height: none;
+  }
+  nav #q:focus {
+    height: auto;
+    min-height: 40px;
+    max-height: 112px;
+  }
+}
+nav #go {
+  width: 44px;
+  height: 40px;
+  min-height: 0;
+  border-radius: 10px;
+  align-self: start;
+}
+nav #eg {
+  display: none;
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  margin: 0 !important;
+  padding: 14px !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  overflow: visible;
+  mask-image: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 32px #0000002e;
+}
+nav #eg.open {
+  display: flex;
+}
+nav #eg::before {
+  content: "Or try one of these";
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+  text-align: start;
+}
+nav #eg button {
+  color: var(--ink);
+  background: none;
+  border-color: var(--line);
+}
+nav #eg button:hover {
+  border-color: var(--soft);
+}
+.slim main.band {
+  padding-top: 20px;
+}
+@media (max-width: 700px) {
+  .slim nav {
+    padding-top: 6px;
+  }
+  .slim nav .in {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+  }
+  #brand {
+    justify-self: start;
+  }
+  nav #finder {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+  .slim main.band {
+    padding-top: 12px;
+  }
+  nav #eg {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding: 10px 12px !important;
+    align-items: center;
+  }
+  nav #eg::before {
+    content: "Try:";
+    width: auto;
+    flex: none;
+  }
+  .slim .reply {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+  }
+  .slim .reply p {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .slim .want {
+    margin: 10px 0 14px;
+  }
+  .slim .want b {
+    margin-bottom: 5px;
+  }
+  .slim .split {
+    gap: 14px;
+  }
+}
+@media (max-width: 340px) {
+  #brand {
+    font-size: 16px;
+  }
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  position: relative;
+  background: var(--tint);
+  color: var(--hot);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 14px;
+  border-radius: 99px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+nav a::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.top {
+  position: relative;
+  color: #fff;
+  background: #30363e;
+  padding-block: clamp(30px, 4.6vw, 60px) clamp(26px, 3.4vw, 44px);
+  overflow: hidden;
+}
+.sky {
+  object-fit: cover;
+  object-position: 50% 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0d1217;
+  opacity: 0.48;
+}
+.top .in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  max-width: 880px;
+}
+.top p {
+  font-size: 17px;
+  text-wrap: balance;
+}
+#ask {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 8px;
+  text-align: start;
+  margin-top: 8px;
+  box-shadow: 0 8px 30px #0000003d;
+}
+#ask:focus-within {
+  outline: 3px solid #ffffff66;
+}
+#q {
+  border: 0;
+  padding: 14px 12px;
+  background: none;
+  resize: none;
+  color: #14181d;
+  height: 80px;
+  line-height: 24px;
+  font-size: 17px;
+  outline: 0;
+  border-radius: 12px;
+}
+@supports (field-sizing: content) {
+  #q {
+    field-sizing: content;
+    height: auto;
+    min-height: 52px;
+    max-height: 148px;
+  }
+}
+#go {
+  border: 0;
+  border-radius: 12px;
+  background: var(--fire);
+  color: #fff;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  align-self: end;
+}
+#go:hover {
+  background: #e65000;
+}
+#go[aria-disabled="true"],
+#m-go[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.eg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.eg button {
+  flex: none;
+  border: 1px solid #ffffff8c;
+  background: #14181d8c;
+  color: #fff;
+  padding: 5px 15px;
+  font-weight: 500;
+  font-size: 15px;
+  min-height: 40px;
+}
+.eg button:hover {
+  background: #ffffff26;
+}
+.top .note {
+  font-size: 14px;
+  color: #ffffffd9;
+}
+/* Rows that scroll sideways on a phone run to the edge of the screen and fade there, so it is plain that they go on. */
+@media (max-width: 700px) {
+  .row {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -16px !important;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
+  }
+  .row::-webkit-scrollbar {
+    display: none;
+  }
+  .row > * {
+    flex: none;
+  }
+}
