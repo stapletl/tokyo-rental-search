@@ -1,7 +1,11 @@
 // The 3D view. Drawn without a graphics card, so these are the slow ones: npx playwright test --project 3d
 import type { Locator } from "@playwright/test";
 import listings from "../../data/listings.json" with { type: "json" };
-import { cards, expect, fingers, LAPTOP, leftoverEnglish, named, onDevice, open, PHONE, press, type Size, searchFor, test } from "./page.ts";
+import { cards, expect, fingers, LAPTOP, leftoverEnglish, named, open, PHONE, press, type Size, searchFor, test, onDevice as withScreen } from "./page.ts";
+
+test.use({ draws3D: true });
+/** The same layout with fewer pixels, because each one is drawn without a graphics card. */
+const onDevice = (size: Size) => ({ ...withScreen(size), deviceScaleFactor: 0.5 });
 
 type Page = Parameters<typeof open>[0];
 interface Pose {
@@ -234,7 +238,7 @@ test.describe("with moving pictures", () => {
 
 test.describe("on the smallest phone", () => {
   const small = { width: 320, height: 600, touch: true };
-  test.use(onDevice(small));
+  test.use(withScreen(small));
 
   test("the names of the corners have room", async ({ page }) => {
     const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];

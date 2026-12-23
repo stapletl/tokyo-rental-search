@@ -7,6 +7,8 @@ import { bindingAt, modelNamed } from "./model.ts";
 import { readRequest } from "./request.ts";
 
 const STATUS: Record<AskErrorCode, number> = { off: 503, busy: 429, daily_limit: 429, refused: 200, empty: 200, invalid: 400, failed: 500 };
+/** How often the Worker checks that the page is still there, in milliseconds. */
+const BEAT = 1000;
 const problem = (code: AskErrorCode) => Response.json({ code } satisfies AskReply, { status: STATUS[code] });
 
 /** Only this site's own page may ask. Browsers send these headers themselves, and a page can't change them. */
@@ -30,16 +32,22 @@ export async function handleAsk(request: Request): Promise<Response> {
 
   const stopped = new AbortController();
   const model = modelNamed(AI_MODEL, { binding });
-  // A stream, though it is one piece of JSON: that is how the Worker hears that the page has gone.
+  const text = new TextEncoder();
+  let beat: ReturnType<typeof setInterval>;
   const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const reply = await askModel({ model, catalogue, request: asked, signal: stopped.signal });
+    async start(controller) {
+      // The Worker only hears that the page has gone when it sends something, or else many seconds later. JSON may start with spaces.
+      beat = setInterval(() => controller.enqueue(text.encode(" ")), BEAT);
+      const reply = await askModel({ model, catalogue, request: asked, signal: stopped.signal }).finally(() => clearInterval(beat));
       if (stopped.signal.aborted) return;
-      controller.enqueue(new TextEncoder().encode(JSON.stringify(reply)));
+      controller.enqueue(text.encode(JSON.stringify(reply)));
       controller.close();
     },
     // The person pressed Stop or left: the model stops as well, and so does the bill.
-    cancel: () => stopped.abort(),
+    cancel() {
+      clearInterval(beat);
+      stopped.abort();
+    },
   });
   return new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
