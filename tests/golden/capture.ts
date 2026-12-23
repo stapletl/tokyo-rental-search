@@ -172,6 +172,7 @@ export function captureEngine(createEngine: (data: Any) => Any, tools: unknown, 
 }
 
 export function capturePlans(plans: Any, listings: Any[], rooms: unknown) {
+  // biome-ignore lint/correctness/useHookAtTopLevel: the original's name for loading the furniture, not a React hook
   plans.useRooms(rooms);
   const chosen = plans.assignPlans(listings);
   return Object.fromEntries(listings.map((l) => [l.id, `${sha(plans.planSVG(l, chosen.get(l.id)))} ${sha(canonical(plans.planModel(l, chosen.get(l.id))))}`]));
@@ -179,6 +180,7 @@ export function capturePlans(plans: Any, listings: Any[], rooms: unknown) {
 
 /** Every tenth home: the geometry of all 1,500 takes about 15 seconds. */
 export function captureHouses(plans: Any, house: Any, listings: Any[], rooms: unknown) {
+  // biome-ignore lint/correctness/useHookAtTopLevel: the original's name for loading the furniture, not a React hook
   plans.useRooms(rooms);
   const chosen = plans.assignPlans(listings);
   return Object.fromEntries(listings.filter((_, i) => i % 10 === 0).map((l) => [l.id, sha(canonical(house.buildHome(plans.planModel(l, chosen.get(l.id)))))]));

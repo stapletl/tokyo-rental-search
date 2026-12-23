@@ -2,7 +2,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { createEngine, TOOLS } from "../../src/domain/engine/index.ts";
-import { captureEngine } from "./capture.ts";
+import type { Listing } from "../../src/domain/engine/types.ts";
+import { createPlan, drawPlan, modelOf, type Plan } from "../../src/domain/plans/index.ts";
+import { captureEngine, capturePlans } from "./capture.ts";
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const listings = read("../../data/listings.json");
@@ -10,4 +12,17 @@ const region = read("../../data/region.json");
 
 test("the engine answers as recorded", () => {
   expect(captureEngine(createEngine, TOOLS, { ...region, listings })).toEqual(read("./engine.json"));
+});
+
+/** The original kept every home's plan in one module. This gives the new functions the same shape. */
+const rooms = read("../../data/rooms.json");
+const plans = {
+  useRooms: () => {},
+  assignPlans: (homes: Listing[]) => new Map(homes.map((home) => [home.id, createPlan(home, rooms[home.id])])),
+  planSVG: (_: Listing, plan: Plan) => drawPlan(plan),
+  planModel: (_: Listing, plan: Plan) => modelOf(plan),
+};
+
+test("all 1,500 floor plans are drawn and modelled as recorded", () => {
+  expect(capturePlans(plans, listings, rooms)).toEqual(read("./plans.json"));
 });
