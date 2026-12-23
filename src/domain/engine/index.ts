@@ -4,6 +4,7 @@ import { checkSearch, createCheck } from "./check.ts";
 import { createFit, GOOD_FIT } from "./fit.ts";
 import { km, legs, metres, monthly, moveIn, walkMinutes, wholeMinutes, within } from "./geo.ts";
 import { createNames } from "./names.ts";
+import { sayReason } from "./reasons.ts";
 import { createScoring, FAR } from "./scores.ts";
 import { createTravel } from "./travel.ts";
 import type {
@@ -15,6 +16,7 @@ import type {
   Listing,
   Match,
   Options,
+  Reason,
   SearchArgs,
   SearchResult,
   Sort,
@@ -27,6 +29,7 @@ import type {
 } from "./types.ts";
 import { AROUND, fail, HOME_TYPES } from "./words.ts";
 
+export { isAgainst, isDrawback, sayReason, shortStation } from "./reasons.ts";
 export { TOOLS } from "./tools.ts";
 export { createTravel } from "./travel.ts";
 export type * from "./types.ts";
@@ -103,6 +106,9 @@ export function createEngine(data: Dataset) {
       ...(Object.keys(a.close_to ?? {}) as Wish[]),
       ...(a.vibes ?? []),
     ]);
+
+  /** How a home does on what was asked for. */
+  const reasonsFor = (l: Listing, args: SearchArgs): Reason[] => (args.prefer || args.close_to || args.vibes ? reasons(l, askedFor(args), args.commute_to) : []);
 
   /** "Best value": rent per m², size and travel time, each scored against the other matches. Lower is better. */
   function createValue(among: Listing[], dest?: string) {
@@ -207,7 +213,7 @@ export function createEngine(data: Dataset) {
       available_from: l.available_from,
     };
     if (fit !== undefined) out.fit = fit;
-    if (args.prefer || args.close_to || args.vibes) out.why = reasons(l, askedFor(args), args.commute_to);
+    if (args.prefer || args.close_to || args.vibes) out.why = reasonsFor(l, args).map(sayReason);
     if (dest) {
       const t = trip(l, dest);
       out.commute = { to: dest, minutes: t.minutes, walk_minutes: t.walk, bike_minutes: t.bike };
@@ -247,7 +253,7 @@ export function createEngine(data: Dataset) {
       move_in: moveIn(l),
       lines: names.stationAt(l.station).lines,
       scores: scores(l),
-      surroundings: reasons(l, AROUND),
+      surroundings: reasons(l, AROUND).map(sayReason),
       commute_minutes: Object.fromEntries(hubs.map((h) => [h, commute(l, h)])),
     };
     if (commute_to) {
@@ -344,6 +350,7 @@ export function createEngine(data: Dataset) {
     monthly,
     /** The home with this id, if there is one. */
     home: (id: string) => byId.get(id),
+    reasonsFor,
     /** The surroundings that were not asked about. */
     around: (home: Listing, args: SearchArgs) =>
       reasons(

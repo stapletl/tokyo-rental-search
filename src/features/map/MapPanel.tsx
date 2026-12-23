@@ -5,7 +5,7 @@ import { Chips, FiltersButton, SortMenu } from "~/features/search/Controls.tsx";
 import { activeFilters, type ChipKey, without, withoutPlace } from "~/features/search/filters.ts";
 import { layoutName, plural, yen } from "~/features/search/format.ts";
 import { MapReply } from "~/features/search/Reply.tsx";
-import { type Results, waysTo } from "~/features/search/results.ts";
+import { type Results, sayWay, waysTo } from "~/features/search/results.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useCloseOnBack } from "~/ui/backButton.ts";
 import { CloseIcon, ExpandIcon, FitIcon, MapCrossIcon, MinusIcon, PencilIcon, PlusIcon, SearchIcon } from "~/ui/icons.tsx";
@@ -22,7 +22,8 @@ const esc = (text: unknown) => String(text).replace(/[&<>"']/g, (c) => `&#${c.ch
 /** A home in the strip under the full-screen map. The map writes this itself, so it is HTML and not a component. */
 function miniCard(catalogue: Catalogue, { args, fitOf }: Results, home: Listing) {
   const fit = fitOf(home);
-  const way = waysTo(catalogue, home, args)[0]?.replace(/, \d+ min (by bike|on foot)$/, "") ?? home.building;
+  const [first] = waysTo(catalogue, home, args);
+  const way = first ? sayWay(first, true) : home.building;
   return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home)}<div><b>${yen(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${fit}% fit</em>`}</b>${layoutName(home)}, ${home.size_m2} m²<span>${home.walk_minutes} min walk to ${esc(home.station)}</span><span>${esc(way)}</span></div></button>`;
 }
 

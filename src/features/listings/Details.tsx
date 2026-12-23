@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, useLayoutEffect, useRef } from "react";
-import type { FitPart, Legs, Listing, MoveIn } from "~/domain/engine/index.ts";
+import { type FitPart, isAgainst, type Legs, type Listing, type MoveIn, sayReason } from "~/domain/engine/index.ts";
 import { featureName, wishName } from "~/features/search/filters.ts";
 import { areaName, capital, duration, layoutName, longDate, stationName, yen } from "~/features/search/format.ts";
 import { placeName, waysTo } from "~/features/search/results.ts";
@@ -111,7 +111,7 @@ function Home({ id }: { id: string }) {
   const house = isHouse(home.home_type);
   const others = home.features.filter((f) => f !== "elevator" && f !== "separate bath and toilet").map(featureName);
   // Good things first, whatever they are.
-  const nearby = engine.around(home, args).sort((a, b) => Number(a.startsWith("not ")) - Number(b.startsWith("not ")));
+  const nearby = engine.around(home, args).sort((a, b) => Number(isAgainst(a)) - Number(isAgainst(b)));
 
   return (
     <article data-home={id}>
@@ -135,7 +135,7 @@ function Home({ id }: { id: string }) {
           Rent {yen(home.rent)} plus {yen(home.management_fee)} management fee.
         </p>
         {why && <p className="why">{why}</p>}
-        <Reasons list={reasonsFor(summary, waysTo(catalogue, home, args))} />
+        <Reasons list={reasonsFor(engine.reasonsFor(home, args), waysTo(catalogue, home, args))} />
         <Tags list={tagsOf(summary, true)} />
         <WhyFit fit={summary.fit} parts={results.partsOf(home)} />
         <h4>The home</h4>
@@ -152,7 +152,7 @@ function Home({ id }: { id: string }) {
         <MoveInCost {...facts.move_in} />
         <h4>What's nearby</h4>
         <ul className="because">
-          {nearby.map((text) => (
+          {nearby.map(sayReason).map((text) => (
             <li className="meh" key={text}>
               {text}
             </li>

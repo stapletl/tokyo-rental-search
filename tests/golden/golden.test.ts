@@ -1,7 +1,7 @@
 // The engine, the floor plans and the 3D geometry must give exactly what the original artifact gave.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { createEngine, TOOLS } from "../../src/domain/engine/index.ts";
+import { createEngine, sayReason, TOOLS } from "../../src/domain/engine/index.ts";
 import type { Listing } from "../../src/domain/engine/types.ts";
 import { createPlan, drawPlan, modelOf, type Plan } from "../../src/domain/plans/index.ts";
 import { buildHome } from "../../src/features/viewer3d/model/index.ts";
@@ -11,8 +11,14 @@ const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta
 const listings = read("../../data/listings.json");
 const region = read("../../data/region.json");
 
+/** The original gave the surroundings of a home in words. */
+const worded: Parameters<typeof captureEngine>[0] = (data) => {
+  const engine = createEngine(data);
+  return { ...engine, around: (...given: Parameters<typeof engine.around>) => engine.around(...given).map(sayReason) };
+};
+
 test("the engine answers as recorded", () => {
-  expect(captureEngine(createEngine, TOOLS, { ...region, listings })).toEqual(read("./engine.json"));
+  expect(captureEngine(worded, TOOLS, { ...region, listings })).toEqual(read("./engine.json"));
 });
 
 /** The original kept every home's plan in one module. This gives the new functions the same shape. */

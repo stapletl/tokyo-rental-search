@@ -147,6 +147,20 @@ export interface Loosen {
   matches_without_it: number;
 }
 
+/** A fact about a home and its surroundings, as data. `sayReason` puts it in English. */
+export type Reason =
+  | { kind: "near"; wishes: Wish[]; minutes: number; on_foot: boolean; station: string }
+  /** Metres are null where there is nothing close enough to mention. */
+  | { kind: "quiet"; rail_m: number | null; road_m: number | null }
+  | { kind: "noisy"; by: "road" | "rail" | "crowd" }
+  | { kind: "water"; metres: number }
+  | { kind: "fairly quiet" | "river" | "no water" | "family" | "not family" | "not cheap" }
+  | { kind: "commute"; minutes: number; to: string }
+  | { kind: "cheap"; percent: number }
+  | { kind: "size"; m2: number }
+  | { kind: "built"; year: number }
+  | { kind: "walk"; minutes: number };
+
 /** What a fit score is made of: the wish, how the home did out of 10, and its weight. */
 export type FitPart = [wish: Wish, score: number, weight: number];
 

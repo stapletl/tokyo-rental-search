@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { GOOD_FIT, type Listing, type Summary } from "~/domain/engine/index.ts";
-import { areaName, isDrawback, layoutName, yen } from "~/features/search/format.ts";
-import { waysTo } from "~/features/search/results.ts";
+import { GOOD_FIT, isDrawback, type Listing, type Reason, type Summary, sayReason } from "~/domain/engine/index.ts";
+import { areaName, layoutName, yen } from "~/features/search/format.ts";
+import { sayWay, type Way, waysTo } from "~/features/search/results.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
 import { CubeIcon, PinIcon } from "~/ui/icons.tsx";
@@ -10,13 +10,17 @@ import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
 
 export const FitBadge = ({ fit }: { fit?: number }) => (fit === undefined ? null : <span className={`badge${fit >= GOOD_FIT ? " best" : ""}`}>{fit}% fit</span>);
 
-export function Reasons({ list }: { list: string[] }) {
+interface Fact {
+  text: string;
+  drawback?: boolean;
+}
+export function Reasons({ list }: { list: Fact[] }) {
   if (!list.length) return null;
   return (
     <ul className="because">
-      {list.map((reason) => (
-        <li key={reason} className={isDrawback(reason) ? "meh" : undefined}>
-          {reason}
+      {list.map(({ text, drawback }) => (
+        <li key={text} className={drawback ? "meh" : undefined}>
+          {text}
         </li>
       ))}
     </ul>
@@ -35,12 +39,13 @@ export function Tags({ list }: { list: string[] }) {
 }
 
 /** The engine's reasons and the ways to get about, less what is said elsewhere on the card. */
-export function reasonsFor(home: Summary, ways: string[], why?: string): string[] {
-  const reasons = home.why ?? [];
-  if (!why) return [...reasons.filter((r) => r !== `${home.commute?.minutes} min to ${home.commute?.to}`), ...ways];
+export function reasonsFor(reasons: Reason[], ways: Way[], why?: string): Fact[] {
+  const facts = (list: Reason[]) => list.map((r): Fact => ({ text: sayReason(r), drawback: isDrawback(r) }));
+  const routes = (list: Way[]) => list.map((w): Fact => ({ text: sayWay(w) }));
+  if (!why) return [...facts(reasons.filter((r) => r.kind !== "commute")), ...routes(ways)];
   // The model's own reason leads. Next to it stand only the drawbacks, and times it did not mention.
-  const mentions = (way: string) => new RegExp(`\\b${way.match(/\d+/)?.[0]}[ -]min`).test(why);
-  return [...reasons.filter(isDrawback), ...ways.filter((w) => !mentions(w))];
+  const mentions = ({ minutes }: Way) => new RegExp(`(?<!\\d)${minutes}(?:[ -]?min| ?分)`).test(why);
+  return [...facts(reasons.filter(isDrawback)), ...routes(ways.filter((w) => !mentions(w)))];
 }
 
 /** One home in the list. `why` is the model's reason, if it picked this one. */
@@ -93,7 +98,7 @@ function CardView({ home, listing, why, pinned }: { home: Summary; listing: List
           <span>{home.size_m2} m²</span> <span>Built {home.year_built}</span>
         </p>
         {why && <p className="why">{why}</p>}
-        <Reasons list={reasonsFor(home, waysTo(catalogue, listing, results.args), why)} />
+        <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), why)} />
         <div className="foot">
           <Tags list={tagsOf(home)} />
           <p className="s">

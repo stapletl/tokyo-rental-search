@@ -18,9 +18,6 @@ export const stationName = (name: string) => (name === "Tokyo" ? "Tokyo Station"
 /** "Yokohama Kohoku" as "Kohoku Ward, Yokohama". */
 export const areaName = (area: string) => area.replace(/^(Yokohama|Kawasaki|Saitama|Chiba) (\w+)$/, "$2 Ward, $1");
 export const layoutName = (home: Pick<Listing, "bedrooms" | "layout">) => (home.bedrooms ? `${home.bedrooms} bed (${home.layout})` : `Studio (${home.layout})`);
-/** Reasons that count against a home are marked differently. */
-export const isDrawback = (reason: string) => /^not |^fairly/.test(reason);
-
 export function join(names: (string | number)[]) {
   return names.length > 3 ? `${names[0]} and ${names.length - 1} more` : names.join(" or ");
 }

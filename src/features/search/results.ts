@@ -102,18 +102,32 @@ function partsIn(shown: Summary[], picksEnd: number, weakAt: number, sort: Sort)
   return breaks.map(({ at, title, note }, i) => ({ title, note, homes: shown.slice(at, breaks[i + 1]?.at) }));
 }
 
+/** A way to get from a home to a place that was named. */
+export interface Way {
+  to: { station: string } | { place: NonNullable<SearchArgs["near"]> };
+  how: "trip" | "walk" | "bike";
+  minutes: number;
+  /** Another way, if it is worth a mention. */
+  or?: { how: "walk" | "bike"; minutes: number };
+}
 /** How to get from a home to the places that were named: a station to commute to, or a spot to live near. */
-export function waysTo({ engine }: Catalogue, home: Listing, { commute_to, near }: SearchArgs): string[] {
-  const out: string[] = [];
+export function waysTo({ engine }: Catalogue, home: Listing, { commute_to, near }: SearchArgs): Way[] {
+  const out: Way[] = [];
   if (commute_to) {
     const t = engine.trip(home, commute_to);
-    const other = t.on_foot ? `, ${t.bike} min by bike` : t.walk <= 30 ? `, ${t.walk} min on foot` : t.bike <= 30 ? `, ${t.bike} min by bike` : "";
-    out.push(`${t.minutes} min ${t.on_foot ? "walk" : "trip"} to ${stationName(commute_to)}${other}`);
+    const how = !t.on_foot && t.walk <= 30 ? "walk" : t.on_foot || t.bike <= 30 ? "bike" : null;
+    out.push({ to: { station: commute_to }, how: t.on_foot ? "walk" : "trip", minutes: t.minutes, ...(how ? { or: { how, minutes: t[how] } } : {}) });
   }
   if (near) {
     const t = engine.legs(home, near);
-    out.push(t.walk <= 45 ? `${t.walk} min walk to ${placeName(near)}, ${t.bike} min by bike` : `${duration(t.bike)} by bike to ${placeName(near)}`);
+    out.push({ to: { place: near }, ...(t.walk <= 45 ? { how: "walk", minutes: t.walk, or: { how: "bike", minutes: t.bike } } : { how: "bike", minutes: t.bike }) });
   }
   return out;
+}
+/** `short` leaves out the other way. */
+export function sayWay({ to, how, minutes, or }: Way, short = false): string {
+  const name = "station" in to ? stationName(to.station) : placeName(to.place);
+  const first = how === "bike" ? `${duration(minutes)} by bike to ${name}` : `${minutes} min ${how} to ${name}`;
+  return or && !short ? `${first}, ${or.minutes} min ${or.how === "walk" ? "on foot" : "by bike"}` : first;
 }
 export const placeName = (near: NonNullable<SearchArgs["near"]>) => near.place ?? "the point you chose";

@@ -1,7 +1,8 @@
 import { metres, monthly, walkMinutes } from "./geo.ts";
 import type { Names } from "./names.ts";
+import { shortStation } from "./reasons.ts";
 import type { Reach, Travel } from "./travel.ts";
-import type { Dataset, Listing, Scores, Vibe, Wish } from "./types.ts";
+import type { Dataset, Listing, Reason, Scores, Vibe, Wish } from "./types.ts";
 import { PLACE_NOUN } from "./words.ts";
 
 const clamp = (v: number) => Math.max(0, Math.min(10, v));
@@ -19,7 +20,7 @@ interface Closest {
 
 export type Scoring = ReturnType<typeof createScoring>;
 
-/** How much of each thing a home has, 0 to 10, and the same facts in words. */
+/** How much of each thing a home has, 0 to 10, and the facts behind it. */
 export function createScoring({ stations, listings }: Dataset, names: Names, travel: Travel, commute: (home: Listing, dest: string) => number) {
   const known = new Map<string, Scores>();
   const places = new Map<Vibe, Reach & { at: number[]; found: Map<string, Closest> }>();
@@ -101,57 +102,54 @@ export function createScoring({ stations, listings }: Dataset, names: Names, tra
     return Math.floor((100 * (prices.length - lo)) / prices.length);
   }
 
-  function describeQuiet(home: Listing, score: number): string {
+  function describeQuiet(home: Listing, score: number): Reason {
     const { highway_m, main_road_m, rail_m } = home.nearby;
     if (score >= 6.5) {
       const road = Math.min(highway_m, main_road_m);
-      if (rail_m < 150) return `quiet spot, ${rail_m} m from the railway${road < 400 ? `, ${road} m from a main road` : ""}`;
-      return `quiet spot, ${road >= FAR ? "no main road nearby" : `${road} m from a main road`}`;
+      const byRail = rail_m < 150;
+      return { kind: "quiet", rail_m: byRail ? rail_m : null, road_m: road < (byRail ? 400 : FAR) ? road : null };
     }
-    if (score >= 4.5) return "fairly quiet";
-    return `not very quiet, ${highway_m <= 80 || main_road_m <= 40 ? "close to a main road" : rail_m <= 80 ? "close to the railway" : "in a busy area"}`;
+    if (score >= 4.5) return { kind: "fairly quiet" };
+    return { kind: "noisy", by: highway_m <= 80 || main_road_m <= 40 ? "road" : rail_m <= 80 ? "rail" : "crowd" };
   }
 
-  /** One score in words, so that a ranking can always be explained. */
-  function reason(home: Listing, wish: Wish, dest?: string): string | null {
+  /** What stands behind one score, so that a ranking can always be explained. */
+  function reason(home: Listing, wish: Wish, dest?: string): Reason | null {
     const s = scores(home);
     const water = home.nearby.water_m;
-    if (PLACE_NOUN[wish]) {
-      const c = closest(home, wish as Vibe);
-      return `${c.minutes} min ${c.on_foot ? "walk" : "by train"} to ${c.station.replace(/ \(.*/, "")} (${PLACE_NOUN[wish]})`;
-    }
+    if (PLACE_NOUN[wish]) return { kind: "near", wishes: [wish], ...closest(home, wish as Vibe) };
     switch (wish) {
       case "quiet":
         return describeQuiet(home, s.quiet);
       case "riverside":
-        return water < FAR ? `${water < 20 ? "right by" : `${water} m from`} the water` : s.riverside > 4 ? "near the river" : "not near water";
+        return water < FAR ? { kind: "water", metres: water } : { kind: s.riverside > 4 ? "river" : "no water" };
       case "family":
-        return s.family >= 6 ? "family area" : "not especially a family area";
+        return { kind: s.family >= 6 ? "family" : "not family" };
       case "short_commute":
-        return dest ? `${commute(home, dest)} min to ${dest}` : null;
+        return dest ? { kind: "commute", minutes: commute(home, dest), to: dest } : null;
       case "cheap":
-        return dearer(home) >= 50 ? `cheaper than ${dearer(home)}% of all homes` : "not one of the cheaper homes";
+        return dearer(home) >= 50 ? { kind: "cheap", percent: dearer(home) } : { kind: "not cheap" };
       case "spacious":
-        return `${home.size_m2} m²`;
+        return { kind: "size", m2: home.size_m2 };
       case "new":
-        return `built ${home.year_built}`;
+        return { kind: "built", year: home.year_built };
       case "short_walk":
-        return `${home.walk_minutes} min to the station`;
+        return { kind: "walk", minutes: home.walk_minutes };
       default:
         return null;
     }
   }
 
-  /** One line for each fact. Two things found at the same place share a line: "5 min walk to Sendagi (old town, cafés)". */
-  function reasons(home: Listing, wishes: Wish[], dest?: string): string[] {
-    const out: string[] = [];
+  /** One for each fact. Two things found at the same place share one: "5 min walk to Sendagi (old town, cafés)". */
+  function reasons(home: Listing, wishes: Wish[], dest?: string): Reason[] {
+    const out: Reason[] = [];
     for (const wish of wishes) {
-      const text = reason(home, wish, dest);
-      if (!text) continue;
-      const place = PLACE_NOUN[wish] ? text.match(/^(.*) \((.*)\)$/) : null;
-      const same = place ? out.findIndex((x) => x.startsWith(`${place[1]} (`)) : -1;
-      if (place && same >= 0) out[same] = `${out[same].slice(0, -1)}, ${place[2]})`;
-      else out.push(text);
+      const r = reason(home, wish, dest);
+      if (!r) continue;
+      const same =
+        r.kind === "near" && out.find((x) => x.kind === "near" && x.minutes === r.minutes && x.on_foot === r.on_foot && shortStation(x.station) === shortStation(r.station));
+      if (same && same.kind === "near") same.wishes.push(wish);
+      else out.push(r);
     }
     return out;
   }
