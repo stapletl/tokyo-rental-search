@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { furnitureNote } from "~/features/listings/describe.ts";
 import { layoutName, yen } from "~/features/search/format.ts";
@@ -45,7 +46,10 @@ export function useViewerControls(catalogue: Catalogue, details: string | null, 
       const wanted = () => mine === asked.current;
       button.setAttribute("aria-busy", "true");
       try {
-        const view = await viewer().show(id, side, wanted, () => setClose(null));
+        const view = await viewer().show(id, side, wanted, () => {
+          // At once, or a quick Back would go to this window, which is already gone.
+          flushSync(() => setClose(null));
+        });
         if (view) setClose(() => () => view.shut());
       } catch (error) {
         console.warn("The 3D view is not available", error);

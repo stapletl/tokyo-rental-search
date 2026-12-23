@@ -207,6 +207,20 @@ test.describe("with a mouse and keys", () => {
     expect(Math.abs((await pose(page)).r / was.r - 1)).toBeLessThan(0.02);
   });
 
+  test("Back right after closing 3D closes the details below it", async ({ page }) => {
+    await open(page);
+    await cards(page).first().locator(".yen").click();
+    await page.locator("#s-body .go3").click({ timeout: 40_000 });
+    await inView(page);
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>("#tour [data-do=close]")?.click();
+      history.back();
+    });
+    await expect(page.locator("#tour")).toBeHidden();
+    await expect(page.locator("#sheet")).toBeHidden();
+    await expect(page).toHaveURL("/");
+  });
+
   test("graphics that are lost come back, with the same view", async ({ page }) => {
     await visit(page, FLAT, laptop);
     const was = await pose(page);
@@ -229,7 +243,8 @@ test.describe("with fingers", () => {
     await visit(page, TWO_FLOORS, PHONE);
     const cdp = await page.context().newCDPSession(page);
     const [x, y] = [195, 380];
-    const steps = [0, 1, 2, 3, 4, 5, 6, 7];
+    // Few, because each waits until the last one is drawn.
+    const steps = [0, 2, 5, 7];
     let was = await pose(page);
     await fingers(
       cdp,
