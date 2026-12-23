@@ -1,0 +1,18 @@
+// Records what the original artifact code does: node tests/golden/record.ts <folder holding engine.js, plans.js, house.js and the data>
+// The recordings in this folder came from the tag `artifact-final`. Record again only when a change in results is intended.
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { captureEngine, captureHouses, capturePlans } from "./capture.ts";
+
+const from = resolve(process.argv[2] ?? "web");
+const load = (file: string) => import(pathToFileURL(`${from}/${file}`).href);
+const read = (file: string) => JSON.parse(readFileSync(`${from}/${file}`, "utf8"));
+const save = (name: string, value: unknown) => writeFileSync(new URL(`./${name}.json`, import.meta.url), `${JSON.stringify(value, null, 1)}\n`);
+
+const listings = read("listings.json"), rooms = read("rooms.json");
+const { createEngine, TOOLS } = await load("engine.js");
+const plans = await load("plans.js");
+save("engine", captureEngine(createEngine, TOOLS, { ...read("region.json"), listings }));
+save("plans", capturePlans(plans, listings, rooms));
+save("houses", captureHouses(plans, await load("house.js"), listings, rooms));
