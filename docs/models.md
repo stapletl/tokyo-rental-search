@@ -6,22 +6,42 @@ A model turns each typed request into filters, and does nothing else. The engine
 
 ## Is it good enough?
 
-`npm run compare-models` asks a model 58 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong. 15 of the 58 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+`npm run compare-models` asks a model 115 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong, though the list says so if it finds the same homes. 62 of the 115 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
 
 Two runs each, on 23 December 2026:
 
-| | Gemma 4 26B | GPT-OSS 120B |
-| --- | --- | --- |
-| Right | 57 and 57 of 58 | 50 and 48 of 55 |
-| Right, of the 15 new ones | 14 and 14 | 12 and 12 |
-| Usual time | 7 to 9 s | 10.1 and 2.1 s |
-| Slowest | 28 s | 37 s |
-| Tokens for each search | 2,750 in, 390 out | 2,230 in, 110 out |
+| | Gemma 4 26B, not thinking (the site) | Gemma, thinking a little | GPT-OSS 120B, older prompt |
+| --- | --- | --- | --- |
+| Right | 115 and 115 of 115 | 114 and 114 of 115 | 50 and 48 of 55 |
+| Usual time | 1.1 s | 5.5 and 5.7 s | 10.1 and 2.1 s |
+| Over 5 seconds | 2 and 4 | 67 and 71 | not counted |
+| Tokens for each search | 2,800 in, 40 out | 2,700 in, 330 out | 2,230 in, 110 out |
 
-- **Gemma** went wrong on one request, the same one both times: asked for something new, it kept two filters from the search before.
-- **GPT-OSS** left out a filter that was asked for ("house", "studio", "top floor"), took "the 15th of January" as the one already past, and found nothing to search for in "I work nights and sleep all day".
-- **GPT-OSS was asked before the map was part of the comparison**, so its runs lack the 3 requests about it. Gemma used to add the area on the map to about 1 request in 9, until the model was no longer shown where that is.
-- Times depend on how busy Cloudflare is, so take them as rough. The first searches on the live site took 9 to 23 seconds.
+- **The test and the checks have the same author**, so expect real requests to go wrong more often than this. The last 28 were written when everything else was done, and Gemma got them right on the first go, but for one name in quotes that found the same homes.
+- **GPT-OSS** was asked when follow-ups still got the filters on the page, and before the prompt had examples.
+- Times depend on how busy Cloudflare is, so take them as rough. Earlier the same day, thinking took 8 seconds.
+
+## How it does without thinking
+
+Without thinking Gemma first got 75 and 76 of 87 right, against 85 with it. These were added one at a time, in this order:
+
+| Change | Right, of 87 | What it does |
+| --- | --- | --- |
+| Clearer rules and seven examples in the prompt (`brief.ts`) | 84 and 85 | Most mistakes were layouts such as 1LDK where bedrooms were meant |
+| At most 300 tokens, then one more try (`loop.ts`) | 85 and 85 | A reply that ran on took 80 seconds |
+| Layouts and bedrooms settled by the request's own words (`rooms.ts`) | 85 and 85 | No more mistakes with layouts. What was left differed from run to run |
+| A look for what was left out (`overlooked.ts`) | 87 and 87 | Prices, minutes, pets and features in the request. The model is told, and if that doesn't help it thinks after all |
+| A second request after 3 seconds of silence (`twice.ts`) | 86, 87 and 87 | About 1 in 70 searches waited in line at Cloudflare for over 10 seconds, up to 66 |
+| Names and numbers cleared of stray signs (`tools.ts`) | | Good filters came garbled, as in `<|"|>riverside<|"|>`, and were turned down |
+
+- **A short note before the filters** was tried too. It got 85, 84 and 84 right and took half a second longer, so it is not used.
+- **Tell the model nothing that it should not use.** Told that an area was drawn on the map, Gemma kept to it unasked in 7 of 8 tries. The same happened with the part of the map in view. It is told of neither.
+
+## Where the time goes
+
+The Worker logs a line for each request to the model: `retryMs` lost on a failed try, `waitMs` until the first word, `writeMs` from there to the end, and the tokens. Without thinking the filters come in one piece, so nearly all of it is `waitMs`. `asked twice` means that nothing came for 3 seconds. The comparison lists the same for the three slowest.
+
+How long the model thinks is `THINKING` in `loop.ts`. To compare another setting, add `--thinking none`, `low`, `medium` or `high`. GPT-OSS can't turn it off, so set `THINKING` to `low` for it: the limit of 300 tokens would cut it short.
 
 To run it:
 
@@ -35,7 +55,7 @@ To run it:
 
 3. `npm run compare-models -- @cf/google/gemma-4-26b-a4b-it`
 
-A run takes one to three minutes and costs 2 to 5 cents with the models above. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
+A run takes half a minute to two minutes and costs 3 to 10 cents with the models above. Several names can go on one line. Answers vary, so add `--times 2` before deciding on a small difference. `--at-once 8` is quicker for a model that thinks. Cloudflare takes 300 requests a minute, so keep to 4 for one that doesn't.
 
 To try a model by hand, run `npx cf auth login`, then `npm run dev:ai`. It opens the site on this computer with the real model. Plain `npm run dev` needs no account, and typed requests are off.
 
@@ -45,7 +65,7 @@ Change `MODEL` in `cloudflare.config.ts` to another name from [Cloudflare's cata
 
 | Model | Name | About, for each search |
 | --- | --- | --- |
-| Gemma 4 26B | `@cf/google/gemma-4-26b-a4b-it` | 0.04¢ |
+| Gemma 4 26B | `@cf/google/gemma-4-26b-a4b-it` | 0.03¢ |
 | GPT-OSS 120B | `@cf/openai/gpt-oss-120b` | 0.09¢ |
 | GLM 4.7 Flash | `@cf/zai-org/glm-4.7-flash` | 0.03¢, estimated |
 | Claude Haiku 5.5 | `anthropic/claude-haiku-5.5` | 0.04¢, estimated |
@@ -53,7 +73,7 @@ Change `MODEL` in `cloudflare.config.ts` to another name from [Cloudflare's cata
 
 Prices are from December 2026, with nothing cached. The first two use the token counts measured above, and the estimates take 2,500 in and 250 out.
 
-- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 280 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
+- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 380 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
 - **The others** are paid from credits bought in advance in the dashboard, plus a 5% fee.
 
 ## What is kept

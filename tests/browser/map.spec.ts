@@ -54,16 +54,16 @@ test.describe("on a laptop", () => {
     await page.locator("#results").evaluate((e) => e.scrollIntoView());
   });
 
-  test("a typed search keeps to the drawn area, and so does a follow-up", async ({ page }) => {
+  test("a typed search keeps to the drawn area only if it says so", async ({ page }) => {
     await drawArea(page);
     await expect(chips(page).filter({ hasText: drawn })).toBeVisible();
     const words = `cat in the area I drew ${process.pid}`;
-    for (const each of [words, `cheaper ${words}`]) {
-      await ask(page, each);
-      await expect(page.locator("#say")).toHaveText(READ);
-      await expect(chips(page).filter({ hasText: drawn })).toBeVisible();
-    }
+    await ask(page, words);
+    await expect(page.locator("#say")).toHaveText(READ);
+    await expect(chips(page).filter({ hasText: drawn })).toBeVisible();
     expect(JSON.stringify(await asked(words))).not.toContain("map_shape");
+    await ask(page, "a cat flat");
+    await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥200,000/month"]);
   });
 
   test("a straight stroke is not an area", async ({ page }) => {
@@ -154,7 +154,7 @@ test.describe("on a phone", () => {
     const loop = Array.from({ length: 32 }, (_, i): [number, number][] => [[x + 90 * Math.cos(i / 5), y + 80 * Math.sin(i / 5)]]);
     await fingers(await page.context().newCDPSession(page), loop);
     await expect(page.locator("#m-chips")).toContainText(drawn);
-    await page.locator("#mq").fill("a cat flat");
+    await page.locator("#mq").fill("a cat flat in the area I drew");
     await page.locator("#m-go").tap();
     await expect(page.locator("#m-say")).toHaveText(READ);
     await expect(page.locator("#m-chips")).toContainText(drawn);

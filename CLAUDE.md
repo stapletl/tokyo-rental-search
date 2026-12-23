@@ -10,11 +10,12 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
 - **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand.
 - **The model only turns a request into filters.** The owner decided this. Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
+- **Every typed search starts fresh.** The owner decided this. The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
 - Keep the credits in the page footer (`About.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
 - **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
-- **An area drawn on the map** (`map_shape`) is never shown to the model, which only sees `in_drawn_area: true`. A shared link does hold its corners. Nor is it told where the map is looking: it says `in_map_view`, and the Worker fills in the box. Given the corners, it used them unasked.
+- **An area drawn on the map** (`map_shape`) is never shown to the model, nor that there is one. It says `in_drawn_area` if the request mentions it, and the Worker fills in the shape. The same goes for where the map is looking, with `in_map_view`. Told of either, it used them unasked. A shared link does hold the corners.
 
 ## Layout
 
@@ -46,18 +47,20 @@ npm run test:browser   # the page, a minute or two
 npm run test:3d        # the 3D view, a minute or two
 npm run check          # all of these, with types and lint
 npm run format
-npm run compare-models -- <model names>   # asks real models: see docs/models.md
+npm run compare-models -- <model names>   # asks real models: see docs/models.md. `--thinking low` turns thinking on
 npm run build && npm run preview
 ```
 
 Browser tests make their own build and use ports 8126 and 8127, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
-GitHub runs them on 2 slow cores without a graphics card (`.github/workflows/check.yml`), where drawing in 3D is very slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`). If tests time out only on GitHub, look for something new that draws.
+**The browser and 3D tests run only on your own computer, never on GitHub.** The owner decided this, so don't add them to `.github/workflows/check.yml`, which runs the build, types, lint and `npm test`. Run `npm run check` before opening a pull request. On GitHub's 2 slow cores without a graphics card they passed or failed by how fast that day's machine was.
+
+They draw in 3D without a graphics card here too, which is slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`).
 
 ## How a search works
 
-1. `useAssistant` posts the request, the filters on the page and the map view to `/api/ask` (`src/features/assistant/protocol.ts`).
-2. The Worker checks it, counts it against the limits, and runs `askModel`: the model calls `set_filters` once. If the engine turns a filter down, the model gets the error and up to two more tries.
+1. `useAssistant` posts the request, the map view and any area drawn on the map to `/api/ask` (`src/features/assistant/protocol.ts`).
+2. The Worker checks it, counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
 3. The reply is the filters, or a code for what went wrong, which the page words.
 4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
@@ -75,6 +78,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 ## Things that bite
 
 - **The prompt and the tool must be the same for every request**, so that a provider can cache them. Whatever changes goes in `requestMessage`.
+- **The examples in the prompt must not be in `scripts/models/cases.ts`**, or the comparison measures nothing. A unit test checks this. Nor should `overlooked.ts` object to a right answer: each false alarm costs several seconds, and a test runs it on all of them.
 - **The model's tool is the engine's search with some descriptions extended** (`src/server/ask/tools.ts`). Change them there: the MCP server and a golden test use the engine's own.
 - **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
 - **A photo is named after where its camera stands.** `viewsOf` in `src/domain/plans/views.ts` picks the four views of a home, for the names, the camera and the 3D view alike. Long homes get two corners. Don't turn a photo's camera anywhere else.

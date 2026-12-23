@@ -6,11 +6,10 @@ export default defineConfig({
   testDir: "tests/browser",
   outputDir: "test-results",
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 10,
-  retries: process.env.CI ? 1 : 0,
+  workers: 10,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
@@ -31,7 +30,7 @@ export default defineConfig({
   projects: [
     { name: "page", testIgnore: /viewer3d/ },
     // Without a graphics card one browser keeps many cores busy, so these take fewer at a time and may take longer.
-    { name: "3d", testMatch: /viewer3d/, workers: process.env.CI ? 1 : 4, timeout: 120_000 },
+    { name: "3d", testMatch: /viewer3d/, workers: 4, timeout: 120_000 },
   ],
   webServer: [
     { command: "node tests/support/serveFakeModel.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },

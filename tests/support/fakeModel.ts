@@ -59,9 +59,9 @@ export function reply(body: Body): Reply {
   if (now === "allowance") return { status: 429, message: "3036: you have used up your daily free allocation of 10,000 neurons" };
   if (now === "refuse") return { status: 200, blocks: [], stop: "content_filter" };
   if (now === "say nothing") return { status: 200, blocks: [], stop: "stop" };
-  const drawn = question.includes("drawn an area") ? { in_drawn_area: true } : {};
+  const drawn = question.includes("I drew") ? { in_drawn_area: true } : {};
   const written = question.split("\n")[0].match(/{.*}/)?.[0];
-  const input = { ...(written ? JSON.parse(written) : { pet: "cat", max_monthly: question.includes("cheaper") ? 90_000 : 200_000 }), ...drawn };
+  const input = { ...(written ? JSON.parse(written) : { pet: "cat", max_monthly: 200_000 }), ...drawn };
   return { status: 200, blocks: [{ name: "set_filters", input }], stop: "tool_calls" };
 }
 

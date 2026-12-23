@@ -10,7 +10,7 @@ for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
     test.use(onDevice(size));
 
-    test("a typed search, and a follow-up", async ({ page }) => {
+    test("a typed search, and then a new one", async ({ page }) => {
       await open(page);
       await expect(page.locator(slim)).toHaveCount(0);
       const words = `a cat flat ${tag()}`;
@@ -19,12 +19,10 @@ for (const size of [LAPTOP, PHONE])
       await expect(page.locator(slim)).toBeVisible();
       await expect(page.locator("nav #q")).toHaveValue(words);
       await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥200,000/month"]);
-      const before = await count(page).innerText();
-      await ask(page, `same but cheaper ${words}`);
-      await expect(count(page)).not.toHaveText(before);
-      const followUp = (await asked(`same but cheaper ${words}`))[0].messages;
-      expect(followUp.map((m) => m.role)).toEqual(["system", "user"]);
-      expect(followUp[1].content).toContain('Filters on the page now: {"pet":"cat"');
+      const next = tag();
+      await ask(page, `{"pet":"dog"} ${next}`);
+      await expect(chips(page)).toHaveText(["Small dog allowed"]);
+      expect((await asked(next))[0].messages.map((m) => m.role)).toEqual(["system", "user"]);
     });
 
     test("examples wait under the slim search box", async ({ page }) => {
@@ -100,19 +98,15 @@ test.describe("typed searches", () => {
       await expect(page.locator(say)).toHaveText(READ);
     });
 
-  test("The model hears of filters set by hand, but not of the example's", async ({ page }) => {
+  test("a typed search starts fresh, whatever was set by hand, but keeps the homes being compared", async ({ page }) => {
     await open(page);
-    const [first, second] = [`dog ${tag()}`, `parks ${tag()}`];
-    await ask(page, first);
-    await expect(page.locator(say)).toHaveText(READ);
-    expect(JSON.stringify((await asked(first))[0].messages)).not.toContain("(Filters on the page now");
     await page.locator("#list [data-pin]").first().click();
     await page.locator(".want [data-m=cafes]").click();
-    await ask(page, second);
+    const words = `a cat flat ${tag()}`;
+    await ask(page, words);
     await expect(page.locator(say)).toHaveText(READ);
-    const told = JSON.stringify((await asked(second))[0].messages);
-    expect(told).toContain("(Filters on the page now");
-    expect(told).toContain("cafes");
+    await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥200,000/month"]);
+    expect((await asked(words))[0].messages[1].content).toMatch(/^a cat flat #[\d-]+\n\(Today is [\d-]+\)$/);
     await expect(page.locator("#tray")).toBeVisible();
   });
 
