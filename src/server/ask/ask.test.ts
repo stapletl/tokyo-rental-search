@@ -20,7 +20,7 @@ const SHAPE: [number, number][] = [
   [139.8, 35.75],
   [139.6, 35.75],
 ];
-const base: AskRequest = { question: "a cat flat", turns: [], args: {}, byHand: false, pinned: [], view: null };
+const base: AskRequest = { question: "a cat flat", locale: "en", turns: [], args: {}, byHand: false, pinned: [], view: null };
 
 async function run(change: Partial<AskRequest> = {}, answer: (body: Body) => Reply = reply, name = "@cf/zai-org/glm-4.7-flash") {
   const asked: Body[] = [];
@@ -49,7 +49,7 @@ describe("asking the model", () => {
     expect(asked[0].model).toBe(name);
   });
   it("sends the same prompt and tools every time, so they can be cached", async () => {
-    const [a, b] = [await run(), await run({ question: "cheaper", args: { pet: "dog" }, byHand: true, view: [1, 2, 3, 4] })];
+    const [a, b] = [await run(), await run({ question: "もっと安く", locale: "ja", args: { pet: "dog" }, byHand: true, view: [1, 2, 3, 4] })];
     expect(b.asked[0].messages[0]).toEqual(a.asked[0].messages[0]);
     expect(b.asked[0].tools).toEqual(a.asked[0].tools);
   });
@@ -61,6 +61,18 @@ describe("asking the model", () => {
     expect(message).toContain('set by hand: {"pet":"dog"}');
     expect(message).toContain(id);
     expect(message).toContain("[139.6,35.6,139.8,35.7]");
+  });
+  it("gives a Japanese page the Japanese names, and says that it is one", async () => {
+    const question = '静かな部屋 {"prefer":{"quiet":5},"commute_to":"Shibuya"}';
+    const { asked } = await run({ question, locale: "ja" });
+    expect(asked[0].messages[1].content).toContain("The page is in Japanese.");
+    const [home] = JSON.parse(asked[1].messages.at(-1)?.content ?? "").results;
+    expect(home).toMatchObject({ station: expect.stringMatching(/^[A-Z]/), commute: { to: "Shibuya", to_ja: "渋谷" } });
+    for (const name of [home.station_ja, home.area_ja, home.building_ja, ...home.why]) expect(name).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    // The request decides, whatever the page is in. English requests cost nothing more.
+    expect(JSON.stringify((await run({ question })).asked)).toContain("station_ja");
+    const english = (await run()).asked;
+    expect(JSON.stringify(english.map((a) => a.messages.slice(1)))).not.toMatch(/_ja|page is in/);
   });
   it("keeps to a drawn area without showing the model where it is", async () => {
     const turns = [{ question: "x", answer: "y", args: { map_shape: SHAPE }, shown: [] }];
@@ -146,6 +158,7 @@ describe("what the Worker accepts", () => {
   it.each([
     ["text that isn't JSON", "{"],
     ["no question", { ...base, question: "  " }],
+    ["a language we don't have", { ...base, locale: "fr" }],
     ["a long question", { ...base, question: "x".repeat(601) }],
     ["too many turns", { ...base, turns: [turn, turn, turn, turn] }],
     ["an unknown filter", { ...base, args: { ignore_previous: "x" } }],

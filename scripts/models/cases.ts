@@ -9,11 +9,14 @@ export interface Case {
   want: SearchArgs | SearchArgs[];
   /** Feelings and wishes. Each must show up in prefer, vibes or close_to. */
   wishes?: Vibe[];
+  /** The language of the page, if it isn't English. */
+  page?: "ja";
   /** What was asked before, for a follow-up. */
   before?: Before;
 }
 
 const DOG: Before = { question: "Two bedrooms in Meguro that take a dog, under ¥300,000", args: { areas: ["Meguro"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000 } };
+const NEKO: Before = { question: "渋谷まで30分以内で猫可、15万円以下", args: { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 } };
 const CAFES: Before = { question: "Near good cafés, under ¥140,000", args: { prefer: { cafes: 5 }, close_to: { cafes: 20 }, max_monthly: 140_000 } };
 
 export const CASES: Case[] = [
@@ -63,6 +66,35 @@ export const CASES: Case[] = [
   },
   { ask: "A one-bedroom or bigger in Yokohama near the water, up to ¥180,000", want: { areas: ["Yokohama"], min_bedrooms: 1, max_monthly: 180_000 }, wishes: ["riverside"] },
   { ask: "south-facing flat with floor heating in Saitama, somewhere green", want: { areas: ["Saitama"], features: ["south-facing", "floor heating"] }, wishes: ["green"] },
+  // Japanese, as typed on the Japanese page
+  { ask: "繁華街に近くて静かなエリア、15万円以下", page: "ja", want: { max_monthly: 150_000 }, wishes: ["quiet", "nightlife"] },
+  {
+    ask: "駐車場付きで寝室が3部屋ある一戸建て、25万円以下、東京駅まで1時間以内",
+    page: "ja",
+    want: { home_types: ["house"], parking: true, min_bedrooms: 3, max_monthly: 250_000, commute_to: "Tokyo", max_commute_minutes: 60 },
+  },
+  { ask: "初期費用は25万円まで、礼金なし", page: "ja", want: { max_move_in_cost: 250_000, no_key_money: true } },
+  { ask: "敷金礼金ゼロ、駅徒歩5分以内、杉並区", page: "ja", want: { areas: ["Suginami"], no_deposit: true, no_key_money: true, max_walk_minutes: 5 } },
+  { ask: "横浜市港北区の2LDK、家具付き", page: "ja", want: { areas: ["Yokohama Kohoku"], layouts: ["2LDK"], furnished: true } },
+  {
+    ask: "新宿まで乗り換え込みで40分以内、1LDK以上、18万円まで",
+    page: "ja",
+    want: [
+      { commute_to: "Shinjuku", max_commute_minutes: 40, min_bedrooms: 1, max_monthly: 180_000 },
+      { commute_to: "Shinjuku", max_commute_minutes: 40, layouts: ["1LDK", "2LDK", "3LDK", "4LDK"], max_monthly: 180_000 },
+    ],
+  },
+  { ask: "子どもが2人いるので、安心して暮らせる3LDK", page: "ja", want: { layouts: ["3LDK"] }, wishes: ["family"] },
+  {
+    ask: "築10年以内でエレベーター付き、江東区、2月1日までに入居したい",
+    page: "ja",
+    want: [
+      { areas: ["Koto"], features: ["elevator"], built_since: 2016, available_by: "2027-02-01" },
+      { areas: ["Koto"], features: ["elevator"], built_since: 2017, available_by: "2027-02-01" },
+    ],
+  },
+  { ask: "同じ条件で12万円以下", page: "ja", before: NEKO, want: { ...NEKO.args, max_monthly: 120_000 } },
+  { ask: "下町っぽい雰囲気で、川沿いを散歩できるところ", page: "ja", want: {}, wishes: ["old-town", "riverside"] },
   // Other languages, and careless typing
   { ask: "渋谷まで30分以内、ペット（猫）可、家賃15万円以下", want: { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 } },
   { ask: "静かな2LDK、世田谷区、20万円まで", want: { areas: ["Setagaya"], layouts: ["2LDK"], max_monthly: 200_000 }, wishes: ["quiet"] },

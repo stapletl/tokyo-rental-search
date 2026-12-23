@@ -23,6 +23,7 @@ Rules:
 - If they ask about the homes they are comparing, use compare_listings or get_listing with those ids instead of searching.
 - Never stop at an empty result. If fewer than 3 homes match, search once more with the change that helps most (the result says which filter to drop), keep the rest, show those homes, and say plainly what you changed.
 - Do not end with a question or an offer. Give your best answer; they can ask for changes.
+- Write the answer and every why in the language of the request. If you can't tell it from the request, use the language of the page, which is English unless a note says otherwise. In Japanese, write in です・ます, give prices as 15.2万円, and take names from the fields that end in _ja. Never translate a name yourself. Arguments of tools stay in English.
 - Finish by calling show_homes with your best 1 to 3 homes from the final search, each with a short reason specific to this person, using the facts in why. Skip it if nothing matched.
 - Then answer in 1 to 3 short plain sentences, saying in a few words how you read a vague wish, no markdown and no lists, because cards with the details appear below. Only state facts the tools returned. If they asked about something the listings do not record (such as noise inside the flat or schools), say that.`;
 }
@@ -36,9 +37,10 @@ export function toldFilters({ map_shape, ...rest }: SearchArgs): string {
 export const tokyoDate = (now: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
 
 /** The request with what the page knows around it. */
-export function requestMessage({ question, turns, args, byHand, pinned, view }: AskRequest, now: Date): string {
+export function requestMessage({ question, locale, turns, args, byHand, pinned, view }: AskRequest, now: Date): string {
   const notes = [
     `Today is ${tokyoDate(now)}.`,
+    locale === "ja" ? "The page is in Japanese." : "",
     byHand && !turns.length
       ? `On the page now, set by hand: ${toldFilters(args)}. If the request changes or adds to this, such as "same but cheaper", keep these filters. If it describes a home from the start, begin afresh.`
       : "",

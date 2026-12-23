@@ -1,4 +1,5 @@
 import { APICallError, isStepCount, type LanguageModel, type ModelMessage, streamText } from "ai";
+import { isJapanese } from "~/domain/engine/index.ts";
 import type { AskEvent, AskRequest } from "~/features/assistant/protocol.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { requestMessage, systemPrompt, toldFilters } from "./brief.ts";
@@ -37,7 +38,7 @@ const logRound = (round: Round) => console.log(JSON.stringify({ at: "ask", ...ro
 
 /** Lets the model search until it has an answer, and reports on the way. Ends with "done" or "error", unless it was stopped. */
 export async function* askModel({ model, catalogue, request, signal, now = new Date(), onRound = logRound }: AskOptions): AsyncGenerator<AskEvent> {
-  const desk = new ToolDesk(catalogue.engine, request.args.map_shape);
+  const desk = new ToolDesk(catalogue.engine, request.args.map_shape, request.locale === "ja" || isJapanese(request.question));
   const done = (text: string): AskEvent => ({
     type: "done",
     answer: { text, args: desk.args, picks: desk.picks, trace: desk.trace },

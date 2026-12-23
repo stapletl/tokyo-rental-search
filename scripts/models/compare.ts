@@ -1,6 +1,6 @@
 // Asks a model everything in cases.ts, with the site's own prompt, tools and loop, and checks the filters it chose.
 import type { LanguageModel } from "ai";
-import type { Engine, SearchArgs } from "~/domain/engine/index.ts";
+import { type Engine, isJapanese, type SearchArgs } from "~/domain/engine/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import type { ToolCall } from "~/features/search/state.ts";
 import { askModel, type Round } from "~/server/ask/loop.ts";
@@ -49,13 +49,14 @@ async function ask(model: LanguageModel, one: Case): Promise<Outcome> {
   const { before } = one;
   const wrong: string[] = [];
   const turns = before ? [{ ...before, answer: "Here are three that fit.", shown: [] }] : [];
-  const request = { question: one.ask, turns, args: before?.args ?? {}, byHand: false, pinned: [], view: null };
+  const request = { question: one.ask, locale: one.page ?? ("en" as const), turns, args: before?.args ?? {}, byHand: false, pinned: [], view: null };
   for await (const event of askModel({ model, catalogue, request, signal: AbortSignal.timeout(90_000), now: TODAY, onRound: (r) => rounds.push(r) })) {
     if (event.type === "error") wrong.push(`error: ${event.code}`);
     if (event.type !== "done") continue;
     const { answer } = event;
     wrong.push(...mistakes(one, answer.trace, catalogue.engine));
     if (answer.args && catalogue.engine.match(answer.args).hits.length && !answer.picks.length) wrong.push("picked no homes");
+    if (isJapanese(one.ask) && !/[ぁ-ん]/.test(answer.text)) wrong.push("did not answer in Japanese");
     if (/^\s*[-*#] |\*\*/m.test(answer.text)) wrong.push("used markdown");
   }
   const sum = (key: "in" | "out") => rounds.reduce((total, r) => total + (r[key] ?? 0), 0);

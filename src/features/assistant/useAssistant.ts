@@ -20,7 +20,7 @@ async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<A
 }
 
 /** Sends typed requests to the model by way of the Worker, and puts the answers on the page. */
-export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>, { words }: Lang) {
+export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>, { locale, words }: Lang) {
   const { assistant, page } = words;
   const running = useRef<AbortController | null>(null);
   // Anything else the person does meanwhile, such as changing a filter, ends the wait. So does leaving the page.
@@ -43,7 +43,7 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
     const { turns, args, byHand, pinned } = state;
     let result: AskEvent = { type: "error", code: "failed" };
     try {
-      for await (const event of send({ question, turns, args, byHand, pinned, view: map.current?.view() ?? null }, mine.signal)) {
+      for await (const event of send({ question, locale, turns, args, byHand, pinned, view: map.current?.view() ?? null }, mine.signal)) {
         if (event.type !== "done" && event.type !== "error" && !mine.signal.aborted) dispatch({ type: "progress", notice: noticeOf(event) });
         result = event;
       }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type Engine, type SearchArgs, TOOLS, type ToolName } from "~/domain/engine/index.ts";
 import type { Progress } from "~/features/assistant/protocol.ts";
 import type { Pick, ToolCall } from "~/features/search/state.ts";
+import { withJapaneseNames } from "./japanese.ts";
 
 const MOST_PICKS = 3;
 const ShowHomes = z.object({ homes: z.array(z.object({ id: z.string(), why: z.string().max(300) })).min(1) });
@@ -45,9 +46,16 @@ export class ToolDesk {
   private readonly engine: Engine;
   private readonly drawn: SearchArgs["map_shape"];
 
-  constructor(engine: Engine, drawn: SearchArgs["map_shape"]) {
+  private readonly japanese: boolean;
+
+  /** `japanese`: the answer will be in Japanese, so results come with the Japanese names. */
+  constructor(engine: Engine, drawn: SearchArgs["map_shape"], japanese = false) {
     this.engine = engine;
     this.drawn = drawn;
+    this.japanese = japanese;
+  }
+  private told(result: unknown, args?: SearchArgs): string {
+    return JSON.stringify(this.japanese ? withJapaneseNames(this.engine, result, args) : result);
   }
 
   /** The tools as the AI SDK takes them. It passes what `run` throws on to the model. */
@@ -67,7 +75,7 @@ export class ToolDesk {
     if (name !== "search_listings") {
       const result = this.engine.call(name as ToolName, input);
       this.trace.push([name, input]);
-      return JSON.stringify(result);
+      return this.told(result);
     }
     if (in_drawn_area && this.drawn) args.map_shape = this.drawn;
     const result = this.engine.call("search_listings", args);
@@ -78,7 +86,7 @@ export class ToolDesk {
     this.picks = [];
     const good = result.good_fits;
     this.progress = result.total_matches ? { type: "found", homes: good || result.total_matches, good: !!good } : { type: "nothing" };
-    return JSON.stringify(result);
+    return this.told(result, filters);
   }
 
   private show(input: unknown): string {
