@@ -2,6 +2,7 @@
 // It is the same on the server and in the browser. In the browser it loads as its own cached files.
 import { createEngine, type Engine, type Listing, type Options, type Region } from "~/domain/engine/index.ts";
 import { createPlan, drawPlan, modelOf, type PlanModel, type RoomRecords } from "~/domain/plans/index.ts";
+import type { Lang } from "~/i18n/index.ts";
 
 export interface Catalogue {
   engine: Engine;
@@ -10,8 +11,8 @@ export interface Catalogue {
   options: Options;
   home(id: string): Listing;
   /** The floor plan of a home as an SVG string. */
-  drawing(home: Listing): string;
-  model(home: Listing): PlanModel;
+  drawing(home: Listing, lang: Lang): string;
+  model(home: Listing, lang: Lang): PlanModel;
 }
 
 export function createCatalogue(listings: Listing[], region: Region, rooms: RoomRecords): Catalogue {
@@ -27,15 +28,16 @@ export function createCatalogue(listings: Listing[], region: Region, rooms: Room
       if (!home) throw new Error(`No home "${id}"`);
       return home;
     },
-    drawing(home) {
-      let svg = drawings.get(home.id);
+    drawing(home, { locale, words }) {
+      const key = `${locale} ${home.id}`;
+      let svg = drawings.get(key);
       if (!svg) {
-        svg = drawPlan(createPlan(home, rooms[home.id]));
-        drawings.set(home.id, svg);
+        svg = drawPlan(createPlan(home, rooms[home.id]), words.plan.drawn);
+        drawings.set(key, svg);
       }
       return svg;
     },
-    model: (home) => modelOf(createPlan(home, rooms[home.id])),
+    model: (home, { words }) => modelOf(createPlan(home, rooms[home.id]), words.plan.model),
   };
 }
 

@@ -3,7 +3,23 @@ import { drawFacing, drawPiece, n2 } from "./fixtures.ts";
 import { DIRECTION, has, lengthOf } from "./geometry.ts";
 import type { Opening, Plan, Rect, RoomKind, Wall } from "./types.ts";
 
-const NAME: Partial<Record<RoomKind, string>> = { g: "Garage", r: "Bed", t: "Tatami", l: "LDK" };
+/** What a plan says. LDK, DK, WIC and P are the same in either language. `room` is the only room of a studio. */
+export interface PlanWords {
+  garage: string;
+  bedroom: string;
+  room: string;
+  tatami: string;
+  size(m2: string): string;
+  label(layout: string, m2: number): string;
+}
+const ENGLISH: PlanWords = {
+  garage: "Garage",
+  bedroom: "Bed",
+  room: "Room",
+  tatami: "Tatami",
+  size: (m2) => `${m2} m²`,
+  label: (layout, m2) => `Sketch floor plan of a ${layout}, ${m2} square metres`,
+};
 const FLOOR: Record<RoomKind, string> = {
   r: "url(#p-wood)",
   l: "url(#p-oak)",
@@ -47,7 +63,8 @@ function stairs([x, y, w, h]: Rect) {
   return `<path d="${d}" stroke="#a99f8c" stroke-width=".03"/><path d="${middle}" stroke="${THIN}" stroke-width=".04"/>`;
 }
 
-function drawRooms({ home, rooms }: Plan) {
+function drawRooms({ home, rooms }: Plan, words: PlanWords) {
+  const names: Partial<Record<RoomKind, string>> = { g: words.garage, r: words.bedroom, t: words.tatami, l: "LDK" };
   const labels: Label[] = [];
   let svg = "";
   for (const [kind, ...rects] of rooms) {
@@ -55,8 +72,8 @@ function drawRooms({ home, rooms }: Plan) {
     svg += `<path d="${rects.map(([x, y, w, h]) => `M${n2(x - 0.01)} ${n2(y - 0.01)}h${n2(w + 0.02)}v${n2(h + 0.02)}h${n2(-w - 0.02)}z`).join("")}" fill="${FLOOR[kind]}"/>`;
     const area = rects.reduce((a, [, , w, h]) => a + w * h, 0);
     const biggest = rects.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
-    let name = NAME[kind];
-    if (kind === "r" && home.bedrooms === 0) name = "Room";
+    let name = names[kind];
+    if (kind === "r" && home.bedrooms === 0) name = words.room;
     if (kind === "l" && home.layout === "1DK") name = "DK";
     if (kind === "c") {
       svg += closetRail(biggest);
@@ -136,9 +153,9 @@ function drawCut({ template, scale: [kx, ky] }: Plan) {
 }
 
 /** The plan as an SVG string. It needs PLAN_DEFS once in the page for the floor textures. */
-export function drawPlan(plan: Plan): string {
+export function drawPlan(plan: Plan, words = ENGLISH): string {
   const { home, template, scale, balcony, parking, turn, tall, extent, north } = plan;
-  const { svg: rooms, labels } = drawRooms(plan);
+  const { svg: rooms, labels } = drawRooms(plan, words);
   let floor = (balcony ? drawBalcony(balcony) : "") + rooms;
   if (parking) {
     const [x, y, w, h] = parking;
@@ -163,7 +180,7 @@ export function drawPlan(plan: Plan): string {
   const names = labels.map((label) => {
     const [x, y] = onCard(label.x, label.y);
     if (label.small) return `<text x="${n2(x)}" y="${n2(y + 3)}" font-size="8">${label.name}</text>`;
-    return `<text x="${n2(x)}" y="${n2(y)}" font-size="${far ? 9.5 : 11}">${label.name}</text><text x="${n2(x)}" y="${n2(y + (far ? 8.5 : 10))}" font-size="${far ? 7.5 : 8.5}" font-weight="500">${label.area?.toFixed(1)} m²</text>`;
+    return `<text x="${n2(x)}" y="${n2(y)}" font-size="${far ? 9.5 : 11}">${label.name}</text><text x="${n2(x)}" y="${n2(y + (far ? 8.5 : 10))}" font-size="${far ? 7.5 : 8.5}" font-weight="500">${words.size(label.area?.toFixed(1) ?? "")}</text>`;
   });
   const storeys = (template.tags ?? []).map(([name, a, b]) => {
     const [x, y] = onCard(a * scale[0], b * scale[1]);
@@ -171,7 +188,7 @@ export function drawPlan(plan: Plan): string {
   });
   const text = [...names, ...storeys].join("");
 
-  return `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Sketch floor plan of a ${home.layout}, ${home.size_m2} square metres"><g transform="matrix(${matrix})">${floor}<g stroke="${THIN}" stroke-width=".03">${furniture}</g>${drawWalls(plan.walls)}${openings}${drawCut(plan)}</g><g text-anchor="middle" font-weight="700" fill="${INK}" stroke="#fff" stroke-opacity=".85" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${text}</g>
+  return `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${words.label(home.layout, home.size_m2)}"><g transform="matrix(${matrix})">${floor}<g stroke="${THIN}" stroke-width=".03">${furniture}</g>${drawWalls(plan.walls)}${openings}${drawCut(plan)}</g><g text-anchor="middle" font-weight="700" fill="${INK}" stroke="#fff" stroke-opacity=".85" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${text}</g>
 <g transform="translate(300 ${HEIGHT - 19})" fill="${INK}"><g transform="rotate(${n2(north)})"><path d="M0-10L4 6 0 3-4 6z"/></g><text x="${n2(-Math.sin((-north * Math.PI) / 180) * 15)}" y="${n2(-Math.cos((north * Math.PI) / 180) * 15 + 3)}" font-size="8" font-weight="700" text-anchor="middle">N</text></g>
 <g transform="translate(12 ${HEIGHT - 8})"><path d="M0-3v3h${n2(2 * zoom)}v-3" fill="none" stroke="${INK}"/><text x="${n2(2 * zoom + 4)}" y="1" font-size="8" fill="${INK}">2 m</text></g></svg>`;
 }

@@ -9,7 +9,10 @@ export function Drawing({ html, className }: { html: string; className: string }
 }
 
 /** The floor plan of a home, as an SVG string. */
-export const useFloorPlan = (home: Listing) => useSearch().catalogue.drawing(home);
+export function useFloorPlan(home: Listing) {
+  const { catalogue, lang } = useSearch();
+  return catalogue.drawing(home, lang);
+}
 
 /** The floor textures that every plan refers to. Once on the page is enough. */
 export const FloorTextures = () => <Drawing className="defs" html={PLAN_DEFS} />;

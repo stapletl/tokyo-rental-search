@@ -2088,7 +2088,7 @@ function floorOf(m, f, level, st) {
 
   const labels = rooms
     .map((r, i) => ({ r, i }))
-    .filter(({ r }) => (r.name && r.area > 1.2 && !"cs".includes(r.type)) || r.name === "Closet")
+    .filter(({ r }) => r.name && (r.area > 1.2 || r.type === "c"))
     .map(({ r, i }) => {
       const [cx, cz] = centre(i);
       return { name: r.name, area: r.area, x: cx, z: cz, main: "rltg".includes(r.type) };

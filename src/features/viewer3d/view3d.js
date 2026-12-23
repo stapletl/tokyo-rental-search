@@ -11,66 +11,22 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
 const ico = (d, w = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SIDES = [
-  ["n", 0, "north"],
-  ["e", 90, "east"],
-  ["s", 180, "south"],
-  ["w", 270, "west"],
+  ["n", 0],
+  ["e", 90],
+  ["s", 180],
+  ["w", 270],
 ];
 const EL = 0.8,
   EL_STACK = 0.64,
   GAP = 2.1,
   NEAR = 1.8;
 
-const HELP = (TOUCH ? ["Touch", "Walls"] : ["Mouse", "Keyboard", "Walls"]).map((k) =>
-  [
-    [
-      "Mouse",
-      [
-        ["Drag", "Turn"],
-        ["Right-drag", "Move (or hold Shift)"],
-        ["Scroll", "Zoom to the pointer"],
-        ["Click a room name", "Go to that room"],
-        ["Double-click", "Zoom to that spot"],
-      ],
-    ],
-    [
-      "Touch",
-      [
-        ["One finger", "Turn"],
-        ["Two fingers", "Move, pinch and twist"],
-        ["Tap a room name", "Go to that room"],
-        ["Double-tap", "Zoom to that spot"],
-      ],
-    ],
-    [
-      "Keyboard",
-      [
-        ["Arrows", "Turn, with Shift: move"],
-        ["+ and −", "Zoom"],
-        ["N E S W T", "Look from a side, or the top"],
-        ["0", "Start view"],
-        ["1 to 3, A", "One floor, or all"],
-        ["L, Space", "Names, spin"],
-        ["F, Esc", "Full screen, close"],
-      ],
-    ],
-    [
-      "Walls",
-      [
-        ["Auto", "Walls in the way drop down"],
-        ["Low", "All walls at waist height"],
-        ["Full", "All walls at full height"],
-      ],
-    ],
-  ].find(([n]) => n === k),
-);
-
-export function create3D({ model, title, onDetails }) {
+export function create3D({ model, title, onDetails, words }) {
   // One drawing surface for everything: browsers only allow a few at a time, and the map already has one.
   const canvas = document.createElement("canvas");
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "application");
-  canvas.setAttribute("aria-label", "3D model. Arrow keys turn it, plus and minus zoom, shift with arrows moves it.");
+  canvas.setAttribute("aria-label", words.canvas);
   let stage;
   try {
     stage = new Stage(canvas, { small: TOUCH });
@@ -99,7 +55,7 @@ export function create3D({ model, title, onDetails }) {
   // ---- fixed photos ----
   const albums = new Map();
   let job = 0;
-  const shotsOf = (h) => [...SIDES.map(([k, deg, name]) => ({ k, deg, name: `From the ${name}` })), ...(h.floors.length > 1 ? [{ k: "all", deg: 150, name: "All floors" }] : [])];
+  const shotsOf = (h) => [...SIDES.map(([k, deg]) => ({ k, deg })), ...(h.floors.length > 1 ? [{ k: "all", deg: 150 }] : [])];
   const paint = (s, many) => {
     const c = s.canvas,
       x = c.getContext("2d"),
@@ -180,12 +136,26 @@ export function create3D({ model, title, onDetails }) {
   box.id = "tour";
   box.setAttribute("aria-labelledby", "t3-title");
   box.innerHTML = `<div class="all"><div class="sky"></div><div class="pad"><div class="names"></div></div><div class="wait"><i></i><span></span></div><p class="sr" role="status"></p>
-<div class="bar3"><div class="who"><h2 id="t3-title"></h2><p id="t3-sub"></p></div><div class="acts3"><button class="b sq" data-do="full" aria-label="Full screen" title="Full screen (F)" hidden>${ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="b det" data-do="details">Details</button><button class="b sq" data-do="close" aria-label="Close the 3D view" title="Close (Esc)">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div></div>
-<div class="seg storeys" role="group" aria-label="Floors"></div>
-<div class="side"><button class="dial" data-do="north" aria-label="Turn so that north is up" title="Turn so that north is up"><svg viewBox="0 0 52 52" aria-hidden="true"><g id="t3-needle"><path d="M26 9l5.500 15h-11z" fill="#e2502a"/><path d="M26 43l-5.500-15h11z" fill="currentColor" opacity=".32"/></g></svg></button><div class="zoom"><button data-do="in" aria-label="Zoom in" title="Zoom in (+)">${ico('<path d="M12 5v14M5 12h14"/>', 2.2)}</button><button data-do="out" aria-label="Zoom out" title="Zoom out (−)">${ico('<path d="M5 12h14"/>', 2.2)}</button></div><button class="b sq home3" data-do="home" aria-label="Back to the start view" title="Back to the start view (0)">${ico('<path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9"/>')}</button></div>
+<div class="bar3"><div class="who"><h2 id="t3-title"></h2><p id="t3-sub"></p></div><div class="acts3"><button class="b sq" data-do="full" aria-label="${words.fullScreen}" title="${words.key(words.fullScreen, "F")}" hidden>${ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="b det" data-do="details">${words.details}</button><button class="b sq" data-do="close" aria-label="${words.close}" title="${words.key(words.closeShort, "Esc")}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div></div>
+<div class="seg storeys" role="group" aria-label="${words.floors}"></div>
+<div class="side"><button class="dial" data-do="north" aria-label="${words.north}" title="${words.north}"><svg viewBox="0 0 52 52" aria-hidden="true"><g id="t3-needle"><path d="M26 9l5.500 15h-11z" fill="#e2502a"/><path d="M26 43l-5.500-15h11z" fill="currentColor" opacity=".32"/></g></svg></button><div class="zoom"><button data-do="in" aria-label="${words.zoomIn}" title="${words.key(words.zoomIn, "+")}">${ico('<path d="M12 5v14M5 12h14"/>', 2.2)}</button><button data-do="out" aria-label="${words.zoomOut}" title="${words.key(words.zoomOut, "−")}">${ico('<path d="M5 12h14"/>', 2.2)}</button></div><button class="b sq home3" data-do="home" aria-label="${words.start}" title="${words.key(words.start, "0")}">${ico('<path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9"/>')}</button></div>
 <div class="tip" aria-hidden="true"></div>
-<div class="help" id="t3-help" role="region" aria-label="Controls" hidden><div class="hh">Controls<button class="shut" data-do="help" aria-label="Close the list of controls">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div>${HELP.map(([h, rows]) => `<h3>${h}</h3><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`).join("")}</div>
-<div class="deck"><div class="seg" role="group" aria-label="View from"><span class="from">From</span>${SIDES.map(([k, , n]) => `<button data-side="${k}" aria-pressed="false" aria-label="View from the ${n}" title="View from the ${n} (${k.toUpperCase()})">${k.toUpperCase()}</button>`).join("")}<button data-side="t" aria-pressed="false" title="View from above (T)">Top</button></div><div class="seg" role="group" aria-label="Walls"><span>Walls</span><button data-walls="cut" aria-pressed="true" title="Walls in the way drop down">Auto</button><button data-walls="low" aria-pressed="false" title="All walls at waist height">Low</button><button data-walls="full" aria-pressed="false" title="All walls at full height">Full</button></div><div class="seg"><button data-do="names" aria-pressed="true" title="Room names (L)">Names</button><button data-do="spin" aria-pressed="false" title="Turn by itself (Space)">Spin</button><button data-do="help" aria-expanded="false" aria-controls="t3-help" aria-label="Controls" title="Controls (?)">?</button></div></div><p class="fine"></p></div>`;
+<div class="help" id="t3-help" role="region" aria-label="${words.controls}" hidden><div class="hh">${words.controls}<button class="shut" data-do="help" aria-label="${words.closeControls}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div>${(TOUCH
+    ? ["touch", "walls"]
+    : ["mouse", "keyboard", "walls"]
+  )
+    .map((k) => words.help[k])
+    .map(([h, rows]) => `<h3>${h}</h3><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`)
+    .join("")}</div>
+<div class="deck"><div class="seg" role="group" aria-label="${words.viewFrom}"><span class="from">${words.from}</span>${SIDES.map(([k]) => [
+    k,
+    words.sides[k].letter,
+    words.fromSide(words.sides[k].name),
+  ])
+    .map(([k, letter, from]) => `<button data-side="${k}" aria-pressed="false" aria-label="${from}" title="${words.key(from, k.toUpperCase())}">${letter}</button>`)
+    .join(
+      "",
+    )}<button data-side="t" aria-pressed="false" title="${words.key(words.above, "T")}">${words.top}</button></div><div class="seg" role="group" aria-label="${words.walls}"><span>${words.walls}</span>${["cut", "low", "full"].map((k) => `<button data-walls="${k}" aria-pressed="${k === "cut"}" title="${words.wallKinds[k][1]}">${words.wallKinds[k][0]}</button>`).join("")}</div><div class="seg"><button data-do="names" aria-pressed="true" title="${words.key(words.roomNames, "L")}">${words.names}</button><button data-do="spin" aria-pressed="false" title="${words.key(words.spinLong, words.space)}">${words.spin}</button><button data-do="help" aria-expanded="false" aria-controls="t3-help" aria-label="${words.controls}" title="${words.key(words.controls, "?")}">?</button></div></div><p class="fine"></p></div>`;
   const $ = (q) => box.querySelector(q),
     all = (q) => [...box.querySelectorAll(q)],
     frameBox = $(".all"),
@@ -714,8 +684,8 @@ export function create3D({ model, title, onDetails }) {
     const b = $('[data-do="full"]'),
       on = !!document.fullscreenElement;
     b.innerHTML = ico(on ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
-    b.title = on ? "Leave full screen (F)" : "Full screen (F)";
-    b.setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
+    b.title = words.key(on ? words.leaveFullScreen : words.fullScreen, "F");
+    b.setAttribute("aria-label", on ? words.leaveFullScreen : words.fullScreen);
   });
   const setSpin = (v) => {
     if (v === spin) return;
@@ -758,8 +728,9 @@ export function create3D({ model, title, onDetails }) {
     names.sort((a, b) => b.main - a.main || b.area - a.area);
     levels = many() ? home.floors.map((_, i) => ({ i })) : [];
     holder.innerHTML =
-      names.map((n, i) => `<button data-room="${i}" class="off" tabindex="-1" title="Zoom to this room">${n.name}<small>${n.area.toFixed(1)} m²</small></button>`).join("") +
-      levels.map((n) => `<span class="lvl off">${n.i + 1}F</span>`).join("");
+      names
+        .map((n, i) => `<button data-room="${i}" class="off" tabindex="-1" title="${words.zoomToRoom}">${n.name}<small>${words.size(n.area.toFixed(1))}</small></button>`)
+        .join("") + levels.map((n) => `<span class="lvl off">${n.i + 1}F</span>`).join("");
     [...holder.children].forEach((e, i) => {
       const n = names[i] ?? levels[i - names.length];
       n.e = e;
@@ -844,7 +815,7 @@ export function create3D({ model, title, onDetails }) {
     $("#t3-sub").innerHTML = `<span class="cash">${t.price} · </span>${t.sub}`;
     $(".fine").textContent = t.note ?? "";
     box.classList.remove("on");
-    say(stage.lost ? "Reloading the 3D view…" : "Building the model…");
+    say(stage.lost ? words.reloading : words.building);
     floor = null;
     start = SIDES.some(([k]) => k === side) ? side : null;
     spin = touched = false;
@@ -875,9 +846,12 @@ export function create3D({ model, title, onDetails }) {
       bar.innerHTML =
         n > 1
           ? [
-              `<button data-floor="null" aria-pressed="true" title="All floors">All</button>`,
+              `<button data-floor="null" aria-pressed="true" title="${words.allFloors}">${words.all}</button>`,
               ...home.floors
-                .map((_, i) => `<button data-floor="${i}" aria-pressed="false" aria-label="Floor ${i + 1}" title="Only floor ${i + 1} (${i + 1})">${i + 1}F</button>`)
+                .map(
+                  (_, i) =>
+                    `<button data-floor="${i}" aria-pressed="false" aria-label="${words.floor(i + 1)}" title="${words.key(words.onlyFloor(i + 1), i + 1)}">${i + 1}F</button>`,
+                )
                 .reverse(),
             ].join("")
           : "";
@@ -904,16 +878,16 @@ export function create3D({ model, title, onDetails }) {
       dial();
       limits();
       box.classList.add("on");
-      say("The 3D view is ready.");
+      say(words.ready);
       wake();
       const tip = $(".tip");
-      tip.textContent = TOUCH ? `Drag to turn. Pinch to zoom.${W > 350 ? " Two fingers to move." : ""}` : "Drag to turn. Scroll to zoom. Right-drag to move.";
+      tip.textContent = TOUCH ? words.tip.touch + (W > 350 ? words.tip.twoFingers : "") : words.tip.mouse;
       tip.classList.add("show");
       clearTimeout(tipT);
       tipT = setTimeout(() => tip.classList.remove("show"), 7000);
     } catch (e) {
       console.error(e);
-      if (!stage.lost) say("The 3D view couldn't start. Close it and try again.", true);
+      if (!stage.lost) say(words.noStart, true);
     }
   }
   function shut() {
@@ -966,10 +940,10 @@ export function create3D({ model, title, onDetails }) {
     hands.clear();
     if (!open) return box.dispatchEvent(new CustomEvent("lost"));
     box.classList.remove("on");
-    say("Reloading the 3D view…");
+    say(words.reloading);
     clearTimeout(lostT);
     lostT = setTimeout(() => {
-      if (open && stage.lost) say("The 3D view stopped. Close it and open it again.", true);
+      if (open && stage.lost) say(words.stopped, true);
     }, 8000);
   });
   canvas.addEventListener("webglcontextrestored", () => {

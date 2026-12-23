@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import type { PlanModel } from "~/domain/plans/index.ts";
+import type { Words } from "~/i18n/index.ts";
 
 /** One picture of a home: which view it is, and the canvas it is drawn on. */
 export interface Photo {
@@ -23,6 +24,7 @@ interface View {
 export interface ViewerSource {
   model(id: string): PlanModel;
   home(id: string): Listing;
+  words: Words["viewer"] & Pick<Words["format"], "size">;
   title(id: string): { name: string; price: string; sub: string; note: string };
   onDetails(id: string): void;
   /** The view has closed, or its graphics came back: pictures can be drawn again. */

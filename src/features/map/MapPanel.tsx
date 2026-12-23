@@ -27,7 +27,7 @@ function miniCard(catalogue: Catalogue, { args, fitOf }: Results, home: Listing,
   const fit = fitOf(home);
   const [first] = waysTo(catalogue, home, args);
   const way = first ? homes.way(first, names, true) : names.building(home.building);
-  return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home)}<div><b>${format.price(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${homes.fit(fit)}</em>`}</b>${homes.layoutAndSize(layoutName(home, words), home.size_m2)}<span>${esc(homes.walkTo(home.walk_minutes, names.station(home.station)))}</span><span>${esc(way)}</span></div></button>`;
+  return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home, lang)}<div><b>${format.price(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${homes.fit(fit)}</em>`}</b>${homes.layoutAndSize(layoutName(home, words), home.size_m2)}<span>${esc(homes.walkTo(home.walk_minutes, names.station(home.station)))}</span><span>${esc(way)}</span></div></button>`;
 }
 
 const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[]): Places => ({

@@ -1,21 +1,32 @@
 import { backOf, DIRECTION, has, hash, layOut, lengthOf, parseOpenings } from "./geometry.ts";
 import type { FloorModel, Plan, PlanModel, Rect, Room, RoomKind, Stairs, Vector } from "./types.ts";
 
-const NAME: Record<RoomKind, string> = { g: "Garage", z: "", r: "Bedroom", t: "Tatami", l: "LDK", k: "Kitchen", c: "", s: "", h: "", e: "", w: "", b: "Bath", o: "", u: "Bath" };
+/** What the 3D view calls the rooms. `room` is the only room of a studio. */
+export interface RoomWords {
+  garage: string;
+  bedroom: string;
+  room: string;
+  tatami: string;
+  kitchen: string;
+  bath: string;
+  closet: string;
+}
+const ENGLISH: RoomWords = { garage: "Garage", bedroom: "Bedroom", room: "Room", tatami: "Tatami", kitchen: "Kitchen", bath: "Bath", closet: "Closet" };
 const total = (rects: Rect[]) => rects.reduce((a, [, , w, h]) => a + w * h, 0);
 
-function roomName({ home }: Plan, kind: RoomKind, area: number) {
-  if (kind === "r" && home.bedrooms === 0) return "Room";
+function roomName({ home }: Plan, kind: RoomKind, area: number, words: RoomWords): string {
+  if (kind === "r" && home.bedrooms === 0) return words.room;
   if (kind === "l" && home.layout === "1DK") return "DK";
-  if (kind === "c" && has(home, "walk-in closet") && area > 2) return "Closet";
-  return NAME[kind];
+  if (kind === "c" && has(home, "walk-in closet") && area > 2) return words.closet;
+  const names: Partial<Record<RoomKind, string>> = { g: words.garage, r: words.bedroom, t: words.tatami, l: "LDK", k: words.kitchen, b: words.bath, u: words.bath };
+  return names[kind] ?? "";
 }
 
 /**
  * Turned and mirrored exactly as it is drawn. A template draws its floors side by side; here they come apart
  * and line up over each other at the stairs.
  */
-export function modelOf(plan: Plan): PlanModel {
+export function modelOf(plan: Plan, words = ENGLISH): PlanModel {
   const { home, template, scale, rooms, walls, at, balcony, parking, turn } = plan;
   const [kx, ky] = scale;
 
@@ -60,7 +71,7 @@ export function modelOf(plan: Plan): PlanModel {
   for (const [kind, ...rects] of rooms) {
     const i = columnOf(rects[0]);
     const area = total(rects);
-    floors[i].rooms.push({ type: kind, area, rects: rects.map((r) => rectangle(i, r)), name: roomName(plan, kind, area) });
+    floors[i].rooms.push({ type: kind, area, rects: rects.map((r) => rectangle(i, r)), name: roomName(plan, kind, area, words) });
   }
 
   const onBalcony = (x: number, y: number) =>

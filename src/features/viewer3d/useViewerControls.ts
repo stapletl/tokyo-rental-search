@@ -26,8 +26,9 @@ export function useViewerControls(catalogue: Catalogue, lang: Lang, details: str
 
   const viewer = useCallback(() => {
     made.current ??= new Viewer({
-      model: (id) => catalogue.model(catalogue.home(id)),
+      model: (id) => catalogue.model(catalogue.home(id), lang),
       home: catalogue.home,
+      words: { ...words.viewer, size: words.format.size },
       title(id) {
         const home = catalogue.home(id);
         return {
@@ -44,7 +45,7 @@ export function useViewerControls(catalogue: Catalogue, lang: Lang, details: str
       onFree: () => setRound((n) => n + 1),
     });
     return made.current;
-  }, [catalogue, words, names]);
+  }, [catalogue, lang, words, names]);
 
   const tour = useCallback(
     async (id: string, side: string | undefined, button: HTMLElement) => {
