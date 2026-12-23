@@ -540,19 +540,12 @@ export class Stage {
   static right(az) {
     return [Math.cos(az), -Math.sin(az)];
   }
-  // How wide and how deep the home is, seen from there.
-  girth(az) {
-    const [x, z] = Stage.right(az),
-      f = this.floors[0].f.box,
-      v = [0, 2].flatMap((a) => [1, 3].map((b) => [f[a] * x + f[b] * z, f[a] * -z + f[b] * x])),
-      span = (k) => Math.max(...v.map((q) => q[k])) - Math.min(...v.map((q) => q[k]));
-    return [span(0), span(1)];
-  }
   // Where to stand: from a compass direction (0 north, 90 east), at a height, as close as fits the frame.
   aim(deg, el, aspect, o = {}) {
     return this.frame(this.way(deg), el, aspect, o);
   }
-  frame(az, el, aspect, { fill = 0.92, tall = fill, rise = 0, fov = 26 } = {}) {
+  // With `round` it fits from every side at once, for a home that turns by itself around its middle.
+  frame(az, el, aspect, { fill = 0.92, tall = fill, rise = 0, fov = 26, round = false } = {}) {
     const c = this.cam;
     c.fov = fov;
     c.aspect = aspect;
@@ -561,7 +554,14 @@ export class Stage {
     c.updateProjectionMatrix();
     const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)),
       v = new T.Vector3(),
-      t = this.mid.clone();
+      t = this.mid.clone(),
+      turned = (p, i) =>
+        p
+          .clone()
+          .sub(this.mid)
+          .applyAxisAngle(this.cam.up, (i * Math.PI) / 12)
+          .add(this.mid),
+      pts = round ? this.pts.flatMap((p) => Array.from({ length: 24 }, (_, i) => turned(p, i))) : this.pts;
     let dist = this.radius * 4;
     for (let n = 0; n < 14; n++) {
       c.position.copy(t).addScaledVector(dir, dist);
@@ -571,7 +571,7 @@ export class Stage {
         x1 = -9,
         y0 = 9,
         y1 = -9;
-      for (const p of this.pts) {
+      for (const p of pts) {
         v.copy(p).project(c);
         x0 = Math.min(x0, v.x);
         x1 = Math.max(x1, v.x);
@@ -585,6 +585,12 @@ export class Stage {
       t.addScaledVector(right, ((x0 + x1) / 2) * hh * aspect).addScaledVector(up, ((y0 + y1) / 2 - rise) * hh);
       dist *= 1 + (k - 1) * 0.9;
     }
+    if (round) {
+      // The same picture, but looking at a point above or below the middle, so that turning does not carry the home away.
+      const along = ((this.mid.x - t.x) * dir.x + (this.mid.z - t.z) * dir.z) / Math.cos(el) ** 2;
+      t.set(this.mid.x, t.y + dir.y * along, this.mid.z);
+      dist -= along;
+    }
     this.target.copy(t);
     c.position.copy(t).addScaledVector(dir, dist);
     c.lookAt(t);
@@ -595,15 +601,12 @@ export class Stage {
     return this;
   }
   // The fixed pictures. A home with several floors is set out side by side, first floor on the left; "all" shows the floors above each other.
-  // A long, narrow home is seen a little from the corner, or its rooms would hide behind each other.
   pose(k, deg, aspect) {
-    let az = this.way(deg);
+    const az = this.way(deg);
     this.mode = "cut";
     this.only(null);
     if (!this.many) {
       this.spread(0);
-      const [w, d] = this.girth(az);
-      if (d > 1.3 * w) az += 0.4;
       this.frame(az, 0.8, aspect, { fill: 0.9 });
     } else if (k === "all") {
       this.spread(2.1);

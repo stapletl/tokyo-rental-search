@@ -86,6 +86,46 @@ for (const size of [LAPTOP, PHONE])
       await expect(page).toHaveURL("/");
     });
 
+    test("the pictures of a home keep their shape", async ({ page }) => {
+      await open(page);
+      await press(cards(page).first().locator(".shot"), size);
+      await expect.poll(() => photos(page).count(), { timeout: 40_000 }).toBeGreaterThan(0);
+      const shown = await page.evaluate(() => {
+        const box = (e: Element | null) => (e as Element).getBoundingClientRect();
+        const shape = ({ width, height }: { width: number; height: number }) => width / height;
+        return {
+          frames: [...document.querySelectorAll("#s-body figure")].map((f) => shape(box(f))),
+          // How much each photo is stretched: 1 is not at all.
+          stretch: [...document.querySelectorAll<HTMLCanvasElement>("#s-body figure canvas")].map((c) => shape(box(c)) / shape(c)),
+          // The floor plan is taller than the photos, so it has to shrink to fit above the caption.
+          spare: box(document.querySelector("#s-body .cap")).top - box(document.querySelector("#s-body figure svg")).bottom,
+        };
+      });
+      for (const frame of shown.frames) expect(frame).toBeCloseTo(3 / 2, 2);
+      for (const stretch of shown.stretch) expect(stretch).toBeCloseTo(1, 2);
+      expect(shown.spare).toBeGreaterThanOrEqual(0);
+    });
+
+    test("a long home is seen from its corners, and the 3D view opens at the angle of the photo", async ({ page }) => {
+      const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
+      await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
+      await press(page.locator(`[data-home=${FLAT}] .shot`), size);
+      const small = page.locator("#s-body .thumbs button");
+      await expect(small.locator("span")).toHaveText(["Plan", "North", "Northeast", "South", "Southwest"]);
+      await press(small.nth(4), size);
+      await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
+      await press(page.locator("#s-body .go3"), size);
+      await inView(page);
+      const bearing = await page.evaluate(() => {
+        const { stage, state } = (document.querySelector("#tour") as unknown as { view: { stage: { home: { north: [number, number] } }; state: { goal: Pose } } }).view;
+        return (((((Math.atan2(...stage.home.north) - state.goal.th) * 180) / Math.PI) % 360) + 360) % 360;
+      });
+      expect(bearing).toBeCloseTo(225, 1);
+      await expect(page.locator("#tour [data-side][aria-pressed=true]")).toHaveCount(0);
+      await press(page.locator("#tour [data-side=w]"), size);
+      await pressed(page.locator("#tour [data-side=w]"));
+    });
+
     test("no control covers another", async ({ page }) => {
       await visit(page, TWO_FLOORS, size);
       const clashes = await page.evaluate(() => {
@@ -101,6 +141,119 @@ for (const size of [LAPTOP, PHONE])
       expect(clashes).toEqual([]);
     });
   });
+
+test.describe("with moving pictures", () => {
+  test.use({ ...onDevice(LAPTOP), contextOptions: { reducedMotion: "no-preference" } });
+
+  /** Presses a button that opens the 3D view, and says how far its first picture is from where it comes to rest. */
+  const firstPicture = (page: Page, button: string) =>
+    page.evaluate(
+      (at) =>
+        new Promise<{ turn: number; tilt: number; distance: number }>((done) => {
+          const watch = new MutationObserver(() => {
+            const tour = document.querySelector("#tour.on") as unknown as { view: { state: { cur: Pose; goal: Pose } } } | null;
+            if (!tour) return;
+            watch.disconnect();
+            const { cur, goal } = tour.view.state;
+            done({ turn: Math.abs(cur.th - goal.th), tilt: Math.abs(cur.ph - goal.ph), distance: cur.r / goal.r });
+          });
+          watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+          (document.querySelector(at) as HTMLElement).click();
+        }),
+      button,
+    );
+
+  const spinning = (page: Page) => page.locator("#tour [data-do=spin]");
+
+  test("from a card the 3D view turns by itself, in place from the start, until someone takes hold of it", async ({ page }) => {
+    const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
+    await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
+    const { turn, tilt, distance } = await firstPicture(page, `[data-home=${FLAT}] [data-tour]`);
+    expect([turn, tilt, distance]).toEqual([0, 0, 1]);
+    await pressed(spinning(page));
+    const before = await pose(page);
+    await expect.poll(async () => (await pose(page)).th - before.th).toBeGreaterThan(0.2);
+    // It only turns: no closer, no higher, and around the same point.
+    const { th: _, ...rest } = await pose(page);
+    expect(rest).toEqual({ ...before, th: undefined });
+
+    await page.mouse.move(640, 330);
+    await page.mouse.down();
+    await page.mouse.move(700, 330, { steps: 4 });
+    await page.mouse.up();
+    await expect(spinning(page)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("from a photo the 3D view starts still, at the angle of the photo", async ({ page }) => {
+    const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
+    await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
+    await page.locator(`[data-home=${FLAT}] .shot`).click();
+    await page.locator("#s-body .thumbs button").nth(4).click();
+    await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
+    const { turn, tilt, distance } = await firstPicture(page, "#s-body .go3");
+    expect([turn, tilt, distance]).toEqual([0, 0, 1]);
+    await expect(spinning(page)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  for (const size of [LAPTOP, PHONE])
+    test(`a home that turns by itself stays on the screen all the way round, ${named(size)}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      for (const id of [FLAT, THREE_FLOORS]) {
+        const { lat, lng } = listings.find((l) => l.id === id) as (typeof listings)[number];
+        await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
+        await page.locator(`[data-home=${id}] [data-tour]`).click();
+        await inView(page);
+        await pressed(spinning(page));
+        // The edges of the home in the picture, from 0 to 1, from 24 sides.
+        const edges = await page.evaluate(() => {
+          // biome-ignore lint/suspicious/noExplicitAny: the inside of the 3D view has no types
+          const { stage, state } = (document.querySelector("#tour") as any).view;
+          const { x, y, z, r, ph } = state.goal as Pose;
+          const all = Array.from({ length: 24 }, (_, i) => {
+            const th = (i * Math.PI) / 12;
+            stage.cam.position.set(x + Math.sin(th) * Math.sin(ph) * r, y + Math.cos(ph) * r, z + Math.cos(th) * Math.sin(ph) * r);
+            stage.cam.lookAt(x, y, z);
+            stage.cam.updateMatrixWorld();
+            return stage.spots() as [number, number, number, number][];
+          }).flat();
+          return {
+            left: Math.min(...all.map((e) => e[0])),
+            top: Math.min(...all.map((e) => e[1])),
+            right: Math.max(...all.map((e) => e[2])),
+            bottom: Math.max(...all.map((e) => e[3])),
+          };
+        });
+        const deck = await page.locator("#tour .deck").boundingBox();
+        expect(edges.left).toBeGreaterThan(0);
+        expect(edges.right).toBeLessThan(1);
+        expect(edges.top).toBeGreaterThan(0);
+        expect(edges.bottom * size.height).toBeLessThan(deck?.y ?? 0);
+      }
+    });
+});
+
+test.describe("on the smallest phone", () => {
+  const small = { width: 320, height: 600, touch: true };
+  test.use(onDevice(small));
+
+  test("the names of the corners have room", async ({ page }) => {
+    const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
+    await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
+    await press(page.locator(`[data-home=${FLAT}] .shot`), small);
+    await press(page.locator("#s-body .thumbs button").nth(4), small);
+    await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
+    const rows = await page.evaluate(() =>
+      ["#s-body .thumbs span", "#s-body .cap, #s-body .go3"].map((row) =>
+        [...document.querySelectorAll(row)].map((e) => e.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+      ),
+    );
+    for (const row of rows) {
+      expect(row.length).toBeGreaterThan(1);
+      for (const [i, { left }] of row.entries()) expect(left).toBeGreaterThan(i ? row[i - 1].right + 3 : 0);
+      expect(row.at(-1)?.right).toBeLessThan(small.width);
+    }
+  });
+});
 
 test.describe("with a mouse and keys", () => {
   test.use(onDevice({ width: 1280, height: 720 }));

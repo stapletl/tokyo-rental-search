@@ -1,4 +1,5 @@
 // The 3D side of the page: renders the fixed photos for the details, and runs the full-screen 3D view.
+import { DEGREES, viewsOf } from "~/domain/plans/index.ts";
 import { buildHome } from "./model/house.js";
 import { Stage } from "./stage.js";
 import "./view3d.css";
@@ -10,12 +11,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   TOUCH = matchMedia("(hover: none)").matches;
 const ico = (d, w = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SIDES = [
-  ["n", 0],
-  ["e", 90],
-  ["s", 180],
-  ["w", 270],
-];
+// The sides with a button. A photo can also be taken from a corner, and then the view opens there with no button pressed.
+const SIDES = ["n", "e", "s", "w"];
 const EL = 0.8,
   EL_STACK = 0.64,
   GAP = 2.1,
@@ -55,7 +52,7 @@ export function create3D({ model, title, onDetails, words }) {
   // ---- fixed photos ----
   const albums = new Map();
   let job = 0;
-  const shotsOf = (h) => [...SIDES.map(([k, deg]) => ({ k, deg })), ...(h.floors.length > 1 ? [{ k: "all", deg: 150 }] : [])];
+  const shotsOf = (id, many) => [...viewsOf(model(id)).map((k) => ({ k, deg: DEGREES[k] })), ...(many ? [{ k: "all", deg: 150 }] : [])];
   const paint = (s, many) => {
     const c = s.canvas,
       x = c.getContext("2d"),
@@ -98,7 +95,7 @@ export function create3D({ model, title, onDetails, words }) {
       many = home.floors.length > 1;
     let a = albums.get(id);
     if (!a) {
-      a = shotsOf(home).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
+      a = shotsOf(id, many).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
       albums.set(id, a);
       if (albums.size > (TOUCH ? 2 : 6)) albums.delete(albums.keys().next().value);
     }
@@ -147,7 +144,7 @@ export function create3D({ model, title, onDetails, words }) {
     .map((k) => words.help[k])
     .map(([h, rows]) => `<h3>${h}</h3><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`)
     .join("")}</div>
-<div class="deck"><div class="seg" role="group" aria-label="${words.viewFrom}"><span class="from">${words.from}</span>${SIDES.map(([k]) => [
+<div class="deck"><div class="seg" role="group" aria-label="${words.viewFrom}"><span class="from">${words.from}</span>${SIDES.map((k) => [
     k,
     words.sides[k].letter,
     words.fromSide(words.sides[k].name),
@@ -170,6 +167,7 @@ export function create3D({ model, title, onDetails, words }) {
     raf = 0,
     last = 0,
     spin = false,
+    round = false, // whether the home is as far away as it takes to fit from every side
     showNames = true,
     touched = false,
     W = 1,
@@ -300,25 +298,25 @@ export function create3D({ model, title, onDetails, words }) {
   }
   const room = () => ({ fov: FOV, fill: free.row ? 0.94 : W < 1000 ? 0.74 : 0.8, tall: Math.max(0.45, (H - free.top - free.low) / H), rise: (free.low - free.top) / H });
   // Where the camera has to be to show the whole home from an angle, clear of the buttons.
-  const whole = (th, el) => {
+  const whole = (th, el, round = false) => {
     stage.spread(goal.gap, goal.lay, axis);
-    stage.frame(th, el, W / H, room());
+    stage.frame(th, el, W / H, { ...room(), round });
     const t = stage.target,
       o = { r: stage.dist, x: t.x, y: t.y, z: t.z };
     stage.spread(cur.gap, cur.lay, axis);
     return o;
   };
   const measure = () => whole(goal.th, Math.PI / 2 - goal.ph);
-  function best(side, snap) {
+  function best(side, snap, all = false) {
     const top = side === "t",
-      deg = top ? 180 : (SIDES.find(([k]) => k === side)?.[1] ?? 180),
-      th = stage.way(deg),
+      th = stage.way(DEGREES[side] ?? 180),
       tall = H > W;
     if (top && many()) axis = tall ? [-Math.sin(th), -Math.cos(th)] : Stage.right(th);
     goal.lay = top && many() ? 1 : 0;
     goal.gap = many() && !top ? GAP : 0;
     const el = top ? Math.PI / 2 - 0.012 : many() ? EL_STACK : tall && W < 760 ? 1 : EL,
-      v = whole(th, el);
+      v = whole(th, el, all);
+    round = all;
     fit = v.r;
     centre = v;
     Object.assign(goal, v, { th: th + Math.round((goal.th - th) / TAU) * TAU, ph: Math.PI / 2 - el });
@@ -332,6 +330,12 @@ export function create3D({ model, title, onDetails, words }) {
   }
   // After the screen or the floors change: same angle, same closeness.
   function refit(was) {
+    if (round) {
+      centre = whole(goal.th, Math.PI / 2 - goal.ph, true);
+      fit = centre.r;
+      Object.assign(goal, centre);
+      return wake();
+    }
     const v = measure(),
       far = clamp((goal.r / was.r - 0.55) / 0.35, 0, 1);
     goal.r = clamp(goal.r * mix(1, v.r / was.r, far), NEAR, v.r * 1.7);
@@ -348,8 +352,8 @@ export function create3D({ model, title, onDetails, words }) {
     if (home.floors.length > 1) return "s";
     let pick = "s",
       d = 1e9;
-    for (const [k, deg] of [SIDES[2], SIDES[1], SIDES[3], SIDES[0]]) {
-      stage.aim(deg, EL, W / H, room());
+    for (const k of ["s", "e", "w", "n"]) {
+      stage.aim(DEGREES[k], EL, W / H, room());
       if (stage.dist < d * 0.94) {
         d = stage.dist;
         pick = k;
@@ -363,6 +367,7 @@ export function create3D({ model, title, onDetails, words }) {
     $('[data-do="out"]').setAttribute("aria-disabled", goal.r >= fit * 1.7 - 0.01);
   };
   const nudge = () => {
+    round = false;
     if (spin) setSpin(false);
     if (keepSide) {
       keepSide = null;
@@ -380,7 +385,7 @@ export function create3D({ model, title, onDetails, words }) {
       up = stage.lift.filter((_, i) => stage.show[i]);
     goal.x = clamp(goal.x, b[0] - m, b[2] + m);
     goal.z = clamp(goal.z, b[1] - m, b[3] + m);
-    goal.y = clamp(goal.y, Math.min(...up) - 0.2, Math.max(...up) + 2.6);
+    goal.y = clamp(goal.y, Math.min(centre.y, ...up.map((y) => y - 0.2)), Math.max(...up) + 2.6);
     goal.r = clamp(goal.r, NEAR, fit * 1.7);
     goal.ph = clamp(goal.ph, 0.012, 1.5);
   };
@@ -817,7 +822,7 @@ export function create3D({ model, title, onDetails, words }) {
     box.classList.remove("on");
     say(stage.lost ? words.reloading : words.building);
     floor = null;
-    start = SIDES.some(([k]) => k === side) ? side : null;
+    start = side in DEGREES ? side : null;
     spin = touched = false;
     hands.clear();
     stage.mode = "cut";
@@ -864,13 +869,10 @@ export function create3D({ model, title, onDetails, words }) {
       goal.lay = cur.lay = 0;
       goal.gap = cur.gap = n > 1 ? GAP : 0;
       stage.spread(cur.gap, 0);
+      // From a picture it stays at the angle of the picture. Otherwise it turns by itself until someone takes hold of it.
+      const turning = start === null && !CALM.matches;
       start ??= roomiest();
-      best(start, true);
-      if (!CALM.matches) {
-        cur.th -= 0.5;
-        cur.r *= 1.22;
-        cur.ph = Math.max(0.2, cur.ph - 0.16);
-      }
+      best(start, true, turning);
       apply();
       stage.walls(true);
       stage.draw();
@@ -879,6 +881,7 @@ export function create3D({ model, title, onDetails, words }) {
       limits();
       box.classList.add("on");
       say(words.ready);
+      setSpin(turning);
       wake();
       const tip = $(".tip");
       tip.textContent = TOUCH ? words.tip.touch + (W > 350 ? words.tip.twoFingers : "") : words.tip.mouse;

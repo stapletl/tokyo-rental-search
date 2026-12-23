@@ -72,7 +72,10 @@
   scroll-snap-align: start;
   scroll-snap-stop: always;
   aspect-ratio: 3 / 2;
+  /* All frames are as tall as the tallest. The floor plan is taller than 3:2, so it must shrink, or the photos get stretched. */
+  min-height: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: #f3efe8;
   cursor: pointer;
@@ -239,6 +242,13 @@
 @media (max-width: 560px) {
   .hero .nav {
     display: none;
+  }
+  /* Side by side on the smallest phones, with the longest name of a corner. */
+  .hero .cap {
+    padding-inline: 10px;
+  }
+  .hero .go3 {
+    padding-inline: 13px;
   }
   .thumbs {
     gap: 6px;
