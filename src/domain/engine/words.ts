@@ -32,6 +32,15 @@ export const plain = (s: unknown) =>
     .replace(/-(ku|shi)\b/g, "")
     .replace(/[^a-z0-9\u3040-\u9fff]/g, "");
 
+export const isJapanese = (text: string) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
+
+/** The same for Japanese names: full-width letters, spaces and the three ways to write "ga" (霞ヶ関, 霞ケ関, 霞が関) are one. */
+export const plainJapanese = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replace(/\s/g, "")
+    .replace(/[ヶケ]/g, "が");
+
 /** An error whose message a person or a model can act on. */
 export function fail(message: string): never {
   throw new Error(message);

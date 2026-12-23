@@ -6,7 +6,7 @@ export const LINES = {
   11303: "Nambu",
   11304: "Tsurumi",
   11305: "Musashino",
-  11306: "Yokohama",
+  11306: "JR Yokohama",
   11307: "Negishi",
   11308: "Yokosuka",
   11309: "Sagami",

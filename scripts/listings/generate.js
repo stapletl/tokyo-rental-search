@@ -3,10 +3,12 @@
 // The buildings, homes and individual prices are invented. Same seed, same homes.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createTravel } from "../../src/domain/engine/index.ts";
+import { LINES_JP, REGIONS_JP } from "./data/japanese.js";
 
 const HOMES = +(process.argv[2] ?? 1500),
   TODAY = 2026;
 const model = JSON.parse(readFileSync(new URL("./data/model.json", import.meta.url), "utf8"));
+for (const line of new Set(model.stations.flatMap((s) => s.lines))) if (!LINES_JP[line]) throw new Error(`No Japanese name for the ${line} line in data/japanese.js`);
 const areaOf = new Map(model.areas.map((a) => [a.name, a]));
 const spots = model.stations.filter((s) => s.weight);
 // Places beside real streets around each station: [walk minutes, longitude, latitude, then metres to the nearest
@@ -278,7 +280,7 @@ const note =
 writeFileSync(new URL("../../data/listings.json", import.meta.url), rows(listings) + "\n");
 writeFileSync(
   new URL("../../data/region.json", import.meta.url),
-  `{"note":${JSON.stringify(note)},\n"hubs":["Shibuya","Shinjuku","Tokyo","Roppongi","Shinagawa","Ikebukuro","Yokohama"],\n"features":${JSON.stringify(FEATURES)},\n"vibes":["cafes","family","green","international","nightlife","old-town","quiet","riverside","shopping"],\n"areas":${rows(model.areas.map(({ name, region, central }) => ({ name, region, central })))},\n"stations":${rows(model.stations.map(({ central, weight, ...s }) => ({ ...s, vibes: s.vibes ?? [] })))},\n"network":${JSON.stringify(model.network)}}\n`,
+  `{"note":${JSON.stringify(note)},\n"hubs":["Shibuya","Shinjuku","Tokyo","Roppongi","Shinagawa","Ikebukuro","Yokohama"],\n"features":${JSON.stringify(FEATURES)},\n"vibes":["cafes","family","green","international","nightlife","old-town","quiet","riverside","shopping"],\n"areas":${rows(model.areas.map(({ name, region, central }) => ({ name, region, central })))},\n"jp":${JSON.stringify({ regions: REGIONS_JP, wards: model.wards, lines: LINES_JP })},\n"stations":${rows(model.stations.map(({ central, weight, ...s }) => ({ ...s, vibes: s.vibes ?? [] })))},\n"network":${JSON.stringify(model.network)}}\n`,
 );
 
 // ---- report: made-up homes against the real averages ----

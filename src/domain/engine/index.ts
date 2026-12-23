@@ -33,6 +33,7 @@ export { isAgainst, isDrawback, sayReason, shortStation } from "./reasons.ts";
 export { TOOLS } from "./tools.ts";
 export { createTravel } from "./travel.ts";
 export type * from "./types.ts";
+export { isJapanese, plainJapanese } from "./words.ts";
 export { GOOD_FIT };
 
 export type Engine = ReturnType<typeof createEngine>;
@@ -358,6 +359,8 @@ export function createEngine(data: Dataset) {
         AROUND.filter((k) => !askedFor(args).includes(k)),
       ),
     station: names.station,
+    /** Japanese names of stations, areas and lines. */
+    japanese: names.japanese,
     /** Minutes by train from every station to this one. */
     reach: (name: string) => travel(names.indexOf.get(name) as number),
     regions: names.regions,

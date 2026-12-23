@@ -127,7 +127,8 @@ const stations = [],
 for (const s of raw) {
   const addr = s.address.replace(PREF[s.prefecture], "");
   const area = AREAS.find((a) => addr.startsWith(a.jp) && !(s.prefecture === 14 && !/^(横浜|川崎)/.test(a.jp)));
-  const sub = area?.jp === "さいたま市" ? WARDS[addr.slice(5).match(/^.+?区/)?.[0]] : null;
+  const city = area?.jp === "さいたま市" ? addr.slice(5).match(/^.+?区/)?.[0] : null;
+  const sub = city ? WARDS[city] : null;
   index.set(s.code, stations.length);
   stations.push({
     jp: clean(s),
@@ -136,6 +137,7 @@ for (const s of raw) {
     lng: s.lng,
     area,
     ward: area ? (sub ? `Saitama ${sub}` : area.name) : null,
+    wardJp: area ? (sub ? area.jp + city : area.jp) : null,
     lines: [],
   });
 }
@@ -315,6 +317,7 @@ for (const s of stations) {
 
 const out = {
   areas: AREAS.map((a) => ({ name: a.name, region: a.region, pop: a.pop, density: a.density, central: +a.central.toFixed(1), concrete: round(a.concrete), wood: round(a.wood) })),
+  wards: Object.fromEntries(stations.filter((s) => s.ward).map((s) => [s.ward, s.wardJp])),
   slope: +slope.toFixed(5),
   stations: stations.map((s) => ({
     name: s.name,

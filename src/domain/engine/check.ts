@@ -2,7 +2,7 @@ import type { Names } from "./names.ts";
 import { pick } from "./names.ts";
 import { TOOLS } from "./tools.ts";
 import type { Dataset, SearchArgs, ToolName } from "./types.ts";
-import { fail, HOME_WISHES, PLACE_NOUN } from "./words.ts";
+import { fail, HOME_WISHES, isJapanese, PLACE_NOUN } from "./words.ts";
 
 interface Property {
   type: string;
@@ -53,6 +53,8 @@ export function createCheck({ vibes, features }: Dataset, names: Names) {
     checkWeights(out, "close_to", ["riverside", ...Object.keys(PLACE_NOUN)], 1, 120, "minutes");
     checkWeights(out, "prefer", [...vibes, ...HOME_WISHES], 1, 5, "a weight");
     const args = out as SearchArgs;
+    // English names stay as they were written, and are read again when they are used.
+    if (args.areas) args.areas = [...new Set(args.areas.flatMap((s) => (isJapanese(s) ? names.areaNames(s) : [s])))];
     if (args.stations) args.stations = args.stations.map(names.station);
     if (args.vibes) args.vibes = args.vibes.map((s) => pick(s, vibes, "vibe"));
     if (args.layouts) args.layouts = args.layouts.map((s) => pick(s, names.layouts, "layout"));

@@ -64,6 +64,8 @@ export interface Region {
   features: string[];
   vibes: Vibe[];
   areas: { name: string; region: string; central: number }[];
+  /** Japanese names by the English ones. A station has its own next to it. */
+  jp: { regions: Record<string, string>; wards: Record<string, string>; lines: Record<string, string> };
   stations: Station[];
   network: Network;
 }
