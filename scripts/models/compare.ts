@@ -4,7 +4,7 @@ import type { Engine, SearchArgs } from "~/domain/engine/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import { askModel, type Round } from "~/server/ask/loop.ts";
 import { type Connection, modelNamed } from "~/server/ask/model.ts";
-import { CASES, type Case, UNSEEN } from "./cases.ts";
+import { CASES, type Case, UNSEEN, VIEW } from "./cases.ts";
 
 /** Ways to say a wish. They rank homes rather than rule them out, so adding one is not a mistake. */
 const SOFT = new Set(["prefer", "vibes", "close_to", "sort", "limit"]);
@@ -45,7 +45,7 @@ export function mistakes({ want, wishes = [] }: Case, args: SearchArgs | null, e
 async function ask(model: LanguageModel, one: Case): Promise<Outcome> {
   const rounds: Round[] = [];
   const start = performance.now();
-  const request = { question: one.ask, args: one.before ?? {}, own: !!one.before, view: null };
+  const request = { question: one.ask, args: one.before ?? {}, own: !!one.before, view: VIEW };
   const reply = await askModel({ model, catalogue, request, signal: AbortSignal.timeout(90_000), now: TODAY, onRound: (r) => rounds.push(r) });
   const sum = (key: "in" | "out") => rounds.reduce((total, r) => total + (r[key] ?? 0), 0);
   const seconds = (performance.now() - start) / 1000;

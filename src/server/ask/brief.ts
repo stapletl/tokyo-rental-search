@@ -21,7 +21,7 @@ Rules:
 - For a park or another landmark to live near, use near with its coordinates if you are sure of them. Otherwise use the nearest station. 1 km is about 16 minutes on foot or 6 by bike.
 - A highest floor is max_floor, which can't ask for a high floor. An elevator or bike parking is in features. Leave out what no filter covers.
 - Notes in round brackets after a request come from the page. One gives the filters on the page now. If the request changes them or adds to them ("cheaper", "what about Setagaya?", "with parking"), give all of them again with that change. If it describes a home from the start, leave them behind. For "cheaper" or "bigger" without a number, move that limit by about a fifth.
-- Another note gives the part of the map they are looking at. Use it as map_area only if they say "here", "this area", "on the map" or similar.
+- "Here", "this area", "on the map" or similar, with no place named, is in_map_view: the page knows what its map shows.
 - Requests come in any language. Values of filters are in English, as in the lists above.
 - If the request has nothing to do with finding a home, don't call set_filters.`;
 }
@@ -35,12 +35,7 @@ export function toldFilters({ map_shape, ...rest }: SearchArgs): string {
 export const tokyoDate = (now: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
 
 /** The request with what the page knows around it. */
-export function requestMessage({ question, args, own, view }: AskRequest, now: Date): string {
-  const notes = [
-    `Today is ${tokyoDate(now)}`,
-    own ? `Filters on the page now: ${toldFilters(args)}` : "",
-    view ? `Map now showing [west, south, east, north]: ${JSON.stringify(view)}` : "",
-    args.map_shape ? "They have drawn an area on the map" : "",
-  ];
+export function requestMessage({ question, args, own }: AskRequest, now: Date): string {
+  const notes = [`Today is ${tokyoDate(now)}`, own ? `Filters on the page now: ${toldFilters(args)}` : "", args.map_shape ? "They have drawn an area on the map" : ""];
   return [question, ...notes.filter(Boolean).map((note) => `(${note})`)].join("\n");
 }

@@ -6,21 +6,22 @@ A model turns each typed request into filters, and does nothing else. The engine
 
 ## Is it good enough?
 
-`npm run compare-models` asks a model 55 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong. 15 of the 55 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+`npm run compare-models` asks a model 58 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong. 15 of the 58 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
 
 Two runs each, on 23 December 2026:
 
 | | Gemma 4 26B | GPT-OSS 120B |
 | --- | --- | --- |
-| Right, of 55 | 54 and 54 | 50 and 48 |
+| Right | 57 and 57 of 58 | 50 and 48 of 55 |
 | Right, of the 15 new ones | 14 and 14 | 12 and 12 |
-| Usual time | 8.6 and 7.4 s | 10.1 and 2.1 s |
+| Usual time | 7 to 9 s | 10.1 and 2.1 s |
 | Slowest | 28 s | 37 s |
 | Tokens for each search | 2,750 in, 390 out | 2,230 in, 110 out |
 
 - **Gemma** went wrong on one request, the same one both times: asked for something new, it kept two filters from the search before.
 - **GPT-OSS** left out a filter that was asked for ("house", "studio", "top floor"), took "the 15th of January" as the one already past, and found nothing to search for in "I work nights and sleep all day".
-- Times depend on how busy Cloudflare is, so take them as rough.
+- **GPT-OSS was asked before the map was part of the comparison**, so its runs lack the 3 requests about it. Gemma used to add the area on the map to about 1 request in 9, until the model was no longer shown where that is.
+- Times depend on how busy Cloudflare is, so take them as rough. The first searches on the live site took 9 to 23 seconds.
 
 To run it:
 

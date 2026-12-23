@@ -39,7 +39,7 @@ export async function askModel({ model, catalogue, request, signal, now = new Da
     inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
     // The AI SDK passes an error on to the model, which can then correct the filter.
     execute: (input: unknown) => {
-      args = readFilters(catalogue.engine, input, request.args.map_shape);
+      args = readFilters(catalogue.engine, input, request);
       return "Set.";
     },
   });

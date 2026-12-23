@@ -15,7 +15,15 @@ const DOG: SearchArgs = { areas: ["Meguro"], min_bedrooms: 2, pet: "dog", max_mo
 const NEKO: SearchArgs = { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 };
 const CAFES: SearchArgs = { prefer: { cafes: 5 }, close_to: { cafes: 20 }, max_monthly: 140_000 };
 
+/** What the map shows on the start page. The page sends it with every request, so the comparison does too. */
+export const VIEW: NonNullable<SearchArgs["map_area"]> = [139.25, 35.35, 140.25, 36.05];
+const NEARBY: SearchArgs = { map_area: [139.6, 35.6, 139.7, 35.7], max_monthly: 150_000 };
+
 export const CASES: Case[] = [
+  // The map: only when they mean it
+  { ask: "Anything around here under ¥120,000?", want: { map_area: VIEW, max_monthly: 120_000 } },
+  { ask: "地図の範囲で猫可の物件", want: { map_area: VIEW, pet: "cat" } },
+  { ask: "with parking", before: NEARBY, want: { ...NEARBY, parking: true } },
   // Plain requirements
   { ask: "Two bedrooms in Shibuya that take a dog, under ¥300,000", want: { areas: ["Shibuya"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000 } },
   { ask: "1LDK in Setagaya, max 180k", want: { areas: ["Setagaya"], layouts: ["1LDK"], max_monthly: 180_000 } },

@@ -56,7 +56,6 @@ describe("asking the model", () => {
     const message = asked[0].messages[1].content;
     expect(message).toContain("Today is 2026-12-24");
     expect(message).toContain('Filters on the page now: {"pet":"dog"}');
-    expect(message).toContain("[139.6,35.6,139.8,35.7]");
     expect((await run({ args: { pet: "dog" } })).asked[0].messages[1].content).not.toContain("dog");
   });
   it("keeps to a drawn area without showing the model where it is", async () => {
@@ -65,6 +64,14 @@ describe("asking the model", () => {
     expect(JSON.stringify(asked)).not.toContain("map_shape");
     expect(JSON.stringify(asked)).not.toContain("35.75");
     expect(asked[0].messages[1].content).toContain('"in_drawn_area":true');
+  });
+  it("keeps to what the map shows only when the model says so, and never shows it where that is", async () => {
+    const view: AskRequest["view"] = [139.6, 35.6, 139.8, 35.7];
+    const { got, asked } = await run({ view }, () => calls({ pet: "cat", in_map_view: true }));
+    expect(got).toEqual({ args: { pet: "cat", map_area: view } });
+    expect(JSON.stringify(asked)).not.toContain("139.6");
+    expect((await run({ view })).got).toEqual({ args: { pet: "cat", max_monthly: 200_000 } });
+    expect((await run({}, () => calls({ pet: "cat", in_map_view: true }))).got).toEqual({ args: { pet: "cat" } });
   });
   it("ignores a drawn area that nobody drew, or that the model made up", async () => {
     expect((await run({ question: "drawn an area" })).got).toEqual({ args: { pet: "cat", max_monthly: 200_000 } });

@@ -14,7 +14,7 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
 - Keep the credits in the page footer (`About.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
 - **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
-- **An area drawn on the map** (`map_shape`) is never shown to the model, which only sees `in_drawn_area: true`. A shared link does hold its corners.
+- **An area drawn on the map** (`map_shape`) is never shown to the model, which only sees `in_drawn_area: true`. A shared link does hold its corners. Nor is it told where the map is looking: it says `in_map_view`, and the Worker fills in the box. Given the corners, it used them unasked.
 
 ## Layout
 
