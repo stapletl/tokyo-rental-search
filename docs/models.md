@@ -1,12 +1,28 @@
 # The AI model
 
-A model turns each typed request into a search and picks up to three homes. The engine does the searching, scoring and sums. The model runs through Cloudflare, so there is no key to keep, and changing it means changing one name.
+A model turns each typed request into filters, and does nothing else. The engine finds and scores the homes, and nothing the model writes is shown. It runs through Cloudflare, so there is no key to keep, and changing it means changing one name.
 
-**Now: GLM 4.7 Flash**, an open model on Cloudflare's own machines. It has not been tried with real requests yet.
+**Now: GLM 4.7 Flash**, an open model on Cloudflare's own machines. It did poorly when it also picked homes and wrote about them, and has not been measured since that was dropped.
 
 ## Is it good enough?
 
-`npm run compare-models` asks a model 40 requests with the site's own prompt, tools and loop. It checks the filters the model chose and lists what it got wrong. Twelve are in Japanese, and it also checks that those are answered in Japanese. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+`npm run compare-models` asks a model 55 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong. 15 of the 55 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+
+Two runs each, on 23 December 2026:
+
+| | Gemma 4 26B | GPT-OSS 120B |
+| --- | --- | --- |
+| Right, of 55 | 54 and 54 | 50 and 48 |
+| Right, of the 15 new ones | 14 and 14 | 12 and 12 |
+| Usual time | 8.6 and 7.4 s | 10.1 and 2.1 s |
+| Slowest | 28 s | 37 s |
+| Tokens for each search | 2,750 in, 390 out | 2,230 in, 110 out |
+
+- **Gemma** went wrong on one request, the same one both times: asked for something new, it kept two filters from the search before.
+- **GPT-OSS** left out a filter that was asked for ("house", "studio", "top floor"), took "the 15th of January" as the one already past, and found nothing to search for in "I work nights and sleep all day".
+- Times depend on how busy Cloudflare is, so take them as rough.
+
+To run it:
 
 1. In the Cloudflare dashboard, create an API token with the **Workers AI Read** permission.
 2. Put it in `.env`, which git ignores:
@@ -18,7 +34,7 @@ A model turns each typed request into a search and picks up to three homes. The 
 
 3. `npm run compare-models -- @cf/zai-org/glm-4.7-flash`
 
-One run should use a little under half of a day's free allowance with GLM 4.7 Flash. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
+A run takes one to three minutes and costs 2 to 5 cents with the models above. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
 
 To try a model by hand, run `npx cf auth login`, then `npm run dev:ai`. It opens the site on this computer with the real model. Plain `npm run dev` needs no account, and typed requests are off.
 
@@ -28,17 +44,16 @@ Change `MODEL` in `cloudflare.config.ts` to another name from [Cloudflare's cata
 
 | Model | Name | About, for each search |
 | --- | --- | --- |
-| GLM 4.7 Flash | `@cf/zai-org/glm-4.7-flash` | 0.1¢ |
-| Gemma 4 26B | `@cf/google/gemma-4-26b-a4b-it` | 0.2¢ |
-| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5` | 0.2¢ |
-| GPT-OSS 120B | `@cf/openai/gpt-oss-120b` | 0.6¢ |
-| Claude Sonnet 5.6 | `anthropic/claude-sonnet-5.6` | 4¢ |
+| Gemma 4 26B | `@cf/google/gemma-4-26b-a4b-it` | 0.04¢ |
+| GPT-OSS 120B | `@cf/openai/gpt-oss-120b` | 0.09¢ |
+| GLM 4.7 Flash | `@cf/zai-org/glm-4.7-flash` | 0.03¢, estimated |
+| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5` | 0.04¢, estimated |
+| Claude Sonnet 5.6 | `anthropic/claude-sonnet-5.6` | 0.8¢, estimated |
 
-These are estimates from December 2026 prices: three rounds, about 14,500 tokens in and 900 out, nothing cached. The comparison prints the real token counts.
+Prices are from December 2026, with nothing cached. The first two use the token counts measured above, and the estimates take 2,500 in and 250 out.
 
-- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 90 searches with GLM 4.7 Flash. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
+- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 280 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
 - **The others** are paid from credits bought in advance in the dashboard, plus a 5% fee.
-- Claude and GPT models lose their thinking between rounds, because Cloudflare's shared format has no place for it. If that shows in the comparison, the adapter also takes a provider's own format: see "Call a vendor's model object" in [its documentation](https://developers.cloudflare.com/agents/models/ai-sdk/).
 
 ## What is kept
 

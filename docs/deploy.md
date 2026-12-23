@@ -25,7 +25,7 @@ It needs the paid Workers plan. The free one allows 10 ms of CPU per request, an
 
 The first one stops other websites, not scripts, which can send any header. **Before sharing the address widely, add a bot check** (Cloudflare Turnstile) or put the demo behind Cloudflare Access.
 
-At these limits, GLM 4.7 Flash costs at most about $0.30 a day beyond the free allowance, by estimate. If you change to a model paid with credits, leave automatic top-up off, so that the balance is a limit too. You can also set a daily cap under Policies in the dashboard's AI Gateway page. Once there is one policy, requests that match none are blocked, so make it apply to everyone and all models.
+300 usual requests a day cost about $0.12 with Gemma 4 26B and $0.26 with GPT-OSS 120B, and the free allowance covers $0.11 of that. If you change to a model paid with credits, leave automatic top-up off, so that the balance is a limit too. You can also set a daily cap under Policies in the dashboard's AI Gateway page. Once there is one policy, requests that match none are blocked, so make it apply to everyone and all models.
 
 ## Later
 
