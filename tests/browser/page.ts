@@ -14,10 +14,22 @@ export const PHONE: Size = { width: 390, height: 844, touch: true };
 export const named = ({ width, height, touch }: Size) => `${width}×${height}${touch ? " touch" : ""}`;
 export const onDevice = ({ width, height, touch = false }: Size) => ({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
 
-/** Every test fails if the page reports an error, unless it says beforehand that it expects one. */
-export const test = base.extend<{ allowErrors: RegExp | null }>({
+/** Stands in for view3d.js: it opens nothing and draws no photos. */
+const NO_3D = `export const create3D = () => ({
+  box: document.createElement("dialog"), stage: { lost: false }, open: null,
+  show() {}, shut() {}, photos() {}, stopPhotos() {}, remove() {},
+});`;
+
+/**
+ * Every test fails if the page reports an error, unless it says beforehand that it expects one.
+ * The details of a home draw photos in 3D, which keeps a computer without a graphics card busy for a long time.
+ * So only the tests with `draws3D` get the real thing.
+ */
+export const test = base.extend<{ allowErrors: RegExp | null; draws3D: boolean }>({
   allowErrors: [null, { option: true }],
-  page: async ({ page, allowErrors }, use) => {
+  draws3D: [false, { option: true }],
+  page: async ({ page, allowErrors, draws3D }, use) => {
+    if (!draws3D) await page.route("**/view3d-*.js", (route) => route.fulfill({ contentType: "text/javascript", body: NO_3D }));
     const errors: string[] = [];
     const note = (text: string) => {
       if (!allowErrors?.test(text)) errors.push(text);

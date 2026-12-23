@@ -59,7 +59,7 @@ test.describe("typed searches", () => {
     await page.locator("#reply .stop").click();
     await expect(page.locator("#reply")).toBeHidden();
     await expect(count(page)).toHaveText(before);
-    await expect.poll(cutOff, { timeout: 20_000 }).toBeGreaterThan(earlier);
+    await expect.poll(cutOff).toBeGreaterThan(earlier);
   });
 
   test("a filter set meanwhile wins over the answer", async ({ page }) => {

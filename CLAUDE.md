@@ -53,6 +53,8 @@ npm run build && npm run preview
 
 Browser tests make their own build and use ports 8126 and 8127, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
+GitHub runs them on 2 slow cores without a graphics card (`.github/workflows/check.yml`), where drawing in 3D is very slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`). If tests time out only on GitHub, look for something new that draws.
+
 ## How a search works
 
 1. `useAssistant` posts the request, the map view and any area drawn on the map to `/api/ask` (`src/features/assistant/protocol.ts`).
@@ -84,6 +86,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included.
 - **Browsers keep `public/map/` for a week** (`public/_headers`). Rename a file if a change must show at once.
 - **Golden tests** compare the engine, plans and 3D models with the original's output. Record them again (`tests/golden/record.ts`) only for a change that is meant.
+- **The Worker hears that a visitor has gone only when it sends them something.** So `/api/ask` sends a space every second while the model works. Without it, Stop leaves the model running for 10 seconds or more.
 - **Cloudflare's models have no local copy.** The binding only works in `dev:ai` mode (`remoteBindings` in `vite.config.ts`). With it on everywhere, even a build would need a login.
 - **`overrides` in `package.json`** is there because `agents` asks for one exact version of the MCP SDK, for a part we don't use.
 - Types for the Worker come from the build, so run `npm run build` once before `npm run typecheck` in a fresh copy.

@@ -136,6 +136,8 @@ test.describe("cards", () => {
   });
 
   test("random use stays consistent", async ({ page }) => {
+    // A hundred clicks, many of which draw the map again: most of a minute on GitHub.
+    test.slow();
     await open(page);
     // The same "random" order each time.
     let seed = 4;
