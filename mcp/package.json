@@ -1,0 +1,19 @@
+{
+  "name": "tokyo-rentals-mcp",
+  "version": "0.4.0",
+  "description": "Prototype MCP server for plain-language Tokyo rental search, on made-up listings",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "generate": "node generate.js && node tidy.js",
+    "prepare-region": "node prepare.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  }
+}

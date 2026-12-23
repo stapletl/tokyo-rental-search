@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tokyo-rental-search",
+  "compatibility_date": "2026-12-01",
+  // Step 1 of docs/cloudflare-plan.md: the page alone, as static files. Step 2 adds "main" and an ASSETS binding.
+  "assets": { "directory": "./web" }
+}

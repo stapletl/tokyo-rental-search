@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+tests/out/
+__pycache__/
+.DS_Store
+.venv/
+.claude/settings.local.json
+dist/
+.tanstack/
+.output/
+test-results/

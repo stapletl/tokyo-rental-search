@@ -1,0 +1,17 @@
+{
+  "name": "tokyo-rental-search",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "npm run test:mcp && npm run test:web",
+    "test:mcp": "npm --prefix mcp test",
+    "test:web": "python3 tests/run_all.py",
+    "generate": "npm --prefix mcp run generate",
+    "solve-rooms": "node tools/solve-rooms.mjs"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
