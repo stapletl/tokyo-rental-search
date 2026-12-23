@@ -1,17 +1,45 @@
 {
   "name": "tokyo-rental-search",
   "private": true,
-  "version": "0.5.0",
+  "version": "1.0.0",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test": "npm run test:mcp && npm run test:web",
-    "test:mcp": "npm --prefix mcp test",
-    "test:web": "python3 tests/run_all.py",
-    "generate": "npm --prefix mcp run generate",
-    "solve-rooms": "node tools/solve-rooms.mjs"
+  "engines": {
+    "node": ">=22.18"
   },
-  "devDependencies": { "wrangler": "^4" }
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "types:worker": "wrangler types"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tanstack/react-router": "^1.172.0",
+    "@tanstack/react-start": "^1.170.2",
+    "maplibre-gl": "^5.24.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
 }

@@ -47,7 +47,13 @@ function searches(count: number): Args[] {
     (a) => (a.areas = r.some(AREAS, 2)),
     (a) => (a.stations = r.some(STATIONS, 3)),
     (a) => (a.map_area = [139.5 + r.next() * 0.2, 35.5 + r.next() * 0.1, 139.75 + r.next() * 0.2, 35.68 + r.next() * 0.2]),
-    (a) => (a.map_shape = [[139.6, 35.6], [139.8, 35.6 + r.next() * 0.05], [139.82, 35.75], [139.65, 35.78]]),
+    (a) =>
+      (a.map_shape = [
+        [139.6, 35.6],
+        [139.8, 35.6 + r.next() * 0.05],
+        [139.82, 35.75],
+        [139.65, 35.78],
+      ]),
     (a) => (a.near = { lat: 35.6 + r.next() * 0.15, lng: 139.6 + r.next() * 0.2, km: 1 + Math.round(r.next() * 8), ...(r.next() < 0.5 ? { place: "Ueno Park" } : {}) }),
     (a) => (a.vibes = [r.pick(VIBES)]),
     (a) => (a.close_to = { [r.pick(CLOSE)]: 5 + Math.round(r.next() * 30) }),
@@ -85,14 +91,36 @@ function searches(count: number): Args[] {
 
 /** Inputs that must be refused, with the same words each time. */
 const REFUSED: Call[] = [
-  ["search_listings", { areas: ["Osaka"] }], ["search_listings", { commute_to: "Shibuyaa" }], ["search_listings", { commute_to: "zzz" }],
-  ["search_listings", { max_commute_minutes: 20 }], ["search_listings", { map_area: [139.8, 35.6, 139.7, 35.7] }], ["search_listings", { map_shape: [[1, 2]] }],
-  ["search_listings", { near: { lat: 139.7, lng: 35.6 } }], ["search_listings", { near: { lat: 35.7, lng: 139.7, km: 90 } }], ["search_listings", { prefer: { sunny: 3 } }],
-  ["search_listings", { prefer: { quiet: 9 } }], ["search_listings", { prefer: [1] }], ["search_listings", { close_to: { nightlife: 500 } }], ["search_listings", { prefer: { short_commute: 3 } }],
-  ["search_listings", { colour: "red" }], ["search_listings", { max_monthly: "cheap" }], ["search_listings", { max_monthly: -1 }], ["search_listings", { pet: "horse" }],
-  ["search_listings", { home_types: ["castle"] }], ["search_listings", { layouts: ["9LDK"] }], ["search_listings", { vibes: ["sunny"] }], ["search_listings", { features: ["pool"] }],
-  ["search_listings", { available_by: "soon" }], ["search_listings", { sort: "best_fit" }], ["search_listings", { sort: "commute" }], ["get_listing", {}], ["get_listing", { id: "TR-9" }],
-  ["compare_listings", { ids: ["TR-1001"] }], ["compare_listings", { ids: ["TR-1001", "TR-1002"], stay_months: 0.5 }], ["list_options", { area: "Osaka" }], ["no_such_tool", {}],
+  ["search_listings", { areas: ["Osaka"] }],
+  ["search_listings", { commute_to: "Shibuyaa" }],
+  ["search_listings", { commute_to: "zzz" }],
+  ["search_listings", { max_commute_minutes: 20 }],
+  ["search_listings", { map_area: [139.8, 35.6, 139.7, 35.7] }],
+  ["search_listings", { map_shape: [[1, 2]] }],
+  ["search_listings", { near: { lat: 139.7, lng: 35.6 } }],
+  ["search_listings", { near: { lat: 35.7, lng: 139.7, km: 90 } }],
+  ["search_listings", { prefer: { sunny: 3 } }],
+  ["search_listings", { prefer: { quiet: 9 } }],
+  ["search_listings", { prefer: [1] }],
+  ["search_listings", { close_to: { nightlife: 500 } }],
+  ["search_listings", { prefer: { short_commute: 3 } }],
+  ["search_listings", { colour: "red" }],
+  ["search_listings", { max_monthly: "cheap" }],
+  ["search_listings", { max_monthly: -1 }],
+  ["search_listings", { pet: "horse" }],
+  ["search_listings", { home_types: ["castle"] }],
+  ["search_listings", { layouts: ["9LDK"] }],
+  ["search_listings", { vibes: ["sunny"] }],
+  ["search_listings", { features: ["pool"] }],
+  ["search_listings", { available_by: "soon" }],
+  ["search_listings", { sort: "best_fit" }],
+  ["search_listings", { sort: "commute" }],
+  ["get_listing", {}],
+  ["get_listing", { id: "TR-9" }],
+  ["compare_listings", { ids: ["TR-1001"] }],
+  ["compare_listings", { ids: ["TR-1001", "TR-1002"], stay_months: 0.5 }],
+  ["list_options", { area: "Osaka" }],
+  ["no_such_tool", {}],
 ];
 
 // biome-ignore lint/suspicious/noExplicitAny: the original code has no types
@@ -117,13 +145,27 @@ export function captureEngine(createEngine: (data: Any) => Any, tools: unknown, 
       const m = engine.match(rest, args.prefer ? (args.max_monthly as number) % 20000 === 0 : false);
       whole = sha(canonical([m.hits.map((l: Any) => l.id), m.passed, m.good, m.loosen, m.fits && [...m.fits], m.parts && m.hits.slice(0, 5).map(m.parts)]));
     }
-    records[`search ${JSON.stringify(args)}`] = result.error ?? { total: result.total_matches, first: result.results.slice(0, 5).map((x: Any) => x.id).join(" "), all: sha(canonical(result)), match: whole };
+    records[`search ${JSON.stringify(args)}`] = result.error ?? {
+      total: result.total_matches,
+      first: result.results
+        .slice(0, 5)
+        .map((x: Any) => x.id)
+        .join(" "),
+      all: sha(canonical(result)),
+      match: whole,
+    };
   }
   for (const call of REFUSED) records[`refuse ${JSON.stringify(call)}`] = tryCall(call).error ?? "accepted";
   const ids: string[] = data.listings.map((l: Any) => l.id);
   records.listings = sha(canonical(ids.map((id, i) => tryCall(["get_listing", { id, ...(i % 3 ? { commute_to: STATIONS[i % STATIONS.length] } : {}) }]))));
   records.around = sha(canonical(data.listings.map((l: Any) => engine.around(l, { prefer: { cafes: 3 } }))));
-  records.compare = sha(canonical(ids.slice(0, 300).map((_, i) => tryCall(["compare_listings", { ids: ids.slice(i, i + 2 + (i % 4)), ...(i % 2 ? { commute_to: STATIONS[i % STATIONS.length], stay_months: 6 + i } : {}) }]))));
+  records.compare = sha(
+    canonical(
+      ids
+        .slice(0, 300)
+        .map((_, i) => tryCall(["compare_listings", { ids: ids.slice(i, i + 2 + (i % 4)), ...(i % 2 ? { commute_to: STATIONS[i % STATIONS.length], stay_months: 6 + i } : {}) }])),
+    ),
+  );
   records.options = sha(canonical([tryCall(["list_options", {}]), ...AREAS.map((area) => tryCall(["list_options", { area }]))]));
   records.reach = sha(canonical(STATIONS.map((s) => [...engine.reach(s)])));
   return records;

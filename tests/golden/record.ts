@@ -10,7 +10,8 @@ const load = (file: string) => import(pathToFileURL(`${from}/${file}`).href);
 const read = (file: string) => JSON.parse(readFileSync(`${from}/${file}`, "utf8"));
 const save = (name: string, value: unknown) => writeFileSync(new URL(`./${name}.json`, import.meta.url), `${JSON.stringify(value, null, 1)}\n`);
 
-const listings = read("listings.json"), rooms = read("rooms.json");
+const listings = read("listings.json"),
+  rooms = read("rooms.json");
 const { createEngine, TOOLS } = await load("engine.js");
 const plans = await load("plans.js");
 save("engine", captureEngine(createEngine, TOOLS, { ...read("region.json"), listings }));
