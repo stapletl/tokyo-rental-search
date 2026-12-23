@@ -1,0 +1,136 @@
+import { ask, cards, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, test } from "./page.ts";
+
+for (const size of [LAPTOP, PHONE])
+  test.describe(named(size), () => {
+    test.use(onDevice(size));
+
+    test("comparing homes", async ({ page }) => {
+      await open(page);
+      await ask(page, 'quiet {"commute_to":"Shinjuku","max_commute_minutes":35,"prefer":{"quiet":5,"cafes":3}}');
+      await expect(page.locator("#say")).toHaveText(/^Done/);
+      const pins = page.locator("#list [data-pin]");
+      await press(pins.nth(0), size);
+      await expect(page.locator("#t-text")).toHaveText("Pick one more");
+      await expect(page.locator("#t-go")).toBeDisabled();
+      const tray = await page.locator("#tray").boundingBox();
+      expect(tray?.x).toBeGreaterThanOrEqual(8);
+      expect((tray?.x ?? 0) + (tray?.width ?? 0)).toBeLessThanOrEqual(size.width - 8);
+      for (const i of [1, 2, 3, 4]) await pins.nth(i).evaluate((b: HTMLElement) => b.click());
+      await expect(page.locator("#toast")).toContainText("4 homes");
+      await expect(page.locator("#t-text")).toHaveText("4 homes");
+
+      await press(page.locator("#t-go"), size);
+      const table = page.locator("#cmp");
+      await expect(table.locator("thead .link svg")).toHaveCount(4);
+      await expect(table).toContainText("Cycle to Shinjuku");
+      expect(await table.locator("td.win").count()).toBeGreaterThan(0);
+      await table.locator("[data-pin]").first().click();
+      await expect(table.locator("thead .link")).toHaveCount(3);
+      await table.locator("thead .link").first().click();
+      await expect(page.locator("#sheet")).toBeVisible();
+      await expect(page.locator("#compare")).toBeHidden();
+      await page.keyboard.press("Escape");
+      await press(page.locator("#t-clear"), size);
+      await expect(page.locator("#tray")).toBeHidden();
+      await noSidewaysScroll(page);
+    });
+
+    test("the details of a home, then its place on the map", async ({ page }) => {
+      await open(page);
+      await ask(page, 'quiet {"commute_to":"Shinjuku","max_commute_minutes":35,"prefer":{"quiet":5,"cafes":3}}');
+      await expect(page.locator("#say")).toHaveText(/^Done/);
+      await press(cards(page).first().locator(".shot"), size);
+      const body = page.locator("#s-body");
+      for (const text of [
+        "Paid once to the agent",
+        "A one-off payment to the owner",
+        "Returned when you leave",
+        "Getting to Shinjuku",
+        "By train",
+        "On foot",
+        "By bike",
+        "Filters such as price don't count",
+        " means ",
+      ])
+        await expect(body).toContainText(text);
+      await press(body.locator("[data-map]"), size);
+      await expect(page.locator("#sheet")).toBeHidden();
+      await expect(page.locator(".pin.hot")).toHaveCount(1);
+      // It must not hide behind the controls.
+      await expect
+        .poll(() =>
+          page.locator(".pin.hot span").evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+        )
+        .toBe(true);
+    });
+
+    test("Back closes what is open and leaves the page alone", async ({ page }) => {
+      await open(page);
+      const before = await count(page).innerText();
+      await press(cards(page).first().locator(".yen"), size);
+      await expect(page.locator("#sheet")).toBeVisible();
+      await page.goBack();
+      await expect(page.locator("#sheet")).toBeHidden();
+      await expect(page).toHaveURL("/");
+      await expect(count(page)).toHaveText(before);
+    });
+  });
+
+test.describe("windows", () => {
+  test.use(onDevice(LAPTOP));
+
+  test("the parts of the score add up to the score", async ({ page }) => {
+    await open(page, `/search?${new URLSearchParams({ prefer: '{"quiet":5,"cafes":3}' })}`);
+    const weights = [5, 3];
+    for (let i = 0; i < 6; i++) {
+      const card = cards(page).nth(i);
+      const fit = Number((await card.locator(".badge").innerText()).match(/\d+/)?.[0]);
+      await card.locator(".yen").click();
+      await expect(page.locator("#s-body .parts dt")).toHaveText(["Quiet", "Cafés"]);
+      const values = await page.locator("#s-body .parts i").evaluateAll((all) => all.map((e) => Number((e as HTMLElement).style.getPropertyValue("--v"))));
+      const average = values.reduce((sum, v, k) => sum + (v * weights[k]) / 8, 0);
+      const lowest = Math.min(...values.map((v, k) => 10 - ((10 - v) * weights[k]) / 5));
+      expect(Math.abs(6.5 * average + 3.5 * lowest - fit)).toBeLessThanOrEqual(1.2);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#sheet")).toBeHidden();
+    }
+  });
+
+  test("by keyboard: compare is the next stop, and focus returns to the card", async ({ page }) => {
+    await open(page);
+    const pins = page.locator("#list [data-pin]");
+    await pins.nth(1).focus();
+    await page.keyboard.press("Enter");
+    await pins.nth(0).focus();
+    await page.keyboard.press("Enter");
+    for (let i = 0; i < 3 && !(await page.locator("#t-go").evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(page.locator("#t-go")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#compare")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#compare")).toBeHidden();
+    await cards(page).first().locator(".name").press("Enter");
+    await page.locator("#s-body [data-pin]").click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#list"))).toBe(true);
+  });
+
+  test("the comparison survives a new list", async ({ page }) => {
+    await open(page);
+    await page.locator("#list [data-pin]").first().click();
+    await example(page, 4);
+    await expect(page.locator("#t-text")).toHaveText("Pick one more");
+  });
+
+  test.describe("dark", () => {
+    test.use({ colorScheme: "dark" });
+    test("the page follows the dark theme", async ({ page }) => {
+      await open(page);
+      const [r, g, b] = await page.evaluate(() => (getComputedStyle(document.body).backgroundColor.match(/\d+/g) ?? []).map(Number));
+      expect(r + g + b).toBeLessThan(200);
+    });
+  });
+});

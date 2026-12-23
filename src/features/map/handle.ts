@@ -14,10 +14,8 @@ export interface Places {
   loosen: [key: string, label: string, homes: string][];
 }
 
-/** The map as the rest of the page sees it. It is drawn by map.js, outside React. */
-export interface MapHandle {
-  /** `move`: go to the results. `stay`: unless the person moved the map and some are already in view. */
-  update(places: Places, move: boolean, stay: boolean): void;
+/** The map as the rest of the page sees it. On a phone it may not have loaded yet, and does so when it is needed. */
+export interface MapControls {
   /** Goes to one home. On a phone this opens the full-screen map. */
   show(id: string): void;
   hover(id: string | null): void;
@@ -25,6 +23,11 @@ export interface MapHandle {
   view(): [number, number, number, number] | null;
   setFull(on: boolean): void;
   isFull(): boolean;
+}
+/** The map itself. It is drawn by map.js, outside React. */
+export interface MapHandle extends MapControls {
+  /** `move`: go to the results. `stay`: unless the person moved the map and some are already in view. */
+  update(places: Places, move: boolean, stay: boolean): void;
 }
 
 export interface MapEvents {

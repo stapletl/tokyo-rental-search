@@ -36,6 +36,7 @@
     "@biomejs/biome": "^2.6.12",
     "@cloudflare/vite-plugin": "^2.2.3",
     "@playwright/test": "^1.66.1",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

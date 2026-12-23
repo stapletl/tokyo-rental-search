@@ -6,12 +6,13 @@ import type { Catalogue } from "~/features/data/catalogue.ts";
 import { DetailsDialog } from "~/features/listings/Details.tsx";
 import { FloorTextures } from "~/features/listings/FloorPlan.tsx";
 import { HomeList } from "~/features/listings/HomeList.tsx";
-import type { MapHandle } from "~/features/map/handle.ts";
+import type { MapControls } from "~/features/map/handle.ts";
 import { MapButton } from "~/features/map/MapButton.tsx";
 import { MapPanel } from "~/features/map/MapPanel.tsx";
 import { useViewerControls } from "~/features/viewer3d/useViewerControls.ts";
 import { ViewerContext } from "~/features/viewer3d/ViewerContext.tsx";
 import { announce } from "~/ui/announce.ts";
+import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
 import { Chips, firmFilters, Wishes } from "./Controls.tsx";
 import { FiltersDialog } from "./FiltersDialog.tsx";
@@ -40,7 +41,7 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
   const results = useMemo(() => resultsOf(catalogue, { args, picks, limit, everything, resorted }), [catalogue, args, picks, limit, everything, resorted]);
   const [open, setOpen] = useState<Window>(null);
   const [details, setDetails] = useState<string | null>(null);
-  const map = useRef<MapHandle | null>(null);
+  const map = useRef<MapControls | null>(null);
 
   useAddress(engine, state, dispatch);
   const assistant = useAssistant(state, dispatch, map);
@@ -88,7 +89,8 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
     showOnMap(id) {
       setDetails(null);
       map.current?.show(id);
-      if (!map.current?.isFull()) toMap();
+      // On a phone the map opens over the page.
+      if (!isTouch() && !map.current?.isFull()) toMap();
     },
     tour,
   };

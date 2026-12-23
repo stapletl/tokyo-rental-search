@@ -1,5 +1,6 @@
 // A stand-in for the Claude API, so that no test costs money. It searches for a cat flat whatever it is asked,
-// and refuses requests that the real API would refuse. Words in the request choose what goes wrong (see `mood`).
+// and refuses requests that the real API would refuse. Words in the request choose what goes wrong (see `mood`), and
+// filters written into it as JSON are the ones it searches with.
 import { createServer } from "node:http";
 import type Anthropic from "@anthropic-ai/sdk";
 
@@ -8,6 +9,10 @@ type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; na
 export type Reply = { status: number; message?: string } | { status: 200; blocks: Block[]; stop: string; hang?: boolean };
 
 export const FAKE_PORT = 8127;
+/** A short and a long one, because cards must line up with either. */
+export const REASONS = ["Good value.", "A calm back street 180 m from the main road, yet only 11 minutes from the bars of Shinsen, and well under your budget."];
+const LONG =
+  "I read this as somewhere green that takes a dog, with one bedroom, and measured the trip to Shibuya. The first two are the closest to a large park, and both keep the monthly cost low. Neither listing records noise inside the flat, so ask about that when you visit, and check the walk home from the station after dark too.";
 
 const asBlocks = (content: string | unknown[] = []) =>
   (typeof content === "string" ? [{ type: "text", text: content }] : content) as { type: string; text?: string; id?: string; tool_use_id?: string; content?: string }[];
@@ -55,13 +60,18 @@ export function reply(body: Body): Reply {
   if (now === "say nothing") return { status: 200, blocks: [], stop: "end_turn" };
   if (!results.length) {
     const drawn = question.includes("drawn an area") ? { in_drawn_area: true } : {};
-    const input = { pet: "cat", max_monthly: question.includes("cheaper") ? 90_000 : 200_000, ...drawn, limit: 20 };
+    const written = question.split("\n")[0].match(/{.*}/)?.[0];
+    const input = { ...(written ? JSON.parse(written) : { pet: "cat", max_monthly: question.includes("cheaper") ? 90_000 : 200_000 }), ...drawn, limit: 20 };
     return { status: 200, blocks: [{ type: "tool_use", id: "toolu_1", name: "search_listings", input }], stop: "tool_use" };
   }
   const found = JSON.parse(results[0]) as { total_matches: number; results: { id: string }[] };
   if (results.length === 1 && found.results.length)
-    return { status: 200, blocks: [{ type: "tool_use", id: "toolu_2", name: "show_homes", input: { homes: [{ id: found.results[0].id, why: "Good value" }] } }], stop: "tool_use" };
-  return { status: 200, blocks: [{ type: "text", text: `Done ${found.total_matches}.` }], stop: "end_turn" };
+    return {
+      status: 200,
+      blocks: [{ type: "tool_use", id: "toolu_2", name: "show_homes", input: { homes: found.results.slice(0, 2).map(({ id }, i) => ({ id, why: REASONS[i] })) } }],
+      stop: "tool_use",
+    };
+  return { status: 200, blocks: [{ type: "text", text: `Done ${found.total_matches}.${question.includes("at length") ? ` ${LONG}` : ""}` }], stop: "end_turn" };
 }
 
 /** The reply as the API streams it. */

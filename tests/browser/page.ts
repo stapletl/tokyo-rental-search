@@ -1,0 +1,88 @@
+// Shared by the browser tests: opening the page at a size, and the moves that several tests make.
+import { test as base, type CDPSession, expect, type Locator, type Page } from "@playwright/test";
+import type { SearchArgs } from "../../src/domain/engine/index.ts";
+
+export { expect };
+
+export interface Size {
+  width: number;
+  height: number;
+  touch?: boolean;
+}
+export const LAPTOP: Size = { width: 1366, height: 768 };
+export const PHONE: Size = { width: 390, height: 844, touch: true };
+export const named = ({ width, height, touch }: Size) => `${width}×${height}${touch ? " touch" : ""}`;
+export const onDevice = ({ width, height, touch = false }: Size) => ({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
+
+/** Every test fails if the page reports an error, unless it says beforehand that it expects one. */
+export const test = base.extend<{ allowErrors: RegExp | null }>({
+  allowErrors: [null, { option: true }],
+  page: async ({ page, allowErrors }, use) => {
+    const errors: string[] = [];
+    const note = (text: string) => {
+      if (!allowErrors?.test(text)) errors.push(text);
+    };
+    page.on("pageerror", (e) => note(String(e)));
+    page.on("console", (m) => m.type() === "error" && note(`${m.text()} ${m.location().url}`));
+    await use(page);
+    expect(errors).toEqual([]);
+  },
+});
+
+/** Opens the page and waits until it answers to clicks. */
+export async function open(page: Page, address = "/") {
+  await page.goto(address);
+  await ready(page);
+}
+export async function ready(page: Page) {
+  await page.waitForFunction(() => Object.keys(document.querySelector("#q") ?? {}).some((k) => k.startsWith("__reactProps")));
+}
+export const mapReady = (page: Page) => page.locator("#map.ready").waitFor();
+export const searchFor = (args: SearchArgs) => `/search?${new URLSearchParams(Object.entries(args).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]))}`;
+
+export const cards = (page: Page) => page.locator("#list article");
+export const chips = (page: Page) => page.locator("#chips .chip");
+export const count = (page: Page) => page.locator("#count");
+/** Examples can be picked at any time, though in the slim header they only show with the search box. */
+export const example = (page: Page, i: number) => page.locator(`#eg [data-i="${i}"]`).evaluate((b: HTMLElement) => b.click());
+export const press = (at: Locator, { touch }: Size) => (touch ? at.tap() : at.click());
+
+export async function ask(page: Page, words: string) {
+  await page.locator("#q").fill(words);
+  await page.locator("#go").click();
+}
+/** What the stand-in for Claude was asked in requests that contain these words, oldest first. */
+export async function asked(words: string): Promise<{ messages: { role: string; content: unknown }[] }[]> {
+  const all = (await (await fetch("http://127.0.0.1:8127/")).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
+  return all.asked.filter((body) => JSON.stringify(body.messages).includes(words));
+}
+
+export async function openMap(page: Page, size: Size) {
+  await page.evaluate(() => scrollTo(0, 0));
+  await press(page.locator(size.touch ? "#m-tap" : "#m-open"), size);
+  await mapReady(page);
+  await expect(page.locator("#map.full")).toBeVisible();
+}
+
+/** Draws a loop on the map with the mouse. */
+export async function drawArea(page: Page) {
+  await page.locator("#m-draw").click();
+  const box = await page.locator("#m-map").boundingBox();
+  if (!box) throw new Error("The map is not on screen");
+  const [x, y, r] = [box.x + box.width / 2, box.y + box.height / 2, Math.min(box.width, box.height) * 0.22];
+  await page.mouse.move(x + r, y);
+  await page.mouse.down();
+  for (let i = 1; i < 25; i++) await page.mouse.move(x + r * Math.cos(i / 4), y + r * Math.sin(i / 4));
+  await page.mouse.up();
+}
+
+/** Moves one or more fingers. Each step is where every finger is. */
+export async function fingers(cdp: CDPSession, steps: [number, number][][]) {
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", points: [number, number][]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  await send("touchStart", steps[0]);
+  for (const step of steps.slice(1)) await send("touchMove", step);
+  await send("touchEnd", []);
+}
+
+export const noSidewaysScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

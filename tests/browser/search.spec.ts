@@ -1,0 +1,164 @@
+import listings from "../../data/listings.json" with { type: "json" };
+import { ask, cards, chips, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, searchFor, test } from "./page.ts";
+
+for (const size of [LAPTOP, PHONE])
+  test.describe(named(size), () => {
+    test.use(onDevice(size));
+
+    test("every example gives its own results, and the tough one offers a way out", async ({ page }) => {
+      await open(page);
+      const seen = new Set<string>();
+      for (let i = 0; i < 8; i++) {
+        await example(page, i);
+        await expect(page.locator("#q")).toHaveValue(/./);
+        await page.waitForTimeout(100);
+        seen.add(await count(page).innerText());
+      }
+      expect(seen.size).toBe(8);
+      await expect(count(page)).toContainText("Nothing");
+      await press(page.locator("#loose button").first(), size);
+      await expect(count(page)).not.toContainText("Nothing");
+      await noSidewaysScroll(page);
+    });
+
+    test("clear all, then what matters most", async ({ page }) => {
+      await open(page);
+      await example(page, 0);
+      await press(page.locator("#chips [data-clear]"), size);
+      await expect(count(page)).toContainText("1,500");
+      await press(page.locator(".want [data-m=quiet]"), size);
+      await press(page.locator(".want [data-m=cafes]"), size);
+      await expect(count(page)).toContainText("good fit");
+      await expect(cards(page).first().locator(".badge")).toHaveText(/% fit/);
+    });
+
+    test("the filters window, and a chip for each filter", async ({ page }) => {
+      await open(page, "/search");
+      await press(page.locator(".ctl [data-filters]"), size);
+      await page.locator("#h-beds").selectOption("2-");
+      await page.locator("#h-commute_to").fill("kichijoji");
+      await page.locator("#h-commute_to").press("Tab");
+      await page.locator("#h-max_commute_minutes").selectOption("50");
+      await page.locator("#ticks [data-k=parking]").check({ force: true });
+      await expect(page.locator("#f-show")).toHaveText(/^Show/);
+      expect(await page.locator("#filters .dbody").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+      await press(page.locator("#f-show"), size);
+      await expect(chips(page).filter({ hasText: "50 min to Kichijoji" })).toBeVisible();
+      await expect(chips(page).filter({ hasText: "Parking" })).toBeVisible();
+    });
+  });
+
+test.describe("filters", () => {
+  test.use(onDevice(LAPTOP));
+  const matching = (f: (l: (typeof listings)[number]) => boolean) => new RegExp(`^${listings.filter(f).length.toLocaleString("en-US")}\\b`);
+
+  test("counts agree with the listings", async ({ page }) => {
+    await open(page, "/search");
+    await page.locator(".ctl [data-filters]").click();
+    const lift = page.locator("#ticks [data-k='features:elevator']");
+    const bikes = page.locator("#ticks [data-k='features:bike parking']");
+    await lift.check({ force: true });
+    await expect(count(page)).toHaveText(matching((l) => l.features.includes("elevator")));
+    await bikes.check({ force: true });
+    await page.locator("#h-max_floor").selectOption("3");
+    await page.locator("#h-layouts").selectOption("1LDK");
+    await expect(count(page)).toHaveText(matching((l) => l.features.includes("elevator") && l.features.includes("bike parking") && l.floor <= 3 && l.layout === "1LDK"));
+    await expect(page.locator("#also")).toBeHidden();
+    await page.keyboard.press("Escape");
+    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK", "3rd floor or lower", "Bike parking", "Elevator"]);
+    await expect(page.locator(".ctl .n")).toHaveText("4");
+    await chips(page).filter({ hasText: "Elevator" }).click();
+    await expect(count(page)).toHaveText(matching((l) => l.features.includes("bike parking") && l.floor <= 3 && l.layout === "1LDK"));
+    await page.locator(".ctl [data-filters]").click();
+    await expect(lift).not.toBeChecked();
+    await expect(bikes).toBeChecked();
+  });
+
+  test("the station box helps with a misspelt name", async ({ page }) => {
+    await open(page);
+    await page.locator(".ctl [data-filters]").click();
+    const box = page.locator("#h-commute_to");
+    await box.fill("Heathrow");
+    await box.press("Tab");
+    await expect(page.locator("#h-err")).toHaveText(/./);
+    await box.fill("Shinjuk");
+    await box.press("Tab");
+    await page.locator("#h-err [data-s]").first().click();
+    await expect(box).toHaveValue(/Shinjuku/);
+  });
+
+  test("filters Claude sets show in the same places", async ({ page }) => {
+    await open(page);
+    await ask(page, 'a lift {"layouts":["1LDK","2LDK"],"max_floor":4,"features":["elevator","floor heating"]}');
+    await expect(page.locator("#say")).toHaveText(/^Done/);
+    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK or 2LDK", "4th floor or lower", "Elevator", "Floor heating"]);
+    await page.locator(".ctl [data-filters]").click();
+    await expect(page.locator("#ticks [data-k='features:elevator']")).toBeChecked();
+    await expect(page.locator("#h-layouts option:checked")).toHaveText("1LDK or 2LDK");
+    await expect(page.locator("#also-chips")).toContainText("Floor heating");
+  });
+
+  test("the keyboard keeps its place after a chip is removed, and after more homes load", async ({ page }) => {
+    await open(page);
+    await example(page, 3);
+    await chips(page).first().click();
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#chips, .ctl"))).toBe(true);
+    const n = await cards(page).count();
+    await page.locator("#more").click();
+    await expect(cards(page).nth(n).locator(".name")).toBeFocused();
+  });
+
+  test("the number of homes is announced", async ({ page }) => {
+    await open(page);
+    await example(page, 1);
+    await expect(page.locator("#live")).toHaveText(/^43 good fits of 1,143 matches\.$/);
+  });
+});
+
+test.describe("the address", () => {
+  test.use(onDevice(LAPTOP));
+
+  test("holds the search: reload, Back and Forward", async ({ page }) => {
+    await open(page);
+    await expect(page).toHaveURL("/");
+    await example(page, 3);
+    await expect(page).toHaveURL(/\/search\?.*parking=true/);
+    const house = await count(page).innerText();
+    await example(page, 5);
+    await expect(count(page)).not.toHaveText(house);
+    const studio = await count(page).innerText();
+    await page.goBack();
+    await expect(count(page)).toHaveText(house);
+    await page.goBack();
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page).toHaveURL("/");
+    await page.goForward();
+    await page.goForward();
+    await expect(count(page)).toHaveText(studio);
+    await page.reload();
+    await expect(count(page)).toHaveText(studio);
+  });
+
+  test("a shared link opens with its homes already in the page", async ({ page, request }) => {
+    const address = searchFor({ pet: "cat", max_monthly: 120_000, prefer: { quiet: 5 } });
+    const html = await (await request.get(address)).text();
+    expect(html.match(/<article/g)?.length).toBeGreaterThan(3);
+    await open(page, address);
+    await expect(chips(page)).toHaveCount(2);
+  });
+
+  test("a damaged link keeps the parts that make sense", async ({ page }) => {
+    await open(page, `${searchFor({ pet: "cat" })}&max_monthly="lots"&rubbish=1&areas=["Atlantis"]`);
+    await expect(chips(page)).toHaveCount(1);
+    await expect(chips(page)).toContainText(/cat/i);
+  });
+
+  test.describe("that doesn't exist", () => {
+    test.use({ allowErrors: /404/ });
+    test("says so", async ({ page }) => {
+      const response = await page.goto("/nowhere");
+      expect(response?.status()).toBe(404);
+      await expect(page.locator("body")).toContainText("There is nothing here");
+    });
+  });
+});

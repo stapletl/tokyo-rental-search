@@ -1,5 +1,5 @@
 import { type Dispatch, type RefObject, useEffect, useRef } from "react";
-import type { MapHandle } from "~/features/map/handle.ts";
+import type { MapControls } from "~/features/map/handle.ts";
 import { EXAMPLES } from "~/features/search/examples.ts";
 import type { SearchAction, SearchState } from "~/features/search/state.ts";
 import type { AskErrorCode, AskEvent, AskRequest } from "./protocol.ts";
@@ -31,7 +31,7 @@ async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<A
 }
 
 /** Sends typed requests to Claude by way of the Worker, and puts the answers on the page. */
-export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapHandle | null>) {
+export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>) {
   const running = useRef<AbortController | null>(null);
   // Anything else the person does meanwhile, such as changing a filter, ends the wait. So does leaving the page.
   useEffect(() => {

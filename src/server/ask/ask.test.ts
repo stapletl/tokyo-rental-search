@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { AskEvent, AskRequest } from "~/features/assistant/protocol.ts";
 import { type Catalogue, loadCatalogue } from "~/features/data/catalogue.ts";
-import { fakeFetch, type Reply, reply } from "../../../tests/support/fakeClaude.ts";
+import { fakeFetch, REASONS, type Reply, reply } from "../../../tests/support/fakeClaude.ts";
 import { askClaude } from "./loop.ts";
 import { readRequest } from "./request.ts";
 import { claudeTools } from "./tools.ts";
@@ -39,7 +39,7 @@ describe("asking Claude", () => {
     const answer = answerOf(last);
     expect(answer.args).toEqual({ pet: "cat", max_monthly: 200_000 });
     expect(answer.text).toMatch(/^Done \d+\.$/);
-    expect(answer.picks).toEqual([{ id: expect.any(String), why: "Good value" }]);
+    expect(answer.picks.map((p) => p.why)).toEqual(REASONS);
     expect(answer.trace.map(([name]) => name)).toEqual(["search_listings"]);
     expect(events[0]).toEqual({ type: "progress", notice: expect.stringMatching(/^Found .* Choosing the best…$/) });
     expect(asked).toHaveLength(3);

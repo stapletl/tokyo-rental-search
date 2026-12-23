@@ -2,262 +2,16 @@
 // packed files in map/, turned into vector tiles right here in the page.
 import * as GL from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { clusters } from "./clusters.ts";
+import { toWorld, WORLD } from "./geometry.ts";
+import { loadGround } from "./ground.ts";
+import { lookNow, onLookChange } from "./look.ts";
+import { collection, fixedOverlays, placeShapes, pointAt, reachOf } from "./overlays.ts";
+import { FONT, mapStyle, namedStations, priceTints, travelTint } from "./style.js";
 
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches,
   TOUCH = matchMedia("(hover: none)").matches;
-const isDark = () => {
-  const t = document.documentElement.dataset.theme;
-  return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-};
-const FONT = "DM Sans Variable";
-const LOOK = {
-  light: {
-    water: "#bfd9e7",
-    land: "#f4f2ed",
-    far: "#e0d9ca",
-    p: "#e6e2d6",
-    d: "#ffffff",
-    c: "#ffffff",
-    b: "#ffffff",
-    a: "#ffe6ba",
-    m: "#f5cd94",
-    casing: "#dbd5c8",
-    border: "#ddd7ca",
-    ink: "#14181d",
-    soft: "#666c75",
-    halo: "#ffffff",
-    dot: "#ffffff",
-    travel: "#5b3fb0",
-    price: "#0b7a5c",
-  },
-  dark: {
-    water: "#0d1a25",
-    land: "#1c2126",
-    far: "#39424c",
-    p: "#252b31",
-    d: "#2d343b",
-    c: "#323a42",
-    b: "#3c4650",
-    a: "#544a33",
-    m: "#6b5732",
-    casing: "#14181c",
-    border: "#333b44",
-    ink: "#f1f3f5",
-    soft: "#a0a8b2",
-    halo: "#13171b",
-    dot: "#13171b",
-    travel: "#a48cf0",
-    price: "#4fcfa4",
-  },
-};
-let look = LOOK[isDark() ? "dark" : "light"];
-const groupBy = (list, f) => {
-  const m = new Map();
-  for (const x of list) {
-    const k = f(x);
-    (m.get(k) ?? m.set(k, []).get(k)).push(x);
-  }
-  return m;
-};
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const blend = (a, b, f) =>
-  `rgb(${rgb(a)
-    .map((v, i) => Math.round(v * f + rgb(b)[i] * (1 - f)))
-    .join(",")})`;
-
-// ---- the packed lines: whole steps in world units (2^24 around the globe, about 2 m here), 5 bits a letter ----
-const WORLD = 2 ** 24,
-  SQUARE = 8192,
-  STREET = 1024;
-const IX = new Uint8Array(128);
-[..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"].forEach((c, i) => (IX[c.charCodeAt(0)] = i));
-function unpack(s, ox, oy) {
-  const out = [];
-  let x = ox,
-    y = oy,
-    i = 0,
-    l = [];
-  const step = () => {
-    let v = 0,
-      k = 0,
-      d;
-    do {
-      d = IX[s.charCodeAt(i++)];
-      v |= (d & 31) << k;
-      k += 5;
-    } while (d & 32);
-    return v & 1 ? -(v + 1) / 2 : v / 2;
-  };
-  while (i < s.length) {
-    if (s.charCodeAt(i) === 32) {
-      out.push(l);
-      l = [];
-      i++;
-    } else {
-      x += step();
-      y += step();
-      l.push(x, y);
-    }
-  }
-  out.push(l);
-  return out; // each line is [x, y, x, y, ...]
-}
-const unit = ({ lng, lat }) => [((lng + 180) / 360) * WORLD, ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * WORLD];
-const degrees = (x, y) => [(x / WORLD) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / WORLD))) * 180) / Math.PI];
-const pairs = (l) => {
-  const o = [];
-  for (let i = 0; i < l.length; i += 2) o.push(degrees(l[i], l[i + 1]));
-  return o;
-};
-// Keep only the parts of a line inside a box.
-function clip(l, x0, y0, x1, y1) {
-  const out = [];
-  let cur = null;
-  for (let i = 2; i < l.length; i += 2) {
-    const ax = l[i - 2],
-      ay = l[i - 1],
-      dx = l[i] - ax,
-      dy = l[i + 1] - ay;
-    let a = 0,
-      b = 1,
-      ok = true;
-    for (const [p, q] of [
-      [-dx, ax - x0],
-      [dx, x1 - ax],
-      [-dy, ay - y0],
-      [dy, y1 - ay],
-    ]) {
-      if (p === 0) {
-        if (q < 0) ok = false;
-      } else {
-        const r = q / p;
-        if (p < 0) a = Math.max(a, r);
-        else b = Math.min(b, r);
-      }
-    }
-    if (!ok || a > b) {
-      cur = null;
-      continue;
-    }
-    if (!cur || a > 0) out.push((cur = [Math.round(ax + a * dx), Math.round(ay + a * dy)]));
-    cur.push(Math.round(ax + b * dx), Math.round(ay + b * dy));
-    if (b < 1) cur = null;
-  }
-  return out;
-}
-
-// ---- a small vector tile writer (the Mapbox Vector Tile format) ----
-class Bytes {
-  constructor(n = 1024) {
-    this.b = new Uint8Array(n);
-    this.n = 0;
-  }
-  room(k) {
-    if (this.n + k > this.b.length) {
-      const b = new Uint8Array(Math.max(this.b.length * 2, this.n + k));
-      b.set(this.b.subarray(0, this.n));
-      this.b = b;
-    }
-  }
-  num(v) {
-    this.room(5);
-    while (v > 127) {
-      this.b[this.n++] = (v & 127) | 128;
-      v >>>= 7;
-    }
-    this.b[this.n++] = v;
-  }
-  part(tag, o) {
-    this.num((tag << 3) | 2);
-    this.num(o.n ?? o.length);
-    this.room(o.n ?? o.length);
-    this.b.set(o.n === undefined ? o : o.b.subarray(0, o.n), this.n);
-    this.n += o.n ?? o.length;
-  }
-}
-const text = new TextEncoder(),
-  zig = (v) => (v << 1) ^ (v >> 31);
-// layers: { name: [{ lines, area, w }] }, lines in world units; (x, y) is the tile's corner and size its side.
-function tile(layers, x, y, size) {
-  const out = new Bytes(65536);
-  for (const [name, feats] of Object.entries(layers)) {
-    if (!feats.length) continue;
-    const layer = new Bytes(32768),
-      widths = [...new Set(feats.map((f) => f.w).filter(Boolean))];
-    layer.num((15 << 3) | 0);
-    layer.num(2);
-    layer.part(1, text.encode(name));
-    for (const f of feats) {
-      const g = new Bytes(16384);
-      let px = 0,
-        py = 0;
-      for (const l of f.lines) {
-        const n = l.length / 2;
-        if (n < 2 || (f.area && n < 3)) continue;
-        for (let i = 0; i < l.length; i += 2) {
-          const a = l[i] - x,
-            b = l[i + 1] - y;
-          if (i === 0) g.num(9);
-          else if (i === 2) g.num(((n - 1) << 3) | 2);
-          g.num(zig(a - px));
-          g.num(zig(b - py));
-          px = a;
-          py = b;
-        }
-        if (f.area) g.num(15);
-      }
-      if (!g.n) continue;
-      const e = new Bytes(g.n + 32);
-      if (f.w) {
-        const t = new Bytes(8);
-        t.num(0);
-        t.num(widths.indexOf(f.w));
-        e.part(2, t);
-      }
-      e.num((3 << 3) | 0);
-      e.num(f.area ? 3 : 2);
-      e.part(4, g);
-      layer.part(2, e);
-    }
-    if (widths.length) {
-      layer.part(3, text.encode("w"));
-      for (const w of widths) {
-        const v = new Bytes(8);
-        v.num((5 << 3) | 0);
-        v.num(w);
-        layer.part(4, v);
-      }
-    }
-    layer.num((5 << 3) | 0);
-    layer.num(size);
-    out.part(3, layer);
-  }
-  return out.b.slice(0, out.n).buffer;
-}
-
-// Line widths in pixels at zoom 8 to 16 (screen zoom, where one tile is 512 pixels).
-const WIDE = {
-  p: [0, 0, 0, 0, 0, 0, 0.6, 1.2, 2.4],
-  d: [0, 0, 0, 0, 0, 0.7, 1.6, 3.4, 7],
-  c: [0, 0, 0, 0, 0, 1.3, 2.8, 5.2, 10],
-  b: [0.2, 0.4, 0.6, 0.9, 1.4, 2.4, 4.4, 7.6, 14],
-  a: [0.6, 0.8, 1.1, 1.6, 2.2, 3.4, 5.6, 9.6, 17],
-  m: [0.9, 1.1, 1.5, 2, 2.8, 4, 6.4, 10, 17],
-  rail: [1, 1.2, 1.5, 1.9, 2.2, 2.5, 2.9, 3.4, 4],
-};
-const byZoom = (v, add = 0) => ["interpolate", ["linear"], ["zoom"], ...v.flatMap((w, i) => [i + 8, w ? w + add : 0])];
-const MPP = 78271.517 * Math.cos((35.68 * Math.PI) / 180); // metres per pixel at zoom 0
-const metres = (m, least = 0) => {
-  const at = (z) => {
-    const v = ["/", m, MPP / 2 ** z];
-    return least ? ["max", least, v] : v;
-  };
-  return ["interpolate", ["exponential", 2], ["zoom"], ...[8, 10, 12, 14, 16, 18].flatMap((z) => [z, at(z)])];
-};
-const FEATURES = (features) => ({ type: "FeatureCollection", features });
-const STEPS = [2000, 2500, 3000, 3500, 4000],
-  SHADES = [0.08, 0.2, 0.34, 0.48, 0.62, 0.78],
-  BANDS = [0.5, 0.29, 0.13];
+let look = lookNow();
 
 export async function createMap(root, { data, engine, opt, esc, yen, plural, mini, placeless, on }) {
   const $ = (q) => root.querySelector(q),
@@ -273,351 +27,24 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     drawing = false,
     live = false;
 
-  // ---- the ground, as tiles made on request ----
-  let base = null,
-    have = new Set();
-  const ready = fetch("/map/base.json")
-    .then((r) => {
-      if (!r.ok) throw new Error("map");
-      return r.json();
-    })
-    .then((b) => {
-      base = b;
-      have = new Set(b.streets);
-      b.at = new Map(b.squares.map((q) => [`${q.x}/${q.y}`, q]));
-      return b;
-    });
-  const files = new Map(),
-    streets = new Map();
-  const loadStreets = (key) =>
-    files.get(key) ??
-    files
-      .set(
-        key,
-        fetch(`/map/s-${key}.json`)
-          .then((r) => r.json())
-          .then((rows) => {
-            for (const r of rows) streets.set(`${r.x}/${r.y}`, r);
-          })
-          .catch(() => {
-            files.delete(key);
-          }),
-      )
-      .get(key);
-  function groundTile(z, x, y) {
-    const n = 2 ** (11 - z),
-      L = { sea: [], rivers: [], borders: [], a: [], b: [], m: [] };
-    for (let i = x * n; i < (x + 1) * n; i++)
-      for (let j = y * n; j < (y + 1) * n; j++) {
-        const q = base.at.get(`${i}/${j}`);
-        if (!q) continue;
-        const u = (s) => unpack(s, i * SQUARE, j * SQUARE);
-        if (q.sea) for (const poly of split2(u(q.sea))) L.sea.push({ lines: poly, area: true });
-        if (q.borders) L.borders.push({ lines: u(q.borders) });
-        for (const r of q.rivers ?? []) L.rivers.push({ lines: u(r.m), w: r.w });
-        for (const k of "abm") if (q[k]) L[k].push({ lines: u(q[k]) });
-      }
-    return tile(L, x * n * SQUARE, y * n * SQUARE, n * SQUARE);
-  }
-  // Rings facing the first ring's way start a new polygon; the rest are holes in it.
-  const turn = (l) => {
-    let a = 0;
-    for (let i = 0; i < l.length; i += 2) {
-      const j = (i + 2) % l.length;
-      a += l[i] * l[j + 1] - l[j] * l[i + 1];
-    }
-    return a;
-  };
-  const split2 = (rings) => {
-    const out = [];
-    for (const r of rings) turn(r) > 0 ? out.push([r]) : out.at(-1)?.push(r);
-    return out;
-  };
-  async function streetTile(z, x, y) {
-    const n = 2 ** (14 - z),
-      L = { p: [], d: [], c: [], b: [], a: [], m: [], w: [] },
-      want = [];
-    for (let i = x * n; i < (x + 1) * n; i++) for (let j = y * n; j < (y + 1) * n; j++) want.push([i, j]);
-    await Promise.all([...new Set(want.map(([i, j]) => `${i >> 2}-${j >> 2}`))].filter((k) => have.has(k)).map(loadStreets));
-    for (const [i, j] of want) {
-      const r = streets.get(`${i}/${j}`);
-      if (r) {
-        for (const k in L) if (r[k]) L[k].push({ lines: unpack(r[k], i * STREET, j * STREET) });
-        continue;
-      }
-      // Outside the area with homes there are only main roads.
-      const q = base.at.get(`${i >> 3}/${j >> 3}`);
-      if (q)
-        for (const k of "abm")
-          if (q[k]) {
-            const lines = unpack(q[k], q.x * SQUARE, q.y * SQUARE).flatMap((l) => clip(l, i * STREET - 20, j * STREET - 20, (i + 1) * STREET + 20, (j + 1) * STREET + 20));
-            if (lines.length) L[k].push({ lines });
-          }
-    }
-    return tile(L, x * n * STREET, y * n * STREET, n * STREET);
-  }
-  GL.addProtocol("ground", async ({ url }) => {
-    await ready;
-    const [kind, z, x, y] = url.slice(9).split("/");
-    return { data: kind === "base" ? groundTile(+z, +x, +y) : await streetTile(+z, +x, +y) };
-  });
-
   // ---- the style ----
   const bands = () => {
     const m = S.args.max_commute_minutes;
     return m && m > 20 ? [m - 20, m - 10, m] : m ? [m / 2, m] : [20, 40, 60];
   };
-  const bandLook = (i, n) => BANDS[i + (n === 2 ? 1 : 0)];
-  const tint = (f, k = shade) => blend(look[k === "none" ? "travel" : k], look.land, f);
-  const priceOf = new Map(
-      Object.values(opt.regions)
-        .flat()
-        .map((x) => [x.area, x.median_yen_per_m2]),
-    ),
-    stepOf = (v) => STEPS.filter((s) => v >= s).length;
-  const CITY = {
-    Tokyo: "Tokyo",
-    Yokohama: "Yokohama",
-    Kawasaki: "Kawasaki",
-    Omiya: "Saitama",
-    Chiba: "Chiba",
-    Hachioji: "Hachioji",
-    Machida: "Machida",
-    Kashiwa: "Kashiwa",
-    Kawagoe: "Kawagoe",
-    Tachikawa: "Tachikawa",
-    Funabashi: "Funabashi",
-    Kasukabe: "Kasukabe",
-  };
-  const point = (p, properties) => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: [p.lng, p.lat] } });
-  const fixed = {}; // sources that never change once loaded
-  function reach() {
-    // how far you can still walk from each station in the time left
-    if (shade !== "travel" || !S.dest) return FEATURES([]);
-    const t = engine.reach(S.dest),
-      bs = bands();
-    return FEATURES(
-      bs.flatMap((b, i) =>
-        data.stations
-          .map((s, j) => {
-            const left = Math.min(b - (s.name === S.dest ? 0 : t[j]), 20);
-            return left < 2 ? null : point(s, { r: left * 63, i, k: -i });
-          })
-          .filter(Boolean),
-      ),
-    );
-  }
-  function shapes() {
-    const a = S.args,
-      poly = (c, dash) => ({ type: "Feature", properties: { dash: !!dash }, geometry: { type: "Polygon", coordinates: [c] } }),
-      out = [];
-    if (a.map_shape) out.push(poly([...a.map_shape, a.map_shape[0]]));
-    if (a.map_area) {
-      const [w, s, e, n] = a.map_area;
-      out.push(
-        poly(
-          [
-            [w, s],
-            [e, s],
-            [e, n],
-            [w, n],
-            [w, s],
-          ],
-          true,
-        ),
-      );
-    }
-    if (a.near) {
-      const km = a.near.km ?? 1,
-        k = 1 / Math.cos((a.near.lat * Math.PI) / 180);
-      out.push(
-        poly(
-          Array.from({ length: 73 }, (_, i) => {
-            const t = (i / 36) * Math.PI;
-            return [a.near.lng + (km / 111.2) * k * Math.cos(t), a.near.lat + (km / 111.2) * Math.sin(t)];
-          }),
-        ),
-      );
-    }
-    if (trail?.length > 1) out.push(poly([...trail, trail[0]]));
-    return FEATURES(out);
-  }
-  const named = () => ["all", [">=", ["get", "n"], ["step", ["zoom"], 4, 12, 2, 13, 1]], ["!=", ["get", "name"], S.dest ?? ""]];
+  const reach = () => (shade === "travel" && S.dest ? reachOf(engine, data, S.dest, bands()) : collection([]));
+  const shapes = () => placeShapes(S.args, trail);
   let trail = null,
-    guard = FEATURES([]);
-  function style() {
-    const line = (id, source, layer, color, width, more = {}) => ({
-      id,
-      source,
-      "source-layer": layer,
-      type: "line",
-      layout: { "line-cap": "round", "line-join": "round" },
-      ...more,
-      paint: { "line-color": color, "line-width": width, ...more.paint },
-    });
-    const words = (id, source, more) => ({
-      id,
-      source,
-      type: "symbol",
-      ...more,
-      layout: { "text-font": ["semibold", FONT], "text-size": 13, "text-padding": 3, "text-max-width": 30, ...more.layout },
-      paint: { "text-color": look.ink, "text-halo-color": look.halo, "text-halo-width": 1.7, ...more.paint },
-    });
-    return {
-      version: 8,
-      transition: { duration: 0, delay: 0 },
-      sources: {
-        base: { type: "vector", tiles: ["ground://base/{z}/{x}/{y}"], minzoom: 7, maxzoom: 11 },
-        streets: { type: "vector", tiles: ["ground://streets/{z}/{x}/{y}"], minzoom: 13, maxzoom: 14 },
-        wards: { type: "geojson", data: fixed.wards, tolerance: 0.2 },
-        rail: { type: "geojson", data: fixed.rail, tolerance: 0.2 },
-        names: { type: "geojson", data: fixed.names },
-        towns: { type: "geojson", data: fixed.towns },
-        reach: { type: "geojson", data: reach(), maxzoom: 10, buffer: 512 },
-        shapes: { type: "geojson", data: shapes() },
-        guard: { type: "geojson", data: guard, maxzoom: 14 },
-      },
-      layers: [
-        { id: "land", type: "background", paint: { "background-color": look.land } },
-        {
-          id: "price",
-          type: "fill",
-          source: "wards",
-          layout: { visibility: shade === "price" ? "visible" : "none" },
-          paint: { "fill-color": ["match", ["get", "step"], ...SHADES.slice(0, -1).flatMap((s, i) => [i, tint(s, "price")]), tint(SHADES.at(-1), "price")] },
-        },
-        {
-          id: "travel",
-          type: "circle",
-          source: "reach",
-          layout: { "circle-sort-key": ["get", "k"] },
-          paint: {
-            "circle-radius": metres(["get", "r"]),
-            "circle-color": ["match", ["get", "i"], 0, tint(bandLook(0, bands().length), "travel"), 1, tint(bandLook(1, bands().length), "travel"), tint(BANDS[2], "travel")],
-          },
-        },
-        { id: "sea", type: "fill", source: "base", "source-layer": "sea", paint: { "fill-color": look.water } },
-        line("borders", "base", "borders", look.border, 1, { maxzoom: 14, paint: { "line-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0.15, 9.6, 1] } }),
-        line("rivers", "base", "rivers", look.water, metres(["get", "w"], 0.9), { filter: ["any", [">", ["get", "w"], 20], [">=", ["zoom"], 10]] }),
-        line("streams", "streets", "w", look.water, byZoom([0, 0, 0, 0, 0, 0.8, 1.2, 2.5, 3])),
-        ...[..."bam"].map((k) =>
-          line("main-" + k, "base", k, k === "b" ? look.far : look[k], byZoom(WIDE[k]), {
-            maxzoom: 13,
-            paint: { "line-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, k === "b" ? 0 : 0.35, 9.6, 1] },
-          }),
-        ),
-        ...[..."dcbam"].map((k) => line("edge-" + k, "streets", k, look.casing, byZoom(WIDE[k], 1.6), { minzoom: 13 })),
-        ...[..."pdcbam"].map((k) =>
-          line("road-" + k, "streets", k, "dcb".includes(k) ? ["interpolate", ["linear"], ["zoom"], 13, look.casing, 13.8, look[k]] : look[k], byZoom(WIDE[k]), { minzoom: 13 }),
-        ),
-        {
-          id: "rail-edge",
-          type: "line",
-          source: "rail",
-          minzoom: 11,
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": look.land, "line-width": byZoom(WIDE.rail, 1.8), "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 12, 1] },
-        },
-        {
-          id: "rail",
-          type: "line",
-          source: "rail",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": ["get", "color"], "line-width": byZoom(WIDE.rail), "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.42, 11, 0.55, 13, 0.74] },
-        },
-        { id: "shape-fill", type: "fill", source: "shapes", filter: ["!", ["get", "dash"]], paint: { "fill-color": "#ff5c0a", "fill-opacity": 0.08 } },
-        {
-          id: "shape-line",
-          type: "line",
-          source: "shapes",
-          filter: ["!", ["get", "dash"]],
-          layout: { "line-join": "round" },
-          paint: { "line-color": "#ff5c0a", "line-width": 2.5 },
-        },
-        { id: "shape-dash", type: "line", source: "shapes", filter: ["get", "dash"], paint: { "line-color": "#ff5c0a", "line-width": 2.5, "line-dasharray": [2.5, 2] } },
-        {
-          id: "dots",
-          type: "circle",
-          source: "names",
-          minzoom: 10.6,
-          filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12, 1]],
-          paint: {
-            "circle-color": look.dot,
-            "circle-stroke-color": look.ink,
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, ["+", 1.4, ["*", 0.35, ["min", 5, ["get", "n"]]]], 14, ["+", 3, ["*", 0.7, ["min", 5, ["get", "n"]]]]],
-            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 14, 1.9],
-            "circle-opacity": ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1],
-            "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1],
-          },
-        },
-        words("wards", "towns", {
-          minzoom: 9.7,
-          maxzoom: 13,
-          filter: ["==", ["get", "kind"], "ward"],
-          layout: {
-            "text-field": ["get", "name"],
-            "text-font": ["medium", FONT],
-            "text-variable-anchor": ["center", "top", "bottom"],
-            "text-radial-offset": 1.3,
-            "text-justify": "auto",
-          },
-          paint: { "text-color": look.soft },
-        }),
-        words("stations", "names", {
-          minzoom: 11,
-          filter: named(),
-          layout: {
-            "text-field": ["get", "name"],
-            "text-variable-anchor": ["left", "right", "top", "bottom"],
-            "text-radial-offset": 0.75,
-            "text-justify": "auto",
-            "symbol-sort-key": ["-", 0, ["get", "n"]],
-          },
-        }),
-        words("cities", "towns", {
-          maxzoom: 11,
-          filter: ["==", ["get", "kind"], "city"],
-          layout: {
-            "text-field": ["get", "name"],
-            "text-font": ["bold", FONT],
-            "text-size": ["match", ["get", "name"], "Tokyo", 17, 14],
-            "text-variable-anchor": ["center", "top", "bottom"],
-            "text-radial-offset": 1.5,
-            "text-justify": "auto",
-            "symbol-sort-key": ["match", ["get", "name"], "Tokyo", 0, 1],
-          },
-        }),
-        // Unseen words the size of each pin, so that names keep clear of the pins.
-        words("guard", "guard", { layout: { "text-field": ["get", "t"], "text-size": 18, "text-allow-overlap": true, "text-padding": 4 }, paint: { "text-opacity": 0 } }),
-      ],
-    };
-  }
+    guard = collection([]);
+  const style = () => mapStyle({ look, shade, bands: bands().length, dest: S.dest, data: { ...fixed, reach: reach(), shapes: shapes(), guard } });
+
+  const fonts = Promise.all(["500", "600", "700"].map((w) => document.fonts.load(`${w} 24px "${FONT}"`)));
+  const [ground] = await Promise.all([loadGround(), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
+  GL.addProtocol("ground", async ({ url }) => ({ data: await ground.tile(url) }));
+  const fixed = fixedOverlays(ground, data, opt);
 
   let map;
   try {
-    await Promise.race([Promise.all([ready, ...["500", "600", "700"].map((w) => document.fonts.load(`${w} 24px "${FONT}"`))]), new Promise((r) => setTimeout(r, 4000))]);
-    await ready;
-    const wardsAt = [
-        ...groupBy(
-          data.stations.filter((s) => s.ward),
-          (s) => s.ward,
-        ),
-      ].map(([n, ss]) => ({ name: n.split(" ").at(-1), whole: n, lat: ss.reduce((a, s) => a + s.lat, 0) / ss.length, lng: ss.reduce((a, s) => a + s.lng, 0) / ss.length })),
-      [OX, OY] = base.origin;
-    fixed.rail = FEATURES(
-      base.rail.map((r) => ({ type: "Feature", properties: { color: r.color }, geometry: { type: "MultiLineString", coordinates: unpack(r.m, OX, OY).map(pairs) } })),
-    );
-    fixed.wards = FEATURES(
-      base.areas
-        .filter((a) => priceOf.has(a.name))
-        .map((a) => ({
-          type: "Feature",
-          properties: { step: stepOf(priceOf.get(a.name)) },
-          geometry: { type: "MultiPolygon", coordinates: unpack(a.m, OX, OY).map((r) => [pairs(r)]) },
-        })),
-    );
-    fixed.names = FEATURES(data.stations.map((s) => point(s, { name: s.name, n: s.lines.length })));
-    fixed.towns = FEATURES([...Object.entries(CITY).map(([k, n]) => point(at.get(k), { name: n, kind: "city" })), ...wardsAt.map((w) => point(w, { name: w.name, kind: "ward" }))]);
     map = new GL.Map({
       container: $("#m-map"),
       style: style(),
@@ -639,13 +66,8 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
-  } catch (e) {
-    $("#m-hint").hidden = false;
-    $("#m-hint").textContent = base
-      ? "This browser can't draw the map. The list and filters work as usual."
-      : "The map didn't load. Reload the page to try again. The list and filters work as usual.";
-    root.classList.add("nomap");
-    return { update() {}, show() {}, hover() {}, view: () => null, setShade() {}, setFull() {}, isFull: () => false };
+  } catch (cause) {
+    throw Object.assign(new Error("This browser can't draw the map", { cause }), { unable: true });
   }
   const put = (id, d) => {
     if (live) map.getSource(id)?.setData(d);
@@ -655,7 +77,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     put("reach", reach());
     put("shapes", shapes());
     put("guard", guard);
-    map.setFilter("stations", named());
+    map.setFilter("stations", namedStations(S.dest));
     root.classList.add("ready");
   });
 
@@ -664,43 +86,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
   let memo = {},
     step = 0;
   const level = () => Math.floor(map.getZoom() + 0.4); // counts regroup as you pass each level, not only when you stop
-  function gather(z) {
-    if (memo[z]) return memo[z];
-    const spots = groupBy(S.hits, (l) => `${l.lat},${l.lng}`),
-      out = [],
-      grid = new Map(),
-      X = 64,
-      Y = 37,
-      k = (512 * 2 ** z) / WORLD;
-    for (const homes of spots.values()) {
-      const [ux, uy] = unit(homes[0]),
-        x = ux * k,
-        y = uy * k,
-        c0 = { x, y, homes: [...homes], one: true, lng: homes[0].lng, lat: homes[0].lat };
-      const cx = Math.floor(x / X),
-        cy = Math.floor(y / Y);
-      let best = null,
-        d = 1;
-      for (let i = -1; i <= 1; i++)
-        for (let j = -1; j <= 1; j++)
-          for (const c of grid.get(`${cx + i},${cy + j}`) ?? []) {
-            const e = Math.max(Math.abs(c.x - x) / X, Math.abs(c.y - y) / Y);
-            if (e < d) {
-              d = e;
-              best = c;
-            }
-          }
-      if (best) {
-        best.homes.push(...homes);
-        best.one = false;
-      } else {
-        out.push(c0);
-        const q = `${cx},${cy}`;
-        (grid.get(q) ?? grid.set(q, []).get(q)).push(c0);
-      }
-    }
-    return (memo[z] = out);
-  }
+  const gather = (z) => (memo[z] ??= clusters(S.hits, z));
   const short = (n) => `¥${Math.round(n / 1000)}k`;
   const pinText = (c) => (c.one ? (c.homes.length > 1 ? `${c.homes.length} homes` : short(engine.monthly(c.homes[0]))) : String(c.homes.length));
   function drawPins() {
@@ -770,7 +156,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     }
     if (z !== step || guard.of !== memo) {
       step = z;
-      guard = FEATURES(gather(z).map((c) => point(c, { t: c.one ? "¥000k" : "00" })));
+      guard = collection(gather(z).map((c) => pointAt(c, { t: c.one ? "¥000k" : "00" })));
       guard.of = memo;
       put("guard", guard);
       turnFlags();
@@ -792,7 +178,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
       cs = gather(z),
       wide = size().x;
     for (const { m, ll, w, e } of flags) {
-      const [ux, uy] = unit(ll),
+      const [ux, uy] = toWorld(ll),
         x = ux * k,
         y = uy * k,
         at = map.project([ll.lng, ll.lat]).x,
@@ -828,7 +214,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     if (S.dest) flag(at.get(S.dest), S.dest === "Tokyo" ? "Tokyo Station" : S.dest);
     put("shapes", shapes());
     if (live) {
-      map.setFilter("stations", named());
+      map.setFilter("stations", namedStations(S.dest));
       map.setFilter("cities", ["all", ["==", ["get", "kind"], "city"], ["!=", ["get", "name"], S.dest ?? ""]]);
     }
     turnFlags();
@@ -840,11 +226,13 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
       shade === "travel"
         ? S.dest
           ? `<b>To ${esc(S.dest === "Tokyo" ? "Tokyo Station" : S.dest)}</b>${bands()
-              .map((b, i, v) => sw(tint(bandLook(i, v.length)), `${b} min`))
+              .map((b, i, v) => sw(travelTint(look, i, v.length), `${b} min`))
               .join("")}`
           : `<b>Travel time to where?</b><button class="link" data-act="choose">Choose a station</button>`
         : shade === "price"
-          ? `<b>Rent per m² a month</b><div class="ramp">${SHADES.map((s) => `<i style="background:${tint(s)}"></i>`).join("")}</div><div class="ends"><span>under ¥2,000</span><span>¥4,000+</span></div>`
+          ? `<b>Rent per m² a month</b><div class="ramp">${priceTints(look)
+              .map((tint) => `<i style="background:${tint}"></i>`)
+              .join("")}</div><div class="ends"><span>under ¥2,000</span><span>¥4,000+</span></div>`
           : "";
     e.hidden = shade === "none";
     $("#m-shade").value = shade;
@@ -1228,7 +616,6 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     }
   }).observe(area);
   handlers();
-  $("#m-open").onclick = $("#m-tap").onclick = () => setFull(true);
   $("#m-close").onclick = () => setFull(false);
   $("#m-in").onclick = () => {
     touch();
@@ -1260,15 +647,10 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     else if (popup?.isOpen()) popup.remove();
     else if (full) setFull(false);
   });
-  const theme = () => {
-    const now = LOOK[isDark() ? "dark" : "light"];
-    if (now !== look) {
-      look = now;
-      restyle();
-    }
-  };
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
-  new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  onLookChange(() => {
+    look = lookNow();
+    restyle();
+  });
 
   let first = true;
   return {
