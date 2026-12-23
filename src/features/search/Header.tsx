@@ -32,7 +32,7 @@ export function Header() {
         <img className="sky" src="/skyline.svg" alt="" aria-hidden="true" />
         <div className="in">
           <h1>Describe the Tokyo home you want</h1>
-          <p>Say it in your own words. Claude finds the matches.</p>
+          <p>Say it in your own words. AI finds the matches.</p>
           {state.hero && <Finder />}
           <p className="note">Independent prototype. All {count(catalogue.listings.length)} homes are made up. Their spread, sizes and prices follow real leasing figures.</p>
         </div>

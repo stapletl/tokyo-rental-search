@@ -6,11 +6,11 @@ import type { AskErrorCode, AskEvent, AskRequest } from "./protocol.ts";
 
 /** What went wrong, in words. */
 const WHY: Record<AskErrorCode, string> = {
-  off: "Claude isn't switched on here, so typed requests won't work. The examples, the map and the filters still do.",
+  off: "The AI search isn't switched on here, so typed requests won't work. The examples, the map and the filters still do.",
   busy: "Too many searches at once. Wait a minute and try again.",
   daily_limit: "This demo has used up its typed searches for today. The examples, the map and the filters still work.",
-  refused: "Claude declined that request. Try wording it another way.",
-  empty: "Claude didn't answer that one. Try wording it another way.",
+  refused: "The AI declined that request. Try wording it another way.",
+  empty: "The AI didn't answer that one. Try wording it another way.",
   invalid: "That request couldn't be read. Reload the page and try again.",
   failed: "That search didn't go through. Try again, or set filters by hand.",
 };
@@ -30,7 +30,7 @@ async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<A
   }
 }
 
-/** Sends typed requests to Claude by way of the Worker, and puts the answers on the page. */
+/** Sends typed requests to the model by way of the Worker, and puts the answers on the page. */
 export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>) {
   const running = useRef<AbortController | null>(null);
   // Anything else the person does meanwhile, such as changing a filter, ends the wait. So does leaving the page.
@@ -53,14 +53,14 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
         result = event;
       }
     } catch (error) {
-      if (!mine.signal.aborted) console.warn("Claude search failed", error);
+      if (!mine.signal.aborted) console.warn("Typed search failed", error);
     }
     if (mine.signal.aborted) return;
     running.current = null;
     if (result.type === "done") return dispatch({ type: "answered", answer: result.answer });
     const code = result.type === "error" ? result.code : "failed";
     const example = EXAMPLES.findIndex((x) => x.question === question);
-    // The examples come with their filters, so they work without Claude.
+    // The examples come with their filters, so they work without a model.
     if (example >= 0 && (code === "off" || code === "daily_limit")) dispatch({ type: "example", index: example });
     else dispatch({ type: "failed", notice: WHY[code] });
   }

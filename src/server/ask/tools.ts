@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import { jsonSchema, type ToolSet, tool } from "ai";
 import { z } from "zod";
 import { type Engine, type SearchArgs, TOOLS, type ToolName } from "~/domain/engine/index.ts";
 import { plural } from "~/features/search/format.ts";
@@ -7,19 +7,20 @@ import type { Pick, ToolCall } from "~/features/search/state.ts";
 const MOST_PICKS = 3;
 const ShowHomes = z.object({ homes: z.array(z.object({ id: z.string(), why: z.string().max(300) })).min(1) });
 
-/** The engine's own tools, and one that shows homes on the page. The list is the same for every request, for the prompt cache. */
-export const claudeTools: Anthropic.Beta.BetaTool[] = [
-  ...TOOLS.map(({ name, description, inputSchema }): Anthropic.Beta.BetaTool => {
-    if (name !== "search_listings") return { name, description, input_schema: inputSchema as Anthropic.Beta.BetaTool.InputSchema };
-    // Claude can keep to a drawn area without being told where it is.
+type Schema = Parameters<typeof jsonSchema>[0];
+/** The engine's own tools, and one that shows homes on the page. The list is the same for every request, so that it can be cached. */
+export const modelTools: { name: string; description: string; inputSchema: Schema }[] = [
+  ...TOOLS.map(({ name, description, inputSchema }) => {
+    if (name !== "search_listings") return { name, description, inputSchema: inputSchema as Schema };
+    // The model can keep to a drawn area without being told where it is.
     const { map_shape: _, ...properties } = inputSchema.properties as Record<string, unknown>;
     const in_drawn_area = { type: "boolean", description: "Keep to the area the person drew on the map. Only when a note says they have drawn one" };
-    return { name, description, input_schema: { ...inputSchema, properties: { ...properties, in_drawn_area } } as Anthropic.Beta.BetaTool.InputSchema };
+    return { name, description, inputSchema: { ...inputSchema, properties: { ...properties, in_drawn_area } } as Schema };
   }),
   {
     name: "show_homes",
     description: "Show your best picks first on the page, each with a short reason.",
-    input_schema: {
+    inputSchema: {
       type: "object",
       required: ["homes"],
       properties: {
@@ -48,7 +49,17 @@ export class ToolDesk {
     this.drawn = drawn;
   }
 
-  /** The result for Claude. Throws an error it can read and act on: the engine checks every argument. */
+  /** The tools as the AI SDK takes them. It passes what `run` throws on to the model. */
+  get tools(): ToolSet {
+    return Object.fromEntries(
+      modelTools.map(({ name, description, inputSchema }) => [
+        name,
+        tool({ description, inputSchema: jsonSchema(inputSchema), execute: (input: unknown) => this.run(name, input) }),
+      ]),
+    );
+  }
+
+  /** The result for the model. Throws an error it can read and act on: the engine checks every argument. */
   run(name: string, input: unknown): string {
     if (name === "show_homes") return this.show(input);
     const { in_drawn_area, ...args } = (input ?? {}) as SearchArgs & { in_drawn_area?: boolean };

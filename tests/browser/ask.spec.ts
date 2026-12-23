@@ -23,8 +23,8 @@ for (const size of [LAPTOP, PHONE])
       await ask(page, `same but cheaper ${words}`);
       await expect(count(page)).not.toHaveText(before);
       const followUp = (await asked(`same but cheaper ${words}`))[0].messages;
-      expect(followUp).toHaveLength(3);
-      expect(followUp[1].content).toContain('Filters used: {"pet":"cat"');
+      expect(followUp.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+      expect(followUp[2].content).toContain('Filters used: {"pet":"cat"');
     });
 
     test("examples wait under the slim search box", async ({ page }) => {
@@ -82,6 +82,7 @@ test.describe("typed searches", () => {
   for (const [words, message] of [
     ["service down", /didn't go through/],
     ["too busy", /Wait a minute/],
+    ["allowance", /typed searches for today/],
     ["refuse", /declined/],
     ["say nothing", /didn't answer/],
   ] as const)
@@ -96,7 +97,7 @@ test.describe("typed searches", () => {
       await expect(page.locator(say)).toHaveText(/^Done/);
     });
 
-  test("Claude hears of filters set by hand, but not of the example's", async ({ page }) => {
+  test("The model hears of filters set by hand, but not of the example's", async ({ page }) => {
     await open(page);
     const [first, second] = [`dog ${tag()}`, `parks ${tag()}`];
     await ask(page, first);
@@ -113,7 +114,7 @@ test.describe("typed searches", () => {
     await expect(page.locator("#tray")).toBeVisible();
   });
 
-  test("the wishes Claude names lead the row", async ({ page }) => {
+  test("the wishes the model names lead the row", async ({ page }) => {
     await open(page);
     await ask(page, 'parks {"prefer":{"green":5},"commute_to":"Shibuya"}');
     await expect(page.locator(".want .pill").first()).toHaveText("Parks");

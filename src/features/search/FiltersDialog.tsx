@@ -44,7 +44,7 @@ function SelectField({ field, args, onChange }: { field: Field; args: SearchArgs
               ))}
           </optgroup>
         ))}
-      {/* Claude can choose values that are not on the list. */}
+      {/* The model can choose values that are not on the list. */}
       {value && !known && <option value={value}>{valueLabel(field.key, args)}</option>}
     </select>
   );

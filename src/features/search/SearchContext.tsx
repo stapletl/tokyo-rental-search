@@ -10,7 +10,7 @@ export interface Search {
   state: SearchState;
   results: Results;
   dispatch: Dispatch<SearchAction>;
-  /** Replaces the filters, without asking Claude. */
+  /** Replaces the filters, without asking the model. */
   filter(args: SearchArgs): void;
   /** Sends a request in the person's own words. */
   ask(question: string): void;

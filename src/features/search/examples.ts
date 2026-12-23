@@ -3,7 +3,7 @@ import type { SearchArgs } from "~/domain/engine/index.ts";
 export interface Example {
   name: string;
   question: string;
-  /** Used when Claude can't be reached, and for the first page. */
+  /** Used when the model can't be reached, and for the first page. */
   args: SearchArgs;
 }
 

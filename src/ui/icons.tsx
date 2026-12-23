@@ -54,7 +54,7 @@ export const PinIcon = icon(
   { strokeWidth: 2, width: 20, height: 20 },
 );
 export const CubeIcon = icon(<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />, { strokeWidth: 2 });
-/** A speech bubble that turns into a ring while Claude is working. */
+/** A speech bubble that turns into a ring while the model is working. */
 export const ReplyIcon = icon(
   <>
     <path className="talk" d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />

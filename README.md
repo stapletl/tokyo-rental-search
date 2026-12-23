@@ -7,13 +7,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:8787. The examples, filters, map and 3D work straight away. To type your own requests, put a Claude API key in a file called `.env` (git ignores it):
+Open http://localhost:8787. The examples, filters, map and 3D work straight away. Typed requests use an AI model on Cloudflare, so they need a Cloudflare account:
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...
+npx cf auth login
+npm run dev:ai
 ```
 
 - [CLAUDE.md](CLAUDE.md): how it is built, commands and rules
 - [docs/deploy.md](docs/deploy.md): putting it on Cloudflare
+- [docs/models.md](docs/models.md): the AI model, what it costs, and how to compare others
 - [docs/backlog.md](docs/backlog.md): open decisions and ideas
 - [mcp/README.md](mcp/README.md): the MCP server, the data and credits

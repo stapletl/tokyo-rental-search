@@ -8,7 +8,7 @@ function useReply() {
   return { text, waiting: state.waiting, stop };
 }
 
-/** Claude's answer above the results. The paragraph stays in the page, so that screen readers hear it change. */
+/** The model's answer above the results. The paragraph stays in the page, so that screen readers hear it change. */
 export function Reply() {
   const { text, waiting, stop } = useReply();
   return (

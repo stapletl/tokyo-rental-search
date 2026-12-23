@@ -51,7 +51,7 @@ export async function ask(page: Page, words: string) {
   await page.locator("#q").fill(words);
   await page.locator("#go").click();
 }
-/** What the stand-in for Claude was asked in requests that contain these words, oldest first. */
+/** What the stand-in for the model was asked in requests that contain these words, oldest first. */
 export async function asked(words: string): Promise<{ messages: { role: string; content: unknown }[] }[]> {
   const all = (await (await fetch("http://127.0.0.1:8127/")).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
   return all.asked.filter((body) => JSON.stringify(body.messages).includes(words));

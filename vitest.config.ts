@@ -2,5 +2,5 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  test: { include: ["src/**/*.test.ts", "tests/**/*.test.{ts,js}"], testTimeout: 60_000 },
+  test: { include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "tests/**/*.test.{ts,js}"], testTimeout: 60_000 },
 });

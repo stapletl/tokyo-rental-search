@@ -15,8 +15,8 @@ export function Footer() {
           <section>
             <h2>What happens when you search</h2>
             <p>
-              Claude reads your request and calls the same four tools the MCP server offers. The tools do the filtering, ranking and sums, so prices and matches come from the data
-              and not from Claude's memory.
+              An AI model reads your request and calls the same four tools the MCP server offers. The tools do the filtering, ranking and sums, so prices and matches come from the
+              data and not from the model's memory.
             </p>
           </section>
           <section>

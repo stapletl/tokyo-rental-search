@@ -8,7 +8,7 @@ export type ChipKey = keyof SearchArgs | `features:${string}`;
 const FEATURE = "features:";
 export const featureOf = (key: string) => (key.startsWith(FEATURE) ? key.slice(FEATURE.length) : undefined);
 
-// ---- what matters: on or off by hand; Claude can also weigh one above another ----
+// ---- what matters: on or off by hand; the model can also weigh one above another ----
 export const MATTERS: Wish[] = ["quiet", "nightlife", "cafes", "green", "riverside", "shopping", "old-town", "family", "international", "cheap", "spacious", "new", "short_walk"];
 const MATTER: Partial<Record<Wish, string>> = {
   quiet: "Quiet",
@@ -295,7 +295,7 @@ export const TICKS: [ChipKey, string][] = [
   ["features:bike parking", "Bike parking"],
 ];
 
-/** Filters in use that the window has no control for, such as a place Claude chose. */
+/** Filters in use that the window has no control for, such as a place the model chose. */
 export function otherFilters(args: SearchArgs): ChipKey[] {
   const shown = new Set<string>([...FIELDS.map((f) => f.key), ...TICKS.map(([k]) => k), "min_bedrooms", "max_bedrooms", "prefer"]);
   return activeFilters(args).filter((k) => !shown.has(k));
@@ -308,7 +308,7 @@ export function fieldValue(key: FieldKey, args: SearchArgs): string {
   return Array.isArray(value) ? value.join("|") : String(value ?? "");
 }
 
-/** The words for a value Claude chose that is not among the field's own choices. */
+/** The words for a value the model chose that is not among the field's own choices. */
 export function valueLabel(key: FieldKey, args: SearchArgs): string {
   switch (key) {
     case "beds":

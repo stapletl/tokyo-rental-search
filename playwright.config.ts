@@ -20,10 +20,11 @@ export default defineConfig({
   },
   projects: [
     { name: "page", testIgnore: /viewer3d/ },
-    { name: "3d", testMatch: /viewer3d/ },
+    // Without a graphics card one browser keeps many cores busy, so these take fewer at a time and may take longer.
+    { name: "3d", testMatch: /viewer3d/, workers: process.env.CI ? 1 : 4, timeout: 120_000 },
   ],
   webServer: [
-    { command: "node tests/support/serveFakeClaude.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },
+    { command: "node tests/support/serveFakeModel.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },
     { command: `vite build --mode test && vite preview --mode test --port ${PORT} --strictPort`, port: PORT, timeout: 120_000, reuseExistingServer: !!process.env.REUSE_SERVER },
   ],
 });

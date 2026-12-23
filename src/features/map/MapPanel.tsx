@@ -38,7 +38,7 @@ const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[])
   loosen: loosen.map(({ key, label, homes }) => [key, label, homes]),
 });
 
-/** Asks Claude from the full-screen map. After a failed search the request comes back into the field. */
+/** Asks the model from the full-screen map. After a failed search the request comes back into the field. */
 function MapFinder({ onClose }: { onClose(): void }) {
   const { state, ask } = useSearch();
   const [text, setText] = useState("");

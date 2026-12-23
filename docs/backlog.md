@@ -9,9 +9,9 @@ Do not build these without a yes.
 | Decision | Raised by | Recommendation | Other options |
 | --- | --- | --- | --- |
 | Share or save chosen homes. The search is in the address now, but the shortlist is still lost on a refresh | 8 | "Copy shortlist" in Compare | Printable page; homes saved in the browser |
-| Follow-up box. Asking for a change means scrolling back up | 6 | An "Ask for a change" field under Claude's answer | Search field in the bar that stays on screen |
+| Follow-up box. Asking for a change means scrolling back up | 6 | An "Ask for a change" field under the AI's answer | Search field in the bar that stays on screen |
 | Undo. Clear all, or a drawn area, can wipe work without warning | 3 | A "Cleared. Undo" message | Lock the chips while searching |
-| Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to Claude's answer |
+| Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the AI's answer |
 | Card spacing. Level buttons leave blank space in some cards | 2 | Keep the buttons level, as the owner asked | Let cards end where their content ends |
 
 ## Backlog
@@ -20,12 +20,12 @@ Do not build these without a yes.
 | --- | --- | --- |
 | Draw underground lines differently from surface lines | Quiet homes above a subway look noisy on the map | High |
 | Show sizes in 3D, such as wall lengths | One persona could not tell whether a 160 cm desk fits | High |
-| Fold Claude's answer to one line on a phone's full map | Controls cover over half of it | Medium |
+| Fold the AI's answer to one line on a phone's full map | Controls cover over half of it | Medium |
 | Search along a train line | Tracing a line by hand does not work | Medium |
 | Mark parks on the map | Parks can be chosen, but none is drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
 | Split a trip into walk, train and changes | A relocation agent needs it for clients | Medium |
-| Japanese interface | Claude answers in Japanese, but the page stays English | Medium |
+| Japanese interface | The AI can answer in Japanese, but the page stays English | Medium |
 | True sunlight in 3D | Shadows follow the viewer, so the light can mislead | Low |
 | Questions to ask at the viewing | Steps, handrails and bath height are not recorded | Low |
 | Floors side by side in 3D | Stacked floors hide each other | Low |
@@ -35,4 +35,5 @@ Do not build these without a yes.
 
 - **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
 - **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.
+- **Typed requests go through Cloudflare, with any model** (December 2026). It starts with GLM 4.7 Flash.
 - **On a phone the map is a still picture until it is opened** (December 2026). This saves over a megabyte.

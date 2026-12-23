@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite dev",
+    "dev:ai": "vite dev --mode ai",
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "cf deploy",
@@ -21,14 +22,17 @@
     "mcp": "node mcp/server.ts",
     "generate": "node scripts/listings/generate.js && node scripts/listings/tidy.js",
     "solve-rooms": "node scripts/rooms/solve.js",
-    "check-rooms": "node scripts/rooms/check.js"
+    "check-rooms": "node scripts/rooms/check.js",
+    "compare-models": "node scripts/models/run.mts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
+    "@ai-sdk/provider": "^4.0.43",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@tanstack/react-router": "^1.172.0",
     "@tanstack/react-start": "^1.170.2",
+    "agents": "^0.38.1",
+    "ai": "^7.1.18",
     "maplibre-gl": "^5.24.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -49,5 +53,10 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "agents": {
+      "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
+    }
   }
 }

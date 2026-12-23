@@ -5,7 +5,7 @@ import { samePlace, sortedBy, sortOf } from "./filters.ts";
 
 export interface Pick {
   id: string;
-  /** Claude's reason, in its own words. */
+  /** The model's reason, in its own words. */
   why: string;
 }
 /** One earlier request, for follow-ups such as "same but cheaper". */
@@ -28,7 +28,7 @@ export interface SearchState {
   /** What stands in the search box after a search. */
   question: string;
   answer: string;
-  /** What Claude is doing, or what went wrong. Shown in place of the answer. */
+  /** What the model is doing, or what went wrong. Shown in place of the answer. */
   notice: string | null;
   waiting: boolean;
   picks: Pick[];
@@ -39,11 +39,11 @@ export interface SearchState {
   limit: number;
   /** List the homes that fit less well too. */
   everything: boolean;
-  /** The filters were set by hand, so Claude is told about them. */
+  /** The filters were set by hand, so the model is told about them. */
   byHand: boolean;
   /** The wishes of the last search, heaviest first: they lead the row of switches. */
   lead: SearchArgs["prefer"];
-  /** The order before the person changed it. Going back to it brings Claude's picks back to the top. */
+  /** The order before the person changed it. Going back to it brings the model's picks back to the top. */
   firstSort: Sort | null;
   resorted: boolean;
   /** The big header, before anything has been searched for. */
@@ -129,7 +129,7 @@ const fresh = (state: SearchState, args: SearchArgs): SearchState => ({
 let scrolls = 0;
 const scrollTo = (to: "list" | "results") => ({ to, n: ++scrolls });
 
-/** A message goes away with the next thing the person does, unless Claude is still at work. */
+/** A message goes away with the next thing the person does, unless the model is still at work. */
 const settled = (state: SearchState): SearchState => (state.waiting || state.notice === null ? state : { ...state, notice: null });
 
 export function reduce(state: SearchState, action: SearchAction): SearchState {
@@ -150,7 +150,7 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
       return { ...state, notice: null, waiting: false };
     case "answered": {
       const { answer } = action;
-      // Claude may answer without searching again, for example about the homes being compared.
+      // The model may answer without searching again, for example about the homes being compared.
       const found: SearchState = answer.args
         ? { ...fresh(state, answer.args), stay: false, byHand: false, lead: answer.args.prefer, picks: answer.picks, trace: answer.trace, step: "push" }
         : { ...state, notice: null, waiting: false };

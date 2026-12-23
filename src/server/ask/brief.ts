@@ -3,7 +3,7 @@ import type { AskRequest } from "~/features/assistant/protocol.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 
 /**
- * What Claude is told every time. It must be the same for every request, or the prompt cache is lost:
+ * What the model is told every time. It must be the same for every request, so that a provider can cache it:
  * the date, the filters and anything else that changes go in `requestMessage`.
  */
 export function systemPrompt({ engine, options }: Catalogue): string {
@@ -27,7 +27,7 @@ Rules:
 - Then answer in 1 to 3 short plain sentences, saying in a few words how you read a vague wish, no markdown and no lists, because cards with the details appear below. Only state facts the tools returned. If they asked about something the listings do not record (such as noise inside the flat or schools), say that.`;
 }
 
-/** Filters as Claude sees them. The corners of an area drawn on the map are never shown to it. */
+/** Filters as the model sees them. The corners of an area drawn on the map are never shown to it. */
 export function toldFilters({ map_shape, ...rest }: SearchArgs): string {
   return JSON.stringify(map_shape ? { ...rest, in_drawn_area: true } : rest);
 }

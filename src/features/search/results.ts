@@ -15,7 +15,7 @@ export interface Part {
 export interface Results {
   args: SearchArgs;
   sort: Sort;
-  /** Every home in the list, in order: Claude's picks first, until the person sorts it another way. */
+  /** Every home in the list, in order: the model's picks first, until the person sorts it another way. */
   order: Listing[];
   parts: Part[];
   shown: number;
@@ -35,7 +35,7 @@ export interface Results {
 
 /** What only the map needs. */
 export interface MapInfo {
-  /** Homes that stand out: Claude's picks, or else the five best fits. */
+  /** Homes that stand out: the model's picks, or else the five best fits. */
   stars: string[];
   starLabel: string;
   noun: string;
@@ -77,7 +77,7 @@ export function resultsOf({ engine, home }: Catalogue, { args, picks, limit, eve
     picks,
     map: {
       stars: picks.length ? picks.map((p) => p.id) : fits ? (sort === "best_fit" ? hits : engine.match({ ...args, sort: "best_fit" }).hits).slice(0, 5).map((l) => l.id) : [],
-      starLabel: picks.length ? "Claude's picks" : fits ? "Best fits" : "",
+      starLabel: picks.length ? "Top picks" : fits ? "Best fits" : "",
       noun: fits && good && good === hits.length ? "good fit" : "home",
       total: fits && good ? `${plural(good, "good fit")}${good < hits.length ? ` of ${count(hits.length)} homes` : ""}` : plural(hits.length, "home"),
     },
@@ -94,9 +94,9 @@ function headingFor({ passed, fits, good, hits }: Match, narrowed: boolean): Res
   return { text, ...((good || hits.length) < passed ? { of: `of ${count(passed)} ${narrowed ? "matches" : "homes"}` } : {}) };
 }
 
-/** Splits the list under headings: Claude's picks, more homes, weaker fits. */
+/** Splits the list under headings: the model's picks, more homes, weaker fits. */
 function partsIn(shown: Summary[], picksEnd: number, weakAt: number, sort: Sort): Part[] {
-  const breaks: { at: number; title?: string; note?: string }[] = [{ at: 0, title: picksEnd > 0 ? "Claude's picks" : weakAt === 0 ? "Weaker fits" : undefined }];
+  const breaks: { at: number; title?: string; note?: string }[] = [{ at: 0, title: picksEnd > 0 ? "Top picks" : weakAt === 0 ? "Weaker fits" : undefined }];
   if (picksEnd > 0 && picksEnd < shown.length && picksEnd !== weakAt) breaks.push({ at: picksEnd, title: "More homes", note: `by ${SORTS[sort].toLowerCase()}` });
   if (weakAt > 0 && weakAt < shown.length) breaks.push({ at: weakAt, title: "Weaker fits" });
   return breaks.map(({ at, title, note }, i) => ({ title, note, homes: shown.slice(at, breaks[i + 1]?.at) }));

@@ -2,14 +2,14 @@
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import type { Answer, Turn } from "~/features/search/state.ts";
 
-/** Everything Claude may need to know. The prompt itself belongs to the Worker: this is never a list of messages. */
+/** Everything the model may need to know. The prompt itself belongs to the Worker: this is never a list of messages. */
 export interface AskRequest {
   question: string;
   /** Earlier requests of this conversation, oldest first. */
   turns: Turn[];
   /** The filters on the page now. */
   args: SearchArgs;
-  /** Whether the person set those by hand, so that Claude keeps them for "same but cheaper". */
+  /** Whether the person set those by hand, so that the model keeps them for "same but cheaper". */
   byHand: boolean;
   /** Homes being compared. */
   pinned: string[];

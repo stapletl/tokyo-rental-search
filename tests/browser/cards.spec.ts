@@ -31,7 +31,7 @@ for (const size of SIZES)
       const heights = all.map((c) => c.height);
       expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
       await noSidewaysScroll(page);
-      // Claude's reasons are of any length. Rows that hold one may be taller, but within a row the buttons still agree.
+      // The model's reasons are of any length. Rows that hold one may be taller, but within a row the buttons still agree.
       await ask(page, 'quiet {"prefer":{"quiet":5,"nightlife":4},"close_to":{"nightlife":20},"max_monthly":150000}');
       await expect(cards(page).nth(1).locator(".why")).toBeVisible();
       expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBeLessThanOrEqual(2);

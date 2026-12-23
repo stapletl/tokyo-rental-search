@@ -87,7 +87,7 @@ test.describe("filters", () => {
     await expect(box).toHaveValue(/Shinjuku/);
   });
 
-  test("filters Claude sets show in the same places", async ({ page }) => {
+  test("filters the model sets show in the same places", async ({ page }) => {
     await open(page);
     await ask(page, 'a lift {"layouts":["1LDK","2LDK"],"max_floor":4,"features":["elevator","floor heating"]}');
     await expect(page.locator("#say")).toHaveText(/^Done/);

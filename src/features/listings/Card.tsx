@@ -38,12 +38,12 @@ export function Tags({ list }: { list: string[] }) {
 export function reasonsFor(home: Summary, ways: string[], why?: string): string[] {
   const reasons = home.why ?? [];
   if (!why) return [...reasons.filter((r) => r !== `${home.commute?.minutes} min to ${home.commute?.to}`), ...ways];
-  // Claude's own reason leads. Next to it stand only the drawbacks, and times it did not mention.
+  // The model's own reason leads. Next to it stand only the drawbacks, and times it did not mention.
   const mentions = (way: string) => new RegExp(`\\b${way.match(/\d+/)?.[0]}[ -]min`).test(why);
   return [...reasons.filter(isDrawback), ...ways.filter((w) => !mentions(w))];
 }
 
-/** One home in the list. `why` is Claude's reason, if it picked this one. */
+/** One home in the list. `why` is the model's reason, if it picked this one. */
 export const Card = memo(function Card({ home, why, pinned }: { home: Summary; why?: string; pinned: boolean }) {
   const search = useSearch();
   const listing = search.catalogue.home(home.id);
