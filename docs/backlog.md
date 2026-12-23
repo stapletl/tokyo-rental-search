@@ -37,5 +37,5 @@ Do not build these without a yes.
 - **The page is in English and Japanese** (December 2026). Browsers set to Japanese start in Japanese, the made-up buildings have katakana names, and the MCP server replies in English.
 - **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
 - **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.
-- **Typed requests go through Cloudflare, with any model** (December 2026). It starts with GLM 4.7 Flash.
+- **Typed requests go through Cloudflare, with any model** (December 2026). It started with GLM 4.7 Flash and moved to Gemma 4 26B the same month: see [models.md](models.md).
 - **On a phone the map is a still picture until it is opened** (December 2026). This saves over a megabyte.

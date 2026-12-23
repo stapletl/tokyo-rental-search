@@ -2,10 +2,10 @@ import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
 /**
- * The model that turns typed requests into searches, by its name in https://developers.cloudflare.com/ai/models/.
+ * The model that turns typed requests into filters, by its name in https://developers.cloudflare.com/ai/models/.
  * Before changing it, compare: `npm run compare-models` (see docs/models.md).
  */
-const MODEL = "@cf/zai-org/glm-4.7-flash";
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** The browser tests build with `--mode test`: they talk to a stand-in for the model on this computer, and nothing is billed. */
 const STAND_IN = "http://127.0.0.1:8127";
 

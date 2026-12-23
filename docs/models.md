@@ -2,7 +2,7 @@
 
 A model turns each typed request into filters, and does nothing else. The engine finds and scores the homes, and nothing the model writes is shown. It runs through Cloudflare, so there is no key to keep, and changing it means changing one name.
 
-**Now: GLM 4.7 Flash**, an open model on Cloudflare's own machines. It did poorly when it also picked homes and wrote about them, and has not been measured since that was dropped.
+**Now: Gemma 4 26B**, an open model on Cloudflare's own machines. It took over from GLM 4.7 Flash in December 2026. GLM did poorly when the model also picked homes and wrote about them, and has not been measured since that was dropped.
 
 ## Is it good enough?
 
@@ -32,7 +32,7 @@ To run it:
    MODELS_API_TOKEN=...
    ```
 
-3. `npm run compare-models -- @cf/zai-org/glm-4.7-flash`
+3. `npm run compare-models -- @cf/google/gemma-4-26b-a4b-it`
 
 A run takes one to three minutes and costs 2 to 5 cents with the models above. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
 
