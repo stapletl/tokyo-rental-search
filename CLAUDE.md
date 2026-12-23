@@ -53,7 +53,9 @@ npm run build && npm run preview
 
 Browser tests make their own build and use ports 8126 and 8127, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
-GitHub runs them on 2 slow cores without a graphics card (`.github/workflows/check.yml`), where drawing in 3D is very slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`). If tests time out only on GitHub, look for something new that draws.
+**The browser and 3D tests run only on your own computer, never on GitHub.** The owner decided this, so don't add them to `.github/workflows/check.yml`, which runs the build, types, lint and `npm test`. Run `npm run check` before opening a pull request. On GitHub's 2 slow cores without a graphics card they passed or failed by how fast that day's machine was.
+
+They draw in 3D without a graphics card here too, which is slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`).
 
 ## How a search works
 
