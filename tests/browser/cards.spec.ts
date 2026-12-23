@@ -20,22 +20,23 @@ for (const size of SIZES)
   test.describe(named(size), () => {
     test.use(onDevice(size));
 
-    test("the buttons line up whatever the content", async ({ page }) => {
-      await open(page);
-      for (let i = 1; i <= 3; i++) {
-        await page.locator("#more").evaluate((b: HTMLElement) => b.click());
-        await expect(cards(page)).toHaveCount(6 + 12 * i);
-      }
-      const all = await page.evaluate(measure);
-      expect(new Set(all.map((c) => c.button)).size).toBe(1);
-      const heights = all.map((c) => c.height);
-      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
-      await noSidewaysScroll(page);
-      // The model's reasons are of any length. Rows that hold one may be taller, but within a row the buttons still agree.
-      await ask(page, 'quiet {"prefer":{"quiet":5,"nightlife":4},"close_to":{"nightlife":20},"max_monthly":150000}');
-      await expect(cards(page).nth(1).locator(".why")).toBeVisible();
-      expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBeLessThanOrEqual(2);
-    });
+    for (const address of ["/", "/ja"])
+      test(`the buttons line up whatever the content, at ${address}`, async ({ page }) => {
+        await open(page, address);
+        for (let i = 1; i <= 3; i++) {
+          await page.locator("#more").evaluate((b: HTMLElement) => b.click());
+          await expect(cards(page)).toHaveCount(6 + 12 * i);
+        }
+        const all = await page.evaluate(measure);
+        expect(new Set(all.map((c) => c.button)).size).toBe(1);
+        const heights = all.map((c) => c.height);
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+        await noSidewaysScroll(page);
+        // The model's reasons are of any length. Rows that hold one may be taller, but within a row the buttons still agree.
+        await ask(page, 'quiet {"prefer":{"quiet":5,"nightlife":4},"close_to":{"nightlife":20},"max_monthly":150000}');
+        await expect(cards(page).nth(1).locator(".why")).toBeVisible();
+        expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBeLessThanOrEqual(2);
+      });
 
     test("the bar stays on screen, and a new order starts at the first home", async ({ page }) => {
       await open(page);

@@ -25,7 +25,8 @@ Do not build these without a yes.
 | Mark parks on the map | Parks can be chosen, but none is drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
 | Split a trip into walk, train and changes | A relocation agent needs it for clients | Medium |
-| Japanese interface | The AI can answer in Japanese, but the page stays English | Medium |
+| Have a native speaker read the Japanese | It was written by an AI. Words to look at first: マッチ度, ぴったり, 重視すること and the building names | High |
+| Take the filters' station field in kana, such as しぶや | Only kanji and English names are known | Low |
 | True sunlight in 3D | Shadows follow the viewer, so the light can mislead | Low |
 | Questions to ask at the viewing | Steps, handrails and bath height are not recorded | Low |
 | Floors side by side in 3D | Stacked floors hide each other | Low |
@@ -33,6 +34,7 @@ Do not build these without a yes.
 
 ## Decided
 
+- **The page is in English and Japanese** (December 2026). Browsers set to Japanese start in Japanese, the made-up buildings have katakana names, and the MCP server replies in English.
 - **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
 - **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.
 - **Typed requests go through Cloudflare, with any model** (December 2026). It starts with GLM 4.7 Flash.

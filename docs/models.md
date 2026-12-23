@@ -6,7 +6,7 @@ A model turns each typed request into a search and picks up to three homes. The 
 
 ## Is it good enough?
 
-`npm run compare-models` asks a model 30 requests with the site's own prompt, tools and loop. It checks the filters the model chose and lists what it got wrong. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+`npm run compare-models` asks a model 40 requests with the site's own prompt, tools and loop. It checks the filters the model chose and lists what it got wrong. Twelve are in Japanese, and it also checks that those are answered in Japanese. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
 
 1. In the Cloudflare dashboard, create an API token with the **Workers AI Read** permission.
 2. Put it in `.env`, which git ignores:
@@ -18,7 +18,7 @@ A model turns each typed request into a search and picks up to three homes. The 
 
 3. `npm run compare-models -- @cf/zai-org/glm-4.7-flash`
 
-One run should use about a third of a day's free allowance with GLM 4.7 Flash. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
+One run should use a little under half of a day's free allowance with GLM 4.7 Flash. Several names can go on one line. Answers vary, so run it twice before deciding on a small difference.
 
 To try a model by hand, run `npx cf auth login`, then `npm run dev:ai`. It opens the site on this computer with the real model. Plain `npm run dev` needs no account, and typed requests are off.
 

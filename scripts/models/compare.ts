@@ -1,6 +1,6 @@
 // Asks a model everything in cases.ts, with the site's own prompt, tools and loop, and checks the filters it chose.
 import type { LanguageModel } from "ai";
-import { type Engine, isJapanese, type SearchArgs } from "~/domain/engine/index.ts";
+import type { Engine, SearchArgs } from "~/domain/engine/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import type { ToolCall } from "~/features/search/state.ts";
 import { askModel, type Round } from "~/server/ask/loop.ts";
@@ -12,6 +12,8 @@ const SOFT = new Set(["prefer", "vibes", "close_to", "sort", "limit"]);
 /** So that "by 1 February" means the same every time. */
 const TODAY = new Date("2026-12-23T03:00:00Z");
 const AT_ONCE = 4;
+/** Tells Japanese from an English request with "20万円" in it. */
+const KANA = /[ぁ-んァ-ヶ]/;
 // Loaded here because Vite, which runs this for run.mts, loads nothing more once the file has started.
 const catalogue = await loadCatalogue();
 
@@ -56,7 +58,7 @@ async function ask(model: LanguageModel, one: Case): Promise<Outcome> {
     const { answer } = event;
     wrong.push(...mistakes(one, answer.trace, catalogue.engine));
     if (answer.args && catalogue.engine.match(answer.args).hits.length && !answer.picks.length) wrong.push("picked no homes");
-    if (isJapanese(one.ask) && !/[ぁ-ん]/.test(answer.text)) wrong.push("did not answer in Japanese");
+    if (KANA.test(one.ask) && !KANA.test(answer.text)) wrong.push("did not answer in Japanese");
     if (/^\s*[-*#] |\*\*/m.test(answer.text)) wrong.push("used markdown");
   }
   const sum = (key: "in" | "out") => rounds.reduce((total, r) => total + (r[key] ?? 0), 0);

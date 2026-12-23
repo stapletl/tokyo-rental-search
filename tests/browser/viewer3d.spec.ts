@@ -1,7 +1,7 @@
 // The 3D view. Drawn without a graphics card, so these are the slow ones: npx playwright test --project 3d
 import type { Locator } from "@playwright/test";
 import listings from "../../data/listings.json" with { type: "json" };
-import { cards, expect, fingers, LAPTOP, named, onDevice, open, PHONE, press, type Size, searchFor, test } from "./page.ts";
+import { cards, expect, fingers, LAPTOP, leftoverEnglish, named, onDevice, open, PHONE, press, type Size, searchFor, test } from "./page.ts";
 
 type Page = Parameters<typeof open>[0];
 interface Pose {
@@ -297,6 +297,19 @@ test.describe("with fingers", () => {
     await page.locator("[data-walls=low]").tap();
     await page.locator("[data-do=home]").tap();
     for (const at of ["[data-floor=null]", "[data-walls=cut]", "[data-side=s]"]) await pressed(page.locator(`#tour ${at}`));
+  });
+});
+
+test.describe("in Japanese", () => {
+  test.use(onDevice(LAPTOP));
+  test("the rooms, the controls and the help are too", async ({ page }) => {
+    await open(page, "/ja");
+    await cards(page).first().locator("[data-tour]").click();
+    await inView(page);
+    await expect(page.locator("#tour .names")).toContainText("洋室");
+    await page.locator(".deck [data-do=help]").click();
+    await expect(page.locator(".help h3").first()).toHaveText("マウス");
+    expect(await leftoverEnglish(page)).toEqual([]);
   });
 });
 

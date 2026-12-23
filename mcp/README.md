@@ -38,6 +38,8 @@ Claude desktop app, in `claude_desktop_config.json`:
 | `compare_listings` | 2 to 5 homes, with one-off fees spread over the length of stay |
 | `list_options` | Regions, wards and cities with home counts and typical prices, or the stations in one area |
 
+Areas and stations can be written in English or Japanese (`Setagaya` or `世田谷区`). Replies are in English.
+
 ## Vague wishes
 
 Not every request is a filter. `prefer` ranks homes by weighted wishes and never rules one out, and `close_to` limits the time to an area known for something:

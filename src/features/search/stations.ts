@@ -10,13 +10,13 @@ export function similarStations(stations: Station[], typed: string): string[] {
   const plain = japanese ? kanji : letters;
   const text = plain(typed);
   if (!text) return [];
-  // In Japanese two characters already say a lot, and one that is shared is better than nothing.
+  // In Japanese two characters already say a lot, and one kanji that is shared is better than nothing.
   const like = (name: string) => {
     if (name.startsWith(text)) return 4;
     if (name.includes(text)) return 3;
     if (!japanese) return name.slice(0, 4) === text.slice(0, 4) ? 3 : 0;
     if (name.length > 1 && text.includes(name)) return 2;
-    return name.slice(0, 2) === text.slice(0, 2) ? 2 : [...name].some((c) => text.includes(c)) ? 1 : 0;
+    return name.slice(0, 2) === text.slice(0, 2) ? 2 : [...name].some((c) => /\p{Script=Han}/u.test(c) && text.includes(c)) ? 1 : 0;
   };
   const found = stations.map((s) => ({ s, how: like(plain(japanese ? s.jp : s.name)) })).filter(({ how }) => how);
   const best = Math.max(...found.map(({ how }) => how));

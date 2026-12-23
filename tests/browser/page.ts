@@ -85,4 +85,19 @@ export async function fingers(cdp: CDPSession, steps: [number, number][][]) {
   await send("touchEnd", []);
 }
 
+/** Every text on the page with an English word in it: names of tools, sources and brands aside, and what is marked as English. */
+export const leftoverEnglish = (page: Page) =>
+  page.evaluate(() => {
+    const fine = /station_database|Seo-4d696b75|(search|get|compare)_listings?|list_options|TR-\d+|MapLibre|three\.js|REINS|CC BY|LDK|WIC|MCP|Shift|Esc|hfu/g;
+    const found = new Set<string>();
+    const see = (text: string | null) => /[A-Za-z]{3,}/.test((text ?? "").replace(fine, "")) && found.add((text ?? "").trim());
+    const all = [...document.body.querySelectorAll("*")].filter((e) => !e.closest("script, style, pre, [lang=en]"));
+    for (const e of all) {
+      for (const node of e.childNodes) if (node.nodeType === Node.TEXT_NODE) see(node.textContent);
+      for (const name of ["aria-label", "title", "placeholder", "alt"]) see(e.getAttribute(name));
+      for (const part of ["::before", "::after"]) see(getComputedStyle(e, part).content.match(/^"(.*)"$/)?.[1] ?? "");
+    }
+    return [...found];
+  });
+
 export const noSidewaysScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

@@ -1,0 +1,140 @@
+import {
+  ask,
+  asked,
+  cards,
+  chips,
+  count,
+  example,
+  expect,
+  LAPTOP,
+  leftoverEnglish,
+  mapReady,
+  named,
+  noSidewaysScroll,
+  onDevice,
+  open,
+  openMap,
+  PHONE,
+  press,
+  ready,
+  test,
+} from "./page.ts";
+
+for (const size of [LAPTOP, PHONE])
+  test.describe(`in Japanese, ${named(size)}`, () => {
+    test.use(onDevice(size));
+
+    test("nothing on the page is left in English", async ({ page }) => {
+      await open(page, "/ja");
+      await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+      await expect(page).toHaveTitle("東京賃貸検索デモ");
+      await expect(cards(page).first()).toContainText("万円");
+      if (!size.touch) await mapReady(page);
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await noSidewaysScroll(page);
+
+      for (const i of [0, 1]) await press(cards(page).nth(i).locator("[data-pin]"), size);
+      await press(page.locator("#t-go"), size);
+      await expect(page.locator("#compare")).toContainText("初期費用");
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      await press(page.locator("#tools [data-filters]"), size);
+      await expect(page.locator("dialog[open]")).toContainText("間取り");
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      await press(cards(page).first().locator(".yen"), size);
+      await expect(page.locator("#s-body")).toContainText("敷金");
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      await openMap(page, size);
+      await page.locator("#m-shade").selectOption("travel");
+      await expect(page.locator("#m-key")).toContainText("移動時間");
+      expect(await leftoverEnglish(page)).toEqual([]);
+    });
+
+    test("a typed request is sent with the language of the page, and its filters come back in it", async ({ page }) => {
+      const words = `猫と暮らせる部屋 ${size.width}`;
+      await open(page, "/ja");
+      await ask(page, `${words} {"pet":"cat","commute_to":"Shibuya","max_commute_minutes":30,"areas":["Setagaya"]}`);
+      await expect(cards(page).first().locator(".why")).toBeVisible();
+      await expect(chips(page)).toHaveText(["猫可", "渋谷駅まで30分以内", "世田谷区"]);
+      await expect(page).toHaveURL(/\/ja\/search\?.*pet=cat/);
+      const [first] = await asked(words);
+      expect(JSON.stringify(first.messages)).toContain("The page is in Japanese.");
+      await noSidewaysScroll(page);
+    });
+
+    test("the other language shows the same search and the same comparison", async ({ page }) => {
+      await open(page, "/ja/search?pet=cat&max_monthly=150000");
+      await expect(chips(page)).toHaveText(["猫可", "月額15万円以下"]);
+      const homes = () => cards(page).evaluateAll((all) => all.map((c) => (c as HTMLElement).dataset.home));
+      const before = await homes();
+      for (const i of [0, 1]) await press(cards(page).nth(i).locator("[data-pin]"), size);
+      await press(page.locator("#lang"), size);
+      await page.waitForURL(/\/search\?/);
+      await ready(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥150,000/month"]);
+      expect(await homes()).toEqual(before);
+      await expect(page.locator("#t-text")).toHaveText("2 homes");
+      await expect(page.locator("#lang")).toHaveText("日本語");
+    });
+  });
+
+test.describe("the filters in Japanese", () => {
+  test.use(onDevice(LAPTOP));
+  test("take a station in Japanese, and help with one that is mistyped", async ({ page }) => {
+    await open(page, "/ja/search?pet=cat");
+    await page.locator("#tools [data-filters]").click();
+    const field = page.getByRole("combobox", { name: "通勤・通学先の駅" });
+    await field.fill("渋屋");
+    await field.press("Enter");
+    await expect(page.locator("dialog[open]")).toContainText("「渋屋」という駅は見つかりません");
+    await page.locator("dialog[open]").getByRole("button", { name: "渋谷", exact: true }).click();
+    await expect(field).toHaveValue("渋谷");
+    await expect(page).toHaveURL(/commute_to=Shibuya/);
+    await field.fill("新宿駅");
+    await field.press("Enter");
+    await expect(field).toHaveValue("新宿");
+  });
+  test("a problem is told in Japanese", async ({ page }) => {
+    await open(page, "/ja");
+    await ask(page, "service down");
+    await expect(page.locator("#say")).toHaveText(/検索できませんでした/);
+  });
+  test("Back returns to the Japanese start page", async ({ page }) => {
+    await open(page, "/ja");
+    const start = await count(page).innerText();
+    await example(page, 3);
+    await expect(page).toHaveURL(/\/ja\/search\?.*parking=true/);
+    await expect(page.locator("#q")).toHaveValue(/駐車場付き/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/ja$/);
+    await expect(count(page)).toHaveText(start);
+  });
+});
+
+test.describe("a browser set to Japanese", () => {
+  test.use({ ...onDevice(LAPTOP), locale: "ja-JP" });
+  test("starts in Japanese, until English is chosen", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForURL(/\/ja$/);
+    await ready(page);
+    await page.locator("#lang").click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await ready(page);
+    await expect(page.locator("h1")).toHaveText("Describe the Tokyo home you want");
+    await page.goto("/");
+    await ready(page);
+    expect(new URL(page.url()).pathname).toBe("/");
+    await page.locator("#lang").click();
+    await page.waitForURL(/\/ja$/);
+  });
+  test("keeps the language of a link that someone shared", async ({ page }) => {
+    await open(page, "/search?pet=cat");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});

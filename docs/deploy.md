@@ -9,7 +9,7 @@ You need a Cloudflare account. There is no key for the AI model: it runs through
 1. `npx cf auth login`
 2. Try the model on this computer first: see [models.md](models.md).
 3. `npm run deploy`. It builds for production and uploads. The Worker's name, model and limits are in `cloudflare.config.ts`.
-4. Open the address it prints. Try an example, a typed request, a follow-up ("same but cheaper"), Stop, a drawn area, the 3D view, and a phone.
+4. Open the address it prints. Try an example, a typed request, a follow-up ("same but cheaper"), Stop, a drawn area, the 3D view, a phone, and all of it once more at `/ja`.
 
 Expect to need the paid Workers plan. The free one allows 10 ms of CPU per request, and the first search in a new Worker instance takes about 150 ms.
 
@@ -35,4 +35,4 @@ At these limits, GLM 4.7 Flash costs at most about $0.30 a day beyond the free a
 ## Decide first
 
 - Public, or behind Cloudflare Access while it is a demo?
-- A custom domain, and which Cloudflare account?
+- A custom domain, and which Cloudflare account? Once there is one, give the `hrefLang` links in `src/routes/__root.tsx` the full address. Search engines ignore them without it.

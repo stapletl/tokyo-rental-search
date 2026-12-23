@@ -1,6 +1,6 @@
 # Tokyo rental search
 
-Describe the home you want in your own words, and search 1,500 **made-up** homes across Greater Tokyo, with a map, floor plans and 3D models. Independent prototype.
+Describe the home you want in your own words, and search 1,500 **made-up** homes across Greater Tokyo, with a map, floor plans and 3D models. In English and, at `/ja`, in Japanese. Independent prototype.
 
 ```
 npm install
