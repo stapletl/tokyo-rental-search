@@ -84,9 +84,9 @@ for (const size of [LAPTOP, PHONE])
     });
   });
 
-test.describe("the filters in Japanese", () => {
+test.describe("the page in Japanese", () => {
   test.use(onDevice(LAPTOP));
-  test("take a station in Japanese, and help with one that is mistyped", async ({ page }) => {
+  test("takes a station in Japanese, and helps with one that is mistyped", async ({ page }) => {
     await open(page, "/ja/search?pet=cat");
     await page.locator("#tools [data-filters]").click();
     const field = page.getByRole("combobox", { name: "通勤・通学先の駅" });
@@ -99,6 +99,15 @@ test.describe("the filters in Japanese", () => {
     await field.fill("新宿駅");
     await field.press("Enter");
     await expect(field).toHaveValue("新宿");
+  });
+  test.describe("at an address that doesn't exist", () => {
+    test.use({ allowErrors: /404/ });
+    test("says so in Japanese", async ({ page }) => {
+      await page.goto("/ja/nowhere");
+      await expect(page.locator("h1")).toHaveText("ページが見つかりません");
+      await expect(page).toHaveTitle("東京賃貸検索デモ");
+      await expect(page.getByRole("link")).toHaveAttribute("href", "/ja");
+    });
   });
   test("a problem is told in Japanese", async ({ page }) => {
     await open(page, "/ja");
