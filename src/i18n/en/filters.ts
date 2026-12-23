@@ -163,7 +163,6 @@ export const filters = {
   sortBy: "Sort homes by",
   sorts,
   /** The order inside a sentence. */
-  sortedBy: (sort: Sort) => `by ${sorts[sort].toLowerCase()}`,
   needsCommute: (name: string) => `${name} (first set a commute in Filters)`,
   fields,
   ticks,

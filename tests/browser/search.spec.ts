@@ -1,5 +1,5 @@
 import listings from "../../data/listings.json" with { type: "json" };
-import { ask, cards, chips, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, searchFor, test } from "./page.ts";
+import { ask, cards, chips, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, READ, searchFor, test } from "./page.ts";
 
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
@@ -90,7 +90,7 @@ test.describe("filters", () => {
   test("filters the model sets show in the same places", async ({ page }) => {
     await open(page);
     await ask(page, 'a lift {"layouts":["1LDK","2LDK"],"max_floor":4,"features":["elevator","floor heating"]}');
-    await expect(page.locator("#say")).toHaveText(/^Done/);
+    await expect(page.locator("#say")).toHaveText(READ);
     expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK or 2LDK", "4th floor or lower", "Elevator", "Floor heating"]);
     await page.locator(".ctl [data-filters]").click();
     await expect(page.locator("#ticks [data-k='features:elevator']")).toBeChecked();

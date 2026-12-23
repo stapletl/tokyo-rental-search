@@ -1,6 +1,5 @@
 import {
   ask,
-  asked,
   cards,
   chips,
   count,
@@ -55,15 +54,14 @@ for (const size of [LAPTOP, PHONE])
       expect(await leftoverEnglish(page)).toEqual([]);
     });
 
-    test("a typed request is sent with the language of the page, and its filters come back in it", async ({ page }) => {
+    test("a typed request in Japanese, and its filters", async ({ page }) => {
       const words = `猫と暮らせる部屋 ${size.width}`;
       await open(page, "/ja");
       await ask(page, `${words} {"pet":"cat","commute_to":"Shibuya","max_commute_minutes":30,"areas":["Setagaya"]}`);
-      await expect(cards(page).first().locator(".why")).toBeVisible();
+      await expect(page.locator("#say")).toHaveText(/^ご希望を絞り込み条件に置き換えました/);
       await expect(chips(page)).toHaveText(["猫可", "渋谷駅まで30分以内", "世田谷区"]);
       await expect(page).toHaveURL(/\/ja\/search\?.*pet=cat/);
-      const [first] = await asked(words);
-      expect(JSON.stringify(first.messages)).toContain("The page is in Japanese.");
+      expect(await leftoverEnglish(page)).toEqual([]);
       await noSidewaysScroll(page);
     });
 

@@ -44,8 +44,6 @@ export const page: Words["page"] = {
   nothing: "すべての条件に合う物件はありません",
   show: (what) => `${what}を表示`,
   noneToShow: "合う物件がありません",
-  topPicks: "おすすめ",
-  moreHomes: "そのほかの物件",
   weakerFits: "マッチ度が低めの物件",
   bestFits: "マッチ度が高い物件",
   sorting: (what) => `${what}を並べ替えています。`,

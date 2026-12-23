@@ -1,6 +1,6 @@
-// A stand-in for Cloudflare's models, so that no test costs money. It searches for a cat flat whatever it is asked,
-// and refuses requests that a strict provider would refuse. Words in the request choose what goes wrong (see `mood`), and
-// filters written into it as JSON are the ones it searches with.
+// A stand-in for Cloudflare's models, so that no test costs money. It reads everything as a cat flat, and refuses requests
+// that a strict provider would refuse. Words in the request choose what goes wrong (see `mood`), and filters written into
+// it as JSON are the ones it gives.
 import { createServer } from "node:http";
 
 interface Call {
@@ -29,11 +29,6 @@ type Block = { text: string } | { name: string; input: unknown };
 export type Reply = { status: number; message?: string } | { status: 200; blocks: Block[]; stop: string; hang?: boolean };
 
 export const FAKE_PORT = 8127;
-/** A short and a long one, because cards must line up with either. */
-export const REASONS = ["Good value.", "A calm back street 180 m from the main road, yet only 11 minutes from the bars of Shinsen, and well under your budget."];
-const LONG =
-  "I read this as somewhere green that takes a dog, with one bedroom, and measured the trip to Shibuya. The first two are the closest to a large park, and both keep the monthly cost low. Neither listing records noise inside the flat, so ask about that when you visit, and check the walk home from the station after dark too.";
-
 /** What is wrong with the request. */
 function complaint(body: Body): string | null {
   const { messages, tools = [] } = body;
@@ -51,38 +46,23 @@ function complaint(body: Body): string | null {
   return null;
 }
 
-const mood = (question: string) => ["slow", "break off", "service down", "too busy", "allowance", "refuse", "say nothing"].find((m) => question.includes(m));
+const mood = (question: string) => ["slow", "service down", "too busy", "allowance", "refuse", "say nothing"].find((m) => question.includes(m));
 
 export function reply(body: Body): Reply {
   const wrong = complaint(body);
   if (wrong) return { status: 400, message: wrong };
-  const start = body.messages.findLastIndex((m) => m.role === "user");
-  const question = body.messages[start].content;
-  const results = body.messages
-    .slice(start + 1)
-    .filter((m) => m.role === "tool")
-    .map((m) => m.content);
+  const question = body.messages[1].content;
   const now = mood(question.split("\n")[0]);
   if (now === "slow") return { status: 200, blocks: [], stop: "stop", hang: true };
-  if (now === "service down" || (now === "break off" && results.length)) return { status: 500, message: "down" };
+  if (now === "service down") return { status: 500, message: "down" };
   if (now === "too busy") return { status: 429, message: "slow down" };
   if (now === "allowance") return { status: 429, message: "3036: you have used up your daily free allocation of 10,000 neurons" };
   if (now === "refuse") return { status: 200, blocks: [], stop: "content_filter" };
   if (now === "say nothing") return { status: 200, blocks: [], stop: "stop" };
-  if (!results.length) {
-    const drawn = question.includes("drawn an area") ? { in_drawn_area: true } : {};
-    const written = question.split("\n")[0].match(/{.*}/)?.[0];
-    const input = { ...(written ? JSON.parse(written) : { pet: "cat", max_monthly: question.includes("cheaper") ? 90_000 : 200_000 }), ...drawn, limit: 20 };
-    return { status: 200, blocks: [{ name: "search_listings", input }], stop: "tool_calls" };
-  }
-  const found = JSON.parse(results[0]) as { total_matches: number; results: { id: string }[] };
-  if (results.length === 1 && found.results.length)
-    return {
-      status: 200,
-      blocks: [{ name: "show_homes", input: { homes: found.results.slice(0, 2).map(({ id }, i) => ({ id, why: REASONS[i] })) } }],
-      stop: "tool_calls",
-    };
-  return { status: 200, blocks: [{ text: `Done ${found.total_matches}.${question.includes("at length") ? ` ${LONG}` : ""}` }], stop: "stop" };
+  const drawn = question.includes("drawn an area") ? { in_drawn_area: true } : {};
+  const written = question.split("\n")[0].match(/{.*}/)?.[0];
+  const input = { ...(written ? JSON.parse(written) : { pet: "cat", max_monthly: question.includes("cheaper") ? 90_000 : 200_000 }), ...drawn };
+  return { status: 200, blocks: [{ name: "set_filters", input }], stop: "tool_calls" };
 }
 
 /** The reply as it is streamed, with some thinking first, and a tool call in two pieces. */

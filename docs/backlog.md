@@ -9,9 +9,9 @@ Do not build these without a yes.
 | Decision | Raised by | Recommendation | Other options |
 | --- | --- | --- | --- |
 | Share or save chosen homes. The search is in the address now, but the shortlist is still lost on a refresh | 8 | "Copy shortlist" in Compare | Printable page; homes saved in the browser |
-| Follow-up box. Asking for a change means scrolling back up | 6 | An "Ask for a change" field under the AI's answer | Search field in the bar that stays on screen |
+| Follow-up box. Asking for a change means scrolling back up | 6 | An "Ask for a change" field above the results | Search field in the bar that stays on screen |
 | Undo. Clear all, or a drawn area, can wipe work without warning | 3 | A "Cleared. Undo" message | Lock the chips while searching |
-| Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the AI's answer |
+| Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the details of each home |
 | Card spacing. Level buttons leave blank space in some cards | 2 | Keep the buttons level, as the owner asked | Let cards end where their content ends |
 
 ## Backlog
@@ -20,7 +20,6 @@ Do not build these without a yes.
 | --- | --- | --- |
 | Draw underground lines differently from surface lines | Quiet homes above a subway look noisy on the map | High |
 | Show sizes in 3D, such as wall lengths | One persona could not tell whether a 160 cm desk fits | High |
-| Fold the AI's answer to one line on a phone's full map | Controls cover over half of it | Medium |
 | Search along a train line | Tracing a line by hand does not work | Medium |
 | Mark parks on the map | Parks can be chosen, but none is drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
@@ -34,6 +33,7 @@ Do not build these without a yes.
 
 ## Decided
 
+- **The AI only turns a request into filters** (December 2026). Its comments and top picks added little and were slow. The page says in its own words that the request was turned into filters.
 - **The page is in English and Japanese** (December 2026). Browsers set to Japanese start in Japanese, the made-up buildings have katakana names, and the MCP server replies in English.
 - **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
 - **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.

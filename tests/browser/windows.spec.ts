@@ -1,4 +1,4 @@
-import { ask, cards, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, test } from "./page.ts";
+import { ask, cards, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, READ, test } from "./page.ts";
 
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
@@ -7,7 +7,7 @@ for (const size of [LAPTOP, PHONE])
     test("comparing homes", async ({ page }) => {
       await open(page);
       await ask(page, 'quiet {"commute_to":"Shinjuku","max_commute_minutes":35,"prefer":{"quiet":5,"cafes":3}}');
-      await expect(page.locator("#say")).toHaveText(/^Done/);
+      await expect(page.locator("#say")).toHaveText(READ);
       const pins = page.locator("#list [data-pin]");
       await press(pins.nth(0), size);
       await expect(page.locator("#t-text")).toHaveText("Pick one more");
@@ -38,7 +38,7 @@ for (const size of [LAPTOP, PHONE])
     test("the details of a home, then its place on the map", async ({ page }) => {
       await open(page);
       await ask(page, 'quiet {"commute_to":"Shinjuku","max_commute_minutes":35,"prefer":{"quiet":5,"cafes":3}}');
-      await expect(page.locator("#say")).toHaveText(/^Done/);
+      await expect(page.locator("#say")).toHaveText(READ);
       await press(cards(page).first().locator(".shot"), size);
       const body = page.locator("#s-body");
       for (const text of [

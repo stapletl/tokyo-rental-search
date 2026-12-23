@@ -4,7 +4,7 @@ import type { Catalogue } from "~/features/data/catalogue.ts";
 import { layoutName } from "~/features/listings/describe.ts";
 import { Chips, FiltersButton, SortMenu } from "~/features/search/Controls.tsx";
 import { activeFilters, type ChipKey, without, withoutPlace } from "~/features/search/filters.ts";
-import { MapReply } from "~/features/search/Reply.tsx";
+import { Reply } from "~/features/search/Reply.tsx";
 import { type Results, waysTo } from "~/features/search/results.ts";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import type { Lang } from "~/i18n/index.ts";
@@ -210,7 +210,7 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
           <SortMenu />
           <Chips id="m-chips" className="chips" keys={activeFilters(state.args)} most={7} fallback=".m-row [data-filters]" />
         </div>
-        <MapReply />
+        <Reply onMap />
       </div>
       <div id="m-mid">
         <button type="button" id="m-here" hidden />

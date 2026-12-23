@@ -110,7 +110,6 @@ function Home({ id }: { id: string }) {
   const home = catalogue.home(id);
   const facts = engine.get({ id });
   const summary = engine.summary(home, args.commute_to, args, results.fitOf(home));
-  const why = results.picks.find((p) => p.id === id)?.why;
   const building = names.building(home.building);
   const [before, station, after] = homes.address(names.address(home.ward), home.walk_minutes, names.station(home.station));
   const meaning = homes.layoutMeaning(home.layout);
@@ -145,7 +144,6 @@ function Home({ id }: { id: string }) {
           {meaning && <br />}
           {homes.rent(home.rent, home.management_fee)}
         </p>
-        {why && <p className="why">{why}</p>}
         <Reasons list={reasonsFor(engine.reasonsFor(home, args), waysTo(catalogue, home, args), lang)} />
         <Tags list={tagsOf(summary, words, true)} />
         <WhyFit fit={summary.fit} parts={results.partsOf(home)} />

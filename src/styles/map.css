@@ -557,29 +557,6 @@
 }
 .m-top .reply p {
   font-size: 15px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  cursor: pointer;
-}
-.m-top .reply.open p {
-  -webkit-line-clamp: none;
-}
-.m-top .reply {
-  flex-wrap: wrap;
-}
-.m-top .reply p {
-  flex: 1 1 60%;
-}
-#m-all {
-  padding: 0;
-  min-height: 32px;
-  margin-left: 32px;
-  flex: none;
-}
-#m-all[hidden] {
-  display: none;
 }
 .m-top .spark {
   width: 20px;

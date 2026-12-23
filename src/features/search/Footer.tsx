@@ -13,16 +13,14 @@ const SOURCES = {
 export interface AboutText {
   sections: [title: string, text: string][];
   tools: Record<"search_listings" | "get_listing" | "compare_listings" | "list_options", string>;
-  calls: string;
+  search: string;
   Credits(links: typeof SOURCES): ReactNode;
 }
 
 /** How it works, and the credits, which the data licences ask for. */
 export function Footer() {
   const { state, lang } = useSearch();
-  const { trace, args } = state;
-  const { sections, tools, calls: title, Credits } = lang.locale === "ja" ? japanese : english;
-  const calls = trace.length ? trace : [["search_listings", args] as const];
+  const { sections, tools, search, Credits } = lang.locale === "ja" ? japanese : english;
   return (
     <footer className="band how" id="how">
       <div className="in">
@@ -43,8 +41,8 @@ export function Footer() {
           ))}
         </ul>
         <details>
-          <summary>{title}</summary>
-          <pre id="trace">{calls.map(([name, input]) => `${name} ${JSON.stringify(input)}`).join("\n")}</pre>
+          <summary>{search}</summary>
+          <pre id="trace">{`search_listings ${JSON.stringify(state.args)}`}</pre>
         </details>
         <p className="s">
           <Credits {...SOURCES} />

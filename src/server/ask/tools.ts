@@ -1,98 +1,37 @@
-import { jsonSchema, type ToolSet, tool } from "ai";
-import { z } from "zod";
-import { type Engine, type SearchArgs, TOOLS, type ToolName } from "~/domain/engine/index.ts";
-import type { Progress } from "~/features/assistant/protocol.ts";
-import type { Pick, ToolCall } from "~/features/search/state.ts";
-import { withJapaneseNames } from "./japanese.ts";
+import { type Engine, type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
 
-const MOST_PICKS = 3;
-const ShowHomes = z.object({ homes: z.array(z.object({ id: z.string(), why: z.string().max(300) })).min(1) });
+const search = TOOLS.find((t) => t.name === "search_listings");
+if (!search) throw new Error("The engine has no search");
+// The model can keep to a drawn area without being told where it is. How many homes to list is up to the page.
+const { map_shape: _shape, limit: _limit, ...properties } = search.inputSchema.properties;
 
-type Schema = Parameters<typeof jsonSchema>[0];
-/** The engine's own tools, and one that shows homes on the page. The list is the same for every request, so that it can be cached. */
-export const modelTools: { name: string; description: string; inputSchema: Schema }[] = [
-  ...TOOLS.map(({ name, description, inputSchema }) => {
-    if (name !== "search_listings") return { name, description, inputSchema: inputSchema as Schema };
-    // The model can keep to a drawn area without being told where it is.
-    const { map_shape: _, ...properties } = inputSchema.properties as Record<string, unknown>;
-    const in_drawn_area = { type: "boolean", description: "Keep to the area the person drew on the map. Only when a note says they have drawn one" };
-    return { name, description, inputSchema: { ...inputSchema, properties: { ...properties, in_drawn_area } } as Schema };
-  }),
-  {
-    name: "show_homes",
-    description: "Show your best picks first on the page, each with a short reason.",
-    inputSchema: {
-      type: "object",
-      required: ["homes"],
-      properties: {
-        homes: {
-          type: "array",
-          maxItems: MOST_PICKS,
-          items: { type: "object", required: ["id", "why"], properties: { id: { type: "string" }, why: { type: "string", description: "Under 18 words" } } },
-        },
-      },
+const also = (key: string, words: string) => ({ ...properties[key], description: `${properties[key].description}. ${words}` });
+
+/**
+ * The model's one tool: the engine's filters, with a few words more on those that models add without being asked.
+ * It is the same for every request, so that it can be cached. The MCP server keeps the engine's own wording.
+ */
+export const FILTER_TOOL = {
+  name: "set_filters",
+  description: "Sets the filters of the search on the page. Give only what the person asked for: every other filter hides homes from them.",
+  inputSchema: {
+    ...search.inputSchema,
+    properties: {
+      ...properties,
+      areas: also("areas", "Only for a place they name. Leave it out to search everywhere"),
+      available_by: also("available_by", "Only if they say when they want to move in"),
+      layouts: also("layouts", "Only for a layout they name in this way. Otherwise use min_bedrooms and max_bedrooms"),
+      min_bedrooms: also("min_bedrooms", '"Two bedrooms" is 2 here and no max_bedrooms'),
+      max_bedrooms: { type: "integer", description: 'Only for "exactly" or "at most", and 0 for a studio' },
+      in_drawn_area: { type: "boolean", description: "Keep to the area the person drew on the map. Only when a note says they have drawn one" },
     },
   },
-];
+};
 
-/** Runs the tools for one request, and remembers what they led to. */
-export class ToolDesk {
-  /** The last search, which becomes the filters on the page. */
-  args: SearchArgs | null = null;
-  picks: Pick[] = [];
-  readonly trace: ToolCall[] = [];
-  /** What the last search found, for the page. */
-  progress: Progress | null = null;
-  private readonly engine: Engine;
-  private readonly drawn: SearchArgs["map_shape"];
-
-  private readonly japanese: boolean;
-
-  /** `japanese`: the answer will be in Japanese, so results come with the Japanese names. */
-  constructor(engine: Engine, drawn: SearchArgs["map_shape"], japanese = false) {
-    this.engine = engine;
-    this.drawn = drawn;
-    this.japanese = japanese;
-  }
-  private told(result: unknown, args?: SearchArgs): string {
-    return JSON.stringify(this.japanese ? withJapaneseNames(this.engine, result, args) : result);
-  }
-
-  /** The tools as the AI SDK takes them. It passes what `run` throws on to the model. */
-  get tools(): ToolSet {
-    return Object.fromEntries(
-      modelTools.map(({ name, description, inputSchema }) => [
-        name,
-        tool({ description, inputSchema: jsonSchema(inputSchema), execute: (input: unknown) => this.run(name, input) }),
-      ]),
-    );
-  }
-
-  /** The result for the model. Throws an error it can read and act on: the engine checks every argument. */
-  run(name: string, input: unknown): string {
-    if (name === "show_homes") return this.show(input);
-    const { in_drawn_area, ...args } = (input ?? {}) as SearchArgs & { in_drawn_area?: boolean };
-    if (name !== "search_listings") {
-      const result = this.engine.call(name as ToolName, input);
-      this.trace.push([name, input]);
-      return this.told(result);
-    }
-    if (in_drawn_area && this.drawn) args.map_shape = this.drawn;
-    const result = this.engine.call("search_listings", args);
-    this.trace.push([name, input]);
-    // As the engine read them: names spelled as in the data, and nothing empty.
-    const { limit: _, ...filters } = this.engine.match(args).args;
-    this.args = filters;
-    this.picks = [];
-    const good = result.good_fits;
-    this.progress = result.total_matches ? { type: "found", homes: good || result.total_matches, good: !!good } : { type: "nothing" };
-    return this.told(result, filters);
-  }
-
-  private show(input: unknown): string {
-    const parsed = ShowHomes.safeParse(input);
-    if (!parsed.success) throw new Error('"homes" must be a list of 1 to 3, each with an "id" and a short "why".');
-    this.picks = parsed.data.homes.slice(0, MOST_PICKS).map(({ id, why }) => ({ id: this.engine.get({ id }).id, why }));
-    return "Shown.";
-  }
+/** The model's filters as the engine reads them: Japanese names in English, and nothing empty. Throws an error the model can act on. */
+export function readFilters(engine: Engine, input: unknown, drawn: SearchArgs["map_shape"]): SearchArgs {
+  const { in_drawn_area, limit: _, map_shape: __, ...args } = (input ?? {}) as SearchArgs & { in_drawn_area?: boolean };
+  const { min_bedrooms, ...rest } = engine.match(in_drawn_area && drawn ? { ...args, map_shape: drawn } : args).args;
+  // Some models give a studio a lowest of 0 bedrooms too, which hides nothing.
+  return min_bedrooms ? { ...rest, min_bedrooms } : rest;
 }

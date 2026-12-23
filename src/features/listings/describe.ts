@@ -18,13 +18,11 @@ export interface Fact {
   drawback?: boolean;
 }
 /** The engine's reasons and the ways to get about, less what is said elsewhere on the card. */
-export function reasonsFor(reasons: Reason[], ways: Way[], { words, names }: Lang, why?: string): Fact[] {
-  const facts = (list: Reason[]) => list.map((r): Fact => ({ text: words.homes.reason(r, names), drawback: isDrawback(r) }));
-  const routes = (list: Way[]) => list.map((w): Fact => ({ text: words.homes.way(w, names) }));
-  if (!why) return [...facts(reasons.filter((r) => r.kind !== "commute")), ...routes(ways)];
-  // The model's own reason leads. Next to it stand only the drawbacks, and times it did not mention.
-  const mentions = ({ minutes }: Way) => new RegExp(`(?<!\\d)${minutes}(?:[ -]?min| ?分)`).test(why);
-  return [...facts(reasons.filter(isDrawback)), ...routes(ways.filter((w) => !mentions(w)))];
+export function reasonsFor(reasons: Reason[], ways: Way[], { words, names }: Lang): Fact[] {
+  return [
+    ...reasons.filter((r) => r.kind !== "commute").map((r) => ({ text: words.homes.reason(r, names), drawback: isDrawback(r) })),
+    ...ways.map((w) => ({ text: words.homes.way(w, names) })),
+  ];
 }
 
 export const isHouse = (type: HomeType | string) => type === "house";

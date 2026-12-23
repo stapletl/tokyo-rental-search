@@ -11,7 +11,7 @@ const PAGE = 12;
 export function HomeList({ onHover }: { onHover(id: string | null): void }) {
   const { state, results, dispatch } = useSearch();
   const { page } = useWords();
-  const { parts, order, shown, weaker, picks } = results;
+  const { parts, order, shown, weaker } = results;
   const list = useRef<HTMLDivElement>(null);
   const focusHome = useFocusNewHome(list);
   const { limit, pinned } = state;
@@ -47,23 +47,13 @@ export function HomeList({ onHover }: { onHover(id: string | null): void }) {
         onTouchStart={preloadViewer}
         onFocus={preloadViewer}
       >
-        {parts.map(({ title, note, homes }) => (
+        {parts.map(({ title, homes }) => (
           <Fragment key={title ?? "homes"}>
-            {title && (
-              <h3 className="part">
-                {title}
-                {note && (
-                  <>
-                    {" "}
-                    <span>{note}</span>
-                  </>
-                )}
-              </h3>
-            )}
+            {title && <h3 className="part">{title}</h3>}
             <div className="set">
               {homes.map((home) => (
                 <Fragment key={home.id}>
-                  <Card home={home} why={picks.find((p) => p.id === home.id)?.why} pinned={pinned.includes(home.id)} />
+                  <Card home={home} pinned={pinned.includes(home.id)} />
                   {trayAfter === home.id && <Tray />}
                 </Fragment>
               ))}

@@ -262,21 +262,6 @@ body:has(#tray:not([hidden])) .homes button {
   background: none;
   border: 1.5px solid var(--soft);
 }
-.why {
-  background: var(--tint);
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 15px;
-}
-#list .why {
-  font-size: 14px;
-  line-height: 1.45;
-  padding: 8px 11px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  overflow: hidden;
-}
 .tags {
   display: flex;
   flex-wrap: wrap;

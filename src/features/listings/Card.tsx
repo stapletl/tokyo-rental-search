@@ -36,14 +36,14 @@ export function Tags({ list }: { list: string[] }) {
   );
 }
 
-/** One home in the list. `why` is the model's reason, if it picked this one. */
-export const Card = memo(function Card({ home, why, pinned }: { home: Summary; why?: string; pinned: boolean }) {
+/** One home in the list. */
+export const Card = memo(function Card({ home, pinned }: { home: Summary; pinned: boolean }) {
   const search = useSearch();
   const listing = search.catalogue.home(home.id);
-  return <CardView home={home} listing={listing} why={why} pinned={pinned} />;
+  return <CardView home={home} listing={listing} pinned={pinned} />;
 });
 
-function CardView({ home, listing, why, pinned }: { home: Summary; listing: Listing; why?: string; pinned: boolean }) {
+function CardView({ home, listing, pinned }: { home: Summary; listing: Listing; pinned: boolean }) {
   const { catalogue, results, openHome, showOnMap, pin, tour, lang } = useSearch();
   const { words, names } = lang;
   const { homes, format } = words;
@@ -86,8 +86,7 @@ function CardView({ home, listing, why, pinned }: { home: Summary; listing: List
           </span>{" "}
           <span>{format.size(home.size_m2)}</span> <span>{homes.built(home.year_built)}</span>
         </p>
-        {why && <p className="why">{why}</p>}
-        <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), lang, why)} />
+        <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), lang)} />
         <div className="foot">
           <Tags list={tagsOf(home, words)} />
           <p className="s">

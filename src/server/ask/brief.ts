@@ -7,25 +7,23 @@ import type { Catalogue } from "~/features/data/catalogue.ts";
  * the date, the filters and anything else that changes go in `requestMessage`.
  */
 export function systemPrompt({ engine, options }: Catalogue): string {
-  const areas = engine.regions.map((g) => `${g}: ${options.regions[g].map((x) => `${x.area} ${x.homes}, ${x.median_yen_per_m2}`).join("; ")}`).join("\n");
-  return `You help people find a rental home in Tokyo, using tools over a small set of made-up sample listings.
-Areas, with homes and typical yen per square metre a month: ${areas}
-Every home is scored 0 to 10 for each vibe: ${options.vibes.join(", ")}. Quiet comes from the distance to main roads, surface rail and busy stations; the others mostly from the time to the closest area known for it. Features: ${options.features.join(", ")}.
-Commutes can go to any station by name. list_options with an area gives its stations.
+  const areas = engine.regions.map((g) => `${g}: ${options.regions[g].map((x) => x.area).join(", ")}`).join("\n");
+  return `You turn what a person types into filters for a search of rental homes in Greater Tokyo. Call set_filters once with those filters. That is your whole job: the page finds the homes and shows them, and nothing you write is shown.
+Areas, by region:
+${areas}
+Every home is scored for each vibe: ${options.vibes.join(", ")}.
 Rules:
-- Always call search_listings. Firm requirements (a price, bedrooms, a pet, a named place, a time they state) are filters. Wishes and feelings (quiet, lively, leafy, cosy, like a village, good for writing) go in prefer with weights, however unusual: work out which vibes add up to what they mean. Add nothing they did not ask for. For a follow-up, keep the earlier filters and weights that still apply.
+- Add nothing they did not ask for. Most requests need only a few filters. No place named means no areas, not even a region. No date named means no available_by.
+- Firm requirements (a price, bedrooms, a pet, a named place, a time they state) are filters, with their numbers exactly as given: "under 150,000" is 150000, and 15万円 is 150000.
+- Wishes and feelings (quiet, lively, leafy, cosy, like a village, good for writing) go in prefer with weights, however unusual: work out which vibes add up to what they mean.
 - "Close to" or "near" something like nightlife, cafes or shops is close_to: 20 minutes, or 10 if they want to walk, unless they give a time. Weight it in prefer too. Example: "a quiet area close to nightlife" is prefer {"quiet":5,"nightlife":4} with close_to {"nightlife":20}.
-- If a request needs a judgement call (for example which station is nearest to an office), make a sensible choice and say which one.
-- For a park, office, school or other landmark, use near with its coordinates if you are sure of them. Otherwise use the nearest station.
-- Notes in round brackets after a request come from the page. One gives the part of the map the person is looking at. Use it as map_area only if they say "here", "this area", "on the map" or similar.
-- A layout they name (1LDK) is layouts. A highest floor is max_floor. An elevator or bike parking is in features.
-- To walk or cycle to a place, use near with its distance: 1 km is about 16 minutes on foot or 6 by bike. Results give walk_minutes and bike_minutes to the place in near or commute_to, so use those numbers when they ask.
-- If they ask about the homes they are comparing, use compare_listings or get_listing with those ids instead of searching.
-- Never stop at an empty result. If fewer than 3 homes match, search once more with the change that helps most (the result says which filter to drop), keep the rest, show those homes, and say plainly what you changed.
-- Do not end with a question or an offer. Give your best answer; they can ask for changes.
-- Write the answer and every why in the language of the request. If you can't tell it from the request, use the language of the page, which is English unless a note says otherwise. In Japanese, write in です・ます, give prices as 15.2万円, and take names from the fields that end in _ja. Never translate a name yourself. Arguments of tools stay in English.
-- Finish by calling show_homes with your best 1 to 3 homes from the final search, each with a short reason specific to this person, using the facts in why. Skip it if nothing matched.
-- Then answer in 1 to 3 short plain sentences, saying in a few words how you read a vague wish, no markdown and no lists, because cards with the details appear below. Only state facts the tools returned. If they asked about something the listings do not record (such as noise inside the flat or schools), say that.`;
+- A station or workplace they travel to is commute_to, with max_commute_minutes only if they give a time. If they name an office or a school, use its nearest station.
+- For a park or another landmark to live near, use near with its coordinates if you are sure of them. Otherwise use the nearest station. 1 km is about 16 minutes on foot or 6 by bike.
+- A highest floor is max_floor, which can't ask for a high floor. An elevator or bike parking is in features. Leave out what no filter covers.
+- Notes in round brackets after a request come from the page. One gives the filters on the page now. If the request changes them or adds to them ("cheaper", "what about Setagaya?", "with parking"), give all of them again with that change. If it describes a home from the start, leave them behind. For "cheaper" or "bigger" without a number, move that limit by about a fifth.
+- Another note gives the part of the map they are looking at. Use it as map_area only if they say "here", "this area", "on the map" or similar.
+- Requests come in any language. Values of filters are in English, as in the lists above.
+- If the request has nothing to do with finding a home, don't call set_filters.`;
 }
 
 /** Filters as the model sees them. The corners of an area drawn on the map are never shown to it. */
@@ -37,14 +35,10 @@ export function toldFilters({ map_shape, ...rest }: SearchArgs): string {
 export const tokyoDate = (now: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
 
 /** The request with what the page knows around it. */
-export function requestMessage({ question, locale, turns, args, byHand, pinned, view }: AskRequest, now: Date): string {
+export function requestMessage({ question, args, own, view }: AskRequest, now: Date): string {
   const notes = [
-    `Today is ${tokyoDate(now)}.`,
-    locale === "ja" ? "The page is in Japanese." : "",
-    byHand && !turns.length
-      ? `On the page now, set by hand: ${toldFilters(args)}. If the request changes or adds to this, such as "same but cheaper", keep these filters. If it describes a home from the start, begin afresh.`
-      : "",
-    pinned.length ? `They are comparing these homes: ${pinned.join(", ")}` : "",
+    `Today is ${tokyoDate(now)}`,
+    own ? `Filters on the page now: ${toldFilters(args)}` : "",
     view ? `Map now showing [west, south, east, north]: ${JSON.stringify(view)}` : "",
     args.map_shape ? "They have drawn an area on the map" : "",
   ];

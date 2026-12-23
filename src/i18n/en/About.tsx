@@ -4,7 +4,7 @@ export const about: AboutText = {
   sections: [
     [
       "What happens when you search",
-      "An AI model reads your request and calls the same four tools the MCP server offers. The tools do the filtering, ranking and sums, so prices and matches come from the data and not from the model's memory.",
+      "An AI model turns your request into filters, and does nothing else. Ordinary code does the filtering, ranking and sums, so prices and matches come from the data and not from the AI. An MCP server offers the same search to AI apps, as the four tools below.",
     ],
     [
       "Where the sample homes come from",
@@ -21,7 +21,7 @@ export const about: AboutText = {
     compare_listings: "Two to five homes, with one-off fees spread over the stay.",
     list_options: "The regions, wards and stations on offer, with typical prices.",
   },
-  calls: "Tool calls behind the results above",
+  search: "The search behind the results above",
   Credits: ({ stations, roads, tiles }) => (
     <>
       Independent prototype. Figures: REINS leasing reports, Tokyo, Saitama and Chiba prefectures, Yokohama and Kawasaki cities. Stations: <a href={stations}>station_database</a>{" "}

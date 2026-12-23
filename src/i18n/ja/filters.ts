@@ -118,7 +118,6 @@ export const filters: Words["filters"] = {
   sort: "並べ替え",
   sortBy: "物件の並べ替え",
   sorts,
-  sortedBy: (sort) => sorts[sort],
   needsCommute: (name) => `${name}（先に絞り込みで通勤先を設定）`,
   fields: {
     areas: "エリア",

@@ -1,19 +1,16 @@
-// Asks a model everything in cases.ts, with the site's own prompt, tools and loop, and checks the filters it chose.
+// Asks a model everything in cases.ts, with the site's own prompt, tool and loop, and checks the filters it chose.
 import type { LanguageModel } from "ai";
 import type { Engine, SearchArgs } from "~/domain/engine/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
-import type { ToolCall } from "~/features/search/state.ts";
 import { askModel, type Round } from "~/server/ask/loop.ts";
 import { type Connection, modelNamed } from "~/server/ask/model.ts";
-import { CASES, type Case } from "./cases.ts";
+import { CASES, type Case, UNSEEN } from "./cases.ts";
 
 /** Ways to say a wish. They rank homes rather than rule them out, so adding one is not a mistake. */
 const SOFT = new Set(["prefer", "vibes", "close_to", "sort", "limit"]);
 /** So that "by 1 February" means the same every time. */
 const TODAY = new Date("2026-12-23T03:00:00Z");
 const AT_ONCE = 4;
-/** Tells Japanese from an English request with "20万円" in it. */
-const KANA = /[ぁ-んァ-ヶ]/;
 // Loaded here because Vite, which runs this for run.mts, loads nothing more once the file has started.
 const catalogue = await loadCatalogue();
 
@@ -29,12 +26,12 @@ export interface Outcome {
 const plain = (v: unknown) => JSON.stringify(Array.isArray(v) ? v.toSorted() : v)?.toLowerCase();
 const same = (a: unknown, b: unknown) => plain(a) === plain(b);
 
-/** What a search gets wrong for a request. The first search counts: a later one may have been loosened on purpose. */
-export function mistakes({ want, wishes = [] }: Case, trace: readonly ToolCall[], engine: Engine): string[] {
-  const first = trace.find(([name]) => name === "search_listings");
-  if (!first) return ["did not search"];
+/** What the filters get wrong for a request. */
+export function mistakes({ want, wishes = [] }: Case, args: SearchArgs | null, engine: Engine): string[] {
+  if (!want) return args ? [`found filters in it: ${JSON.stringify(args)}`] : [];
+  if (!args) return ["found no filters in it"];
   // As the engine reads them: checked, and nothing empty.
-  const got = engine.match(first[1] as SearchArgs).args;
+  const got = engine.match(args).args;
   const missed = wishes.filter((w) => !(got.prefer && w in got.prefer) && !(got.close_to && w in got.close_to) && !got.vibes?.includes(w)).map((w) => `missed the wish: ${w}`);
   const readings = [want].flat().map((reading) => {
     const right = engine.match(reading).args as Record<string, unknown>;
@@ -48,25 +45,15 @@ export function mistakes({ want, wishes = [] }: Case, trace: readonly ToolCall[]
 async function ask(model: LanguageModel, one: Case): Promise<Outcome> {
   const rounds: Round[] = [];
   const start = performance.now();
-  const { before } = one;
-  const wrong: string[] = [];
-  const turns = before ? [{ ...before, answer: "Here are three that fit.", shown: [] }] : [];
-  const request = { question: one.ask, locale: one.page ?? ("en" as const), turns, args: before?.args ?? {}, byHand: false, pinned: [], view: null };
-  for await (const event of askModel({ model, catalogue, request, signal: AbortSignal.timeout(90_000), now: TODAY, onRound: (r) => rounds.push(r) })) {
-    if (event.type === "error") wrong.push(`error: ${event.code}`);
-    if (event.type !== "done") continue;
-    const { answer } = event;
-    wrong.push(...mistakes(one, answer.trace, catalogue.engine));
-    if (answer.args && catalogue.engine.match(answer.args).hits.length && !answer.picks.length) wrong.push("picked no homes");
-    if (KANA.test(one.ask) && !KANA.test(answer.text)) wrong.push("did not answer in Japanese");
-    if (/^\s*[-*#] |\*\*/m.test(answer.text)) wrong.push("used markdown");
-  }
+  const request = { question: one.ask, args: one.before ?? {}, own: !!one.before, view: null };
+  const reply = await askModel({ model, catalogue, request, signal: AbortSignal.timeout(90_000), now: TODAY, onRound: (r) => rounds.push(r) });
   const sum = (key: "in" | "out") => rounds.reduce((total, r) => total + (r[key] ?? 0), 0);
   const seconds = (performance.now() - start) / 1000;
-  return { ask: one.ask, wrong: seconds > 89 ? ["took too long"] : wrong, seconds, tokensIn: sum("in"), tokensOut: sum("out") };
+  const failed = "code" in reply && reply.code !== "empty" ? [seconds > 89 ? "took too long" : `error: ${reply.code}`] : null;
+  return { ask: one.ask, wrong: failed ?? mistakes(one, "args" in reply ? reply.args : null, catalogue.engine), seconds, tokensIn: sum("in"), tokensOut: sum("out") };
 }
 
-export async function compare(name: string, connection: Connection, cases = CASES): Promise<Outcome[]> {
+export async function compare(name: string, connection: Connection, cases = [...CASES, ...UNSEEN]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
   const left = [...cases.entries()];
   const worker = async () => {
@@ -77,11 +64,12 @@ export async function compare(name: string, connection: Connection, cases = CASE
 }
 
 export function report(name: string, outcomes: Outcome[]): string {
-  const right = outcomes.filter((o) => !o.wrong.length).length;
+  const right = (some: Outcome[]) => `${some.filter((o) => !o.wrong.length).length} of ${some.length} right`;
+  const unseen = outcomes.filter((o) => UNSEEN.some((c) => c.ask === o.ask));
   const times = outcomes.map((o) => o.seconds).toSorted((a, b) => a - b);
   const average = (key: "tokensIn" | "tokensOut") => Math.round(outcomes.reduce((sum, o) => sum + o[key], 0) / outcomes.length);
   return [
-    `\n${name}: ${right} of ${outcomes.length} right`,
+    `\n${name}: ${right(outcomes)}${unseen.length ? `, and ${right(unseen)} among those the prompt was not tuned for` : ""}`,
     `  usual time ${times[Math.floor(times.length / 2)].toFixed(1)} s, slowest ${times.at(-1)?.toFixed(1)} s; tokens for each search: ${average("tokensIn")} in, ${average("tokensOut")} out`,
     ...outcomes.filter((o) => o.wrong.length).map((o) => `  ✗ ${o.ask}\n      ${o.wrong.join("\n      ")}`),
   ].join("\n");

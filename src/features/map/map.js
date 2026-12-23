@@ -209,6 +209,9 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
       const e = document.createElement("div");
       e.className = "flag";
       e.innerHTML = `<span>${esc(t)}</span>`;
+      // Without a label of its own, MapLibre calls it "Map marker", in English.
+      e.setAttribute("role", "img");
+      e.setAttribute("aria-label", t);
       const m = new GL.Marker({ element: e, subpixelPositioning: true }).setLngLat([p.lng, p.lat]).addTo(map);
       e.style.zIndex = 2;
       flags.push({ m, e, ll: p, w: e.firstChild.offsetWidth });

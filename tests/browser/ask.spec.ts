@@ -1,4 +1,4 @@
-import { ask, asked, cards, chips, count, example, expect, LAPTOP, named, onDevice, open, openMap, PHONE, press, test } from "./page.ts";
+import { ask, asked, cards, chips, count, example, expect, LAPTOP, named, onDevice, open, openMap, PHONE, press, READ, test } from "./page.ts";
 
 const say = "#say";
 const slim = ".page.slim";
@@ -15,16 +15,16 @@ for (const size of [LAPTOP, PHONE])
       await expect(page.locator(slim)).toHaveCount(0);
       const words = `a cat flat ${tag()}`;
       await ask(page, words);
-      await expect(page.locator(say)).toHaveText(/^Done \d+\.$/);
+      await expect(page.locator(say)).toHaveText(READ);
       await expect(page.locator(slim)).toBeVisible();
       await expect(page.locator("nav #q")).toHaveValue(words);
-      await expect(cards(page).first().locator(".why")).toHaveText("Good value.");
+      await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥200,000/month"]);
       const before = await count(page).innerText();
       await ask(page, `same but cheaper ${words}`);
       await expect(count(page)).not.toHaveText(before);
       const followUp = (await asked(`same but cheaper ${words}`))[0].messages;
-      expect(followUp.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
-      expect(followUp[2].content).toContain('Filters used: {"pet":"cat"');
+      expect(followUp.map((m) => m.role)).toEqual(["system", "user"]);
+      expect(followUp[1].content).toContain('Filters on the page now: {"pet":"cat"');
     });
 
     test("examples wait under the slim search box", async ({ page }) => {
@@ -72,11 +72,14 @@ test.describe("typed searches", () => {
     await expect(page.locator(".waiting")).toHaveCount(0);
   });
 
-  test("a reply that breaks off keeps the homes it found", async ({ page }) => {
+  test("the message goes when the filters change", async ({ page }) => {
     await open(page);
-    await ask(page, "break off");
-    await expect(page.locator(say)).toContainText("cut off");
-    await expect(chips(page).filter({ hasText: /cat/i })).toBeVisible();
+    await ask(page, "a cat flat");
+    await expect(page.locator(say)).toHaveText(READ);
+    await page.locator("#list [data-pin]").first().click();
+    await expect(page.locator(say)).toHaveText(READ);
+    await chips(page).first().click();
+    await expect(page.locator("#reply")).toBeHidden();
   });
 
   for (const [words, message] of [
@@ -84,7 +87,7 @@ test.describe("typed searches", () => {
     ["too busy", /Wait a minute/],
     ["allowance", /typed searches for today/],
     ["refuse", /declined/],
-    ["say nothing", /didn't answer/],
+    ["say nothing", /couldn't find any filters/],
   ] as const)
     test(`${words}: says what happened, and can be tried again`, async ({ page }) => {
       await open(page);
@@ -94,23 +97,22 @@ test.describe("typed searches", () => {
       await expect(count(page)).toHaveText(before);
       await expect(page.locator("#go")).toHaveAttribute("aria-disabled", "false");
       await ask(page, "a cat flat");
-      await expect(page.locator(say)).toHaveText(/^Done/);
+      await expect(page.locator(say)).toHaveText(READ);
     });
 
   test("The model hears of filters set by hand, but not of the example's", async ({ page }) => {
     await open(page);
     const [first, second] = [`dog ${tag()}`, `parks ${tag()}`];
     await ask(page, first);
-    await expect(page.locator(say)).toHaveText(/^Done/);
-    expect(JSON.stringify((await asked(first))[0].messages)).not.toContain("set by hand");
+    await expect(page.locator(say)).toHaveText(READ);
+    expect(JSON.stringify((await asked(first))[0].messages)).not.toContain("(Filters on the page now");
     await page.locator("#list [data-pin]").first().click();
     await page.locator(".want [data-m=cafes]").click();
     await ask(page, second);
-    await expect(page.locator(say)).toHaveText(/^Done/);
+    await expect(page.locator(say)).toHaveText(READ);
     const told = JSON.stringify((await asked(second))[0].messages);
-    expect(told).toContain("set by hand");
+    expect(told).toContain("(Filters on the page now");
     expect(told).toContain("cafes");
-    expect(told).toContain("They are comparing these homes: TR-");
     await expect(page.locator("#tray")).toBeVisible();
   });
 
@@ -121,18 +123,16 @@ test.describe("typed searches", () => {
     await expect(cards(page).first()).toContainText("min trip to Shibuya");
   });
 
-  test("from the full-screen map, with the whole answer on request", async ({ page }) => {
+  test("from the full-screen map", async ({ page }) => {
     await open(page);
     await openMap(page, LAPTOP);
     await page.locator("#mq").fill("service down");
     await page.locator("#m-go").click();
     await expect(page.locator("#m-say")).toHaveText(/didn't go through/);
     await expect(page.locator("#mq")).toHaveValue("service down");
-    await page.locator("#mq").fill("a cat flat, at length");
+    await page.locator("#mq").fill("a cat flat");
     await page.locator("#mq").press("Enter");
-    await expect(page.locator("#m-say")).toHaveText(/^Done/);
-    await page.locator("#m-all").click();
-    await expect(page.locator("#m-all")).toBeHidden();
+    await expect(page.locator("#m-say")).toHaveText(READ);
     await page.locator("#m-close").click();
     await expect(page.locator(slim)).toBeVisible();
   });

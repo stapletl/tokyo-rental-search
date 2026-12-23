@@ -36,10 +36,6 @@ td.win::after {
   margin-top: 4px;
   border-top: 1px solid var(--line);
 }
-#list .part span {
-  font-weight: 400;
-  color: var(--soft);
-}
 #every {
   display: flex;
   flex-wrap: wrap;

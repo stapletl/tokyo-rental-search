@@ -45,8 +45,6 @@ export const page = {
   nothing: "Nothing matches all of that",
   show: (what: string) => `Show ${what}`,
   noneToShow: "No homes match",
-  topPicks: "Top picks",
-  moreHomes: "More homes",
   weakerFits: "Weaker fits",
   bestFits: "Best fits",
   sorting: (what: string) => `Sorting the ${what}.`,

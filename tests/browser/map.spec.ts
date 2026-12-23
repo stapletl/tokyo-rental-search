@@ -1,4 +1,4 @@
-import { ask, asked, chips, count, drawArea, example, expect, fingers, LAPTOP, mapReady, named, onDevice, open, openMap, PHONE, type Size, test } from "./page.ts";
+import { ask, asked, chips, count, drawArea, example, expect, fingers, LAPTOP, mapReady, named, onDevice, open, openMap, PHONE, READ, type Size, test } from "./page.ts";
 
 const drawn = /Area you drew/;
 
@@ -60,7 +60,7 @@ test.describe("on a laptop", () => {
     const words = `cat in the area I drew ${process.pid}`;
     for (const each of [words, `cheaper ${words}`]) {
       await ask(page, each);
-      await expect(page.locator("#say")).toHaveText(/^Done/);
+      await expect(page.locator("#say")).toHaveText(READ);
       await expect(chips(page).filter({ hasText: drawn })).toBeVisible();
     }
     expect(JSON.stringify(await asked(words))).not.toContain("map_shape");
@@ -156,7 +156,7 @@ test.describe("on a phone", () => {
     await expect(page.locator("#m-chips")).toContainText(drawn);
     await page.locator("#mq").fill("a cat flat");
     await page.locator("#m-go").tap();
-    await expect(page.locator("#m-say")).toHaveText(/^Done/);
+    await expect(page.locator("#m-say")).toHaveText(READ);
     await expect(page.locator("#m-chips")).toContainText(drawn);
     await page.locator("#m-close").tap();
     await expect(page.locator(".page.slim")).toBeVisible();

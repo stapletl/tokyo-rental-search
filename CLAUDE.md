@@ -1,6 +1,6 @@
 # Tokyo rental search
 
-A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It has not been deployed yet: see `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
+A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. How to deploy it is in `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
 
 It began as a claude.ai artifact. That version is kept under the git tag `artifact-final` and is no longer maintained.
 
@@ -9,7 +9,8 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 - **All 1,500 homes are made up.** Keep the "Sample data" and "Independent prototype" labels on the page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
 - **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand.
-- **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tools and the model. Everything the browser sends is checked in `src/server/ask/request.ts`, earlier answers included.
+- **The model only turns a request into filters.** The owner decided this. Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
+- **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
 - Keep the credits in the page footer (`About.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
 - **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
@@ -23,7 +24,7 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 | `src/domain/plans/` | Floor plan templates, the SVG plan and the model behind the 3D view |
 | `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `data` |
 | `src/i18n/` | The words in `en/` and `ja/`, names for stations and buildings, and the addresses of each language |
-| `src/server/ask/` | The Worker's side: prompt, tools, loop, model, input checks, limits |
+| `src/server/ask/` | The Worker's side: prompt, tool, loop, model, input checks, limits |
 | `src/routes/` | `/` and `/ja` (made at build time), `/search` and `/ja/search` (made by the Worker) and `/api/ask` |
 | `src/ui/`, `src/styles/` | Shared pieces, and plain CSS by feature. The order in `index.css` matters |
 | `data/` | Homes, region and furniture. The only copies |
@@ -53,10 +54,10 @@ Browser tests make their own build and use ports 8126 and 8127, so they can run 
 
 ## How a search works
 
-1. `useAssistant` posts the request, the page's language, recent turns, filters, compared homes and map view to `/api/ask` (`src/features/assistant/protocol.ts`).
-2. The Worker checks it, counts it against the limits, and runs `askModel`: up to 6 rounds in which the model calls the engine's tools and then `show_homes`.
-3. It streams lines of JSON: progress as data, which the page words, then `done` with the text, the final filters and the picks.
-4. The reducer in `src/features/search/state.ts` takes those, and the page draws cards, chips and map from the engine, not from the model's words.
+1. `useAssistant` posts the request, the filters on the page and the map view to `/api/ask` (`src/features/assistant/protocol.ts`).
+2. The Worker checks it, counts it against the limits, and runs `askModel`: the model calls `set_filters` once. If the engine turns a filter down, the model gets the error and up to two more tries.
+3. The reply is the filters, or a code for what went wrong, which the page words.
+4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
 A filter set by hand is one reducer action and never needs a model. The filters live in the address, so a search can be shared, reloaded and stepped back through (`useAddress.ts`).
 
@@ -67,12 +68,12 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - The names of stations, areas and lines are `jp` in `data/region.json`. The engine also reads them back, and the MCP server takes them too, though it replies in English.
 - **The language link loads the page afresh**, because the map and 3D get their words once, when they start.
 - `/` sends browsers set to Japanese to `/ja` with a script in the head (`src/i18n/choice.ts`). It can't be the Worker, because the start page is a file. A choice made with the link is remembered.
-- Results for the model get Japanese names (`station_ja`) when the page or the request is in Japanese: `src/server/ask/japanese.ts`.
 - A new building name in `scripts/listings/generate.js` needs its katakana in `src/i18n/ja/names.ts`. `i18n.test.ts` checks that all are there.
 
 ## Things that bite
 
-- **The prompt and the tools must be the same for every request**, so that a provider can cache them. Whatever changes goes in `requestMessage`.
+- **The prompt and the tool must be the same for every request**, so that a provider can cache them. Whatever changes goes in `requestMessage`.
+- **The model's tool is the engine's search with some descriptions extended** (`src/server/ask/tools.ts`). Change them there: the MCP server and a golden test use the engine's own.
 - **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
 - **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
@@ -86,4 +87,4 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 
 ## Not tested
 
-Real phones, Safari, a real screen reader, a real deployment, and replies from a real model. No native speaker has read the Japanese yet. Everything was checked in simulated Chromium.
+Real phones, Safari and a real screen reader. No native speaker has read the Japanese yet. Everything was checked in simulated Chromium.

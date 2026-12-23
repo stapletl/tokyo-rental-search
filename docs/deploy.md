@@ -1,6 +1,6 @@
 # Putting it on Cloudflare
 
-The app is built for Cloudflare Workers and runs in its local runtime, but it has not been deployed. Cloudflare's tools and limits were checked in December 2026.
+The app runs on Cloudflare Workers. It was first deployed on 23 December 2026, from the owner's account. To put up a new version, run `npm run deploy` on `main`. Cloudflare's tools and limits were checked that month.
 
 ## First deployment
 
@@ -9,9 +9,9 @@ You need a Cloudflare account. There is no key for the AI model: it runs through
 1. `npx cf auth login`
 2. Try the model on this computer first: see [models.md](models.md).
 3. `npm run deploy`. It builds for production and uploads. The Worker's name, model and limits are in `cloudflare.config.ts`.
-4. Open the address it prints. Try an example, a typed request, a follow-up ("same but cheaper"), Stop, a drawn area, the 3D view, a phone, and all of it once more at `/ja`.
+4. Open the address it prints. Try an example, a typed request, a follow-up ("same but cheaper"), Stop, a drawn area, the 3D view, a phone, and all of it once more at `/ja`. A new address can take a minute to answer everywhere.
 
-Expect to need the paid Workers plan. The free one allows 10 ms of CPU per request, and the first search in a new Worker instance takes about 150 ms.
+It needs the paid Workers plan. The free one allows 10 ms of CPU per request, and the first search in a new Worker instance takes about 150 ms.
 
 ## What limits the cost
 
@@ -20,7 +20,7 @@ Expect to need the paid Workers plan. The free one allows 10 ms of CPU per reque
 | Only this site's own page may ask | `fromThisSite` in `src/server/ask/handler.ts` |
 | 10 typed requests a minute for each visitor | `ASK_LIMIT` in `cloudflare.config.ts` |
 | 300 typed requests a day for everyone together. After that, examples and filters still work | `ASKS_PER_DAY`, counted by the `DailyLimit` Durable Object |
-| 6 rounds, and 4,000 tokens in each | `src/server/ask/loop.ts` |
+| 3 rounds, and 4,000 tokens in each. A usual request takes one | `src/server/ask/loop.ts` |
 | Sizes, filters and home ids are checked | `src/server/ask/request.ts` |
 
 The first one stops other websites, not scripts, which can send any header. **Before sharing the address widely, add a bot check** (Cloudflare Turnstile) or put the demo behind Cloudflare Access.

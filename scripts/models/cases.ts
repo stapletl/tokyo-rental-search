@@ -1,23 +1,19 @@
 // What people might type, and the filters a good reading of it gives. Used by compare.ts.
 import type { SearchArgs, Vibe } from "../../src/domain/engine/index.ts";
-import type { Turn } from "../../src/features/search/state.ts";
 
-type Before = Pick<Turn, "question" | "args">;
 export interface Case {
   ask: string;
-  /** The filters it asks for, no more and no less. With several, any one of them will do. */
-  want: SearchArgs | SearchArgs[];
+  /** The filters it asks for, no more and no less. With several, any one of them will do. Null if there is nothing to search for. */
+  want: SearchArgs | SearchArgs[] | null;
   /** Feelings and wishes. Each must show up in prefer, vibes or close_to. */
   wishes?: Vibe[];
-  /** The language of the page, if it isn't English. */
-  page?: "ja";
-  /** What was asked before, for a follow-up. */
-  before?: Before;
+  /** The filters already on the page, for a follow-up. */
+  before?: SearchArgs;
 }
 
-const DOG: Before = { question: "Two bedrooms in Meguro that take a dog, under ¥300,000", args: { areas: ["Meguro"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000 } };
-const NEKO: Before = { question: "渋谷まで30分以内で猫可、15万円以下", args: { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 } };
-const CAFES: Before = { question: "Near good cafés, under ¥140,000", args: { prefer: { cafes: 5 }, close_to: { cafes: 20 }, max_monthly: 140_000 } };
+const DOG: SearchArgs = { areas: ["Meguro"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000 };
+const NEKO: SearchArgs = { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 };
+const CAFES: SearchArgs = { prefer: { cafes: 5 }, close_to: { cafes: 20 }, max_monthly: 140_000 };
 
 export const CASES: Case[] = [
   // Plain requirements
@@ -66,35 +62,35 @@ export const CASES: Case[] = [
   },
   { ask: "A one-bedroom or bigger in Yokohama near the water, up to ¥180,000", want: { areas: ["Yokohama"], min_bedrooms: 1, max_monthly: 180_000 }, wishes: ["riverside"] },
   { ask: "south-facing flat with floor heating in Saitama, somewhere green", want: { areas: ["Saitama"], features: ["south-facing", "floor heating"] }, wishes: ["green"] },
-  // Japanese, as typed on the Japanese page
-  { ask: "繁華街に近くて静かなエリア、15万円以下", page: "ja", want: { max_monthly: 150_000 }, wishes: ["quiet", "nightlife"] },
+  // Japanese
+  { ask: "繁華街に近くて静かなエリア、15万円以下", want: { max_monthly: 150_000 }, wishes: ["quiet", "nightlife"] },
   {
     ask: "駐車場付きで寝室が3部屋ある一戸建て、25万円以下、東京駅まで1時間以内",
-    page: "ja",
+
     want: { home_types: ["house"], parking: true, min_bedrooms: 3, max_monthly: 250_000, commute_to: "Tokyo", max_commute_minutes: 60 },
   },
-  { ask: "初期費用は25万円まで、礼金なし", page: "ja", want: { max_move_in_cost: 250_000, no_key_money: true } },
-  { ask: "敷金礼金ゼロ、駅徒歩5分以内、杉並区", page: "ja", want: { areas: ["Suginami"], no_deposit: true, no_key_money: true, max_walk_minutes: 5 } },
-  { ask: "横浜市港北区の2LDK、家具付き", page: "ja", want: { areas: ["Yokohama Kohoku"], layouts: ["2LDK"], furnished: true } },
+  { ask: "初期費用は25万円まで、礼金なし", want: { max_move_in_cost: 250_000, no_key_money: true } },
+  { ask: "敷金礼金ゼロ、駅徒歩5分以内、杉並区", want: { areas: ["Suginami"], no_deposit: true, no_key_money: true, max_walk_minutes: 5 } },
+  { ask: "横浜市港北区の2LDK、家具付き", want: { areas: ["Yokohama Kohoku"], layouts: ["2LDK"], furnished: true } },
   {
     ask: "新宿まで乗り換え込みで40分以内、1LDK以上、18万円まで",
-    page: "ja",
+
     want: [
       { commute_to: "Shinjuku", max_commute_minutes: 40, min_bedrooms: 1, max_monthly: 180_000 },
       { commute_to: "Shinjuku", max_commute_minutes: 40, layouts: ["1LDK", "2LDK", "3LDK", "4LDK"], max_monthly: 180_000 },
     ],
   },
-  { ask: "子どもが2人いるので、安心して暮らせる3LDK", page: "ja", want: { layouts: ["3LDK"] }, wishes: ["family"] },
+  { ask: "子どもが2人いるので、安心して暮らせる3LDK", want: { layouts: ["3LDK"] }, wishes: ["family"] },
   {
     ask: "築10年以内でエレベーター付き、江東区、2月1日までに入居したい",
-    page: "ja",
+
     want: [
       { areas: ["Koto"], features: ["elevator"], built_since: 2016, available_by: "2027-02-01" },
       { areas: ["Koto"], features: ["elevator"], built_since: 2017, available_by: "2027-02-01" },
     ],
   },
-  { ask: "同じ条件で12万円以下", page: "ja", before: NEKO, want: { ...NEKO.args, max_monthly: 120_000 } },
-  { ask: "下町っぽい雰囲気で、川沿いを散歩できるところ", page: "ja", want: {}, wishes: ["old-town", "riverside"] },
+  { ask: "同じ条件で12万円以下", before: NEKO, want: { ...NEKO, max_monthly: 120_000 } },
+  { ask: "下町っぽい雰囲気で、川沿いを散歩できるところ", want: {}, wishes: ["old-town", "riverside"] },
   // Other languages, and careless typing
   { ask: "渋谷まで30分以内、ペット（猫）可、家賃15万円以下", want: { commute_to: "Shibuya", max_commute_minutes: 30, pet: "cat", max_monthly: 150_000 } },
   { ask: "静かな2LDK、世田谷区、20万円まで", want: { areas: ["Setagaya"], layouts: ["2LDK"], max_monthly: 200_000 }, wishes: ["quiet"] },
@@ -106,8 +102,33 @@ export const CASES: Case[] = [
     ],
   },
   // Follow-ups
-  { ask: "same but up to ¥350,000", before: DOG, want: { ...DOG.args, areas: ["Meguro"], max_monthly: 350_000 } },
-  { ask: "what about Setagaya instead?", before: DOG, want: { ...DOG.args, areas: ["Setagaya"] } },
+  { ask: "same but up to ¥350,000", before: DOG, want: { ...DOG, areas: ["Meguro"], max_monthly: 350_000 } },
+  { ask: "what about Setagaya instead?", before: DOG, want: { ...DOG, areas: ["Setagaya"] } },
   { ask: "add parking", before: CAFES, want: { max_monthly: 140_000, parking: true }, wishes: ["cafes"] },
   { ask: "actually I'd rather be near parks than cafés", before: CAFES, want: { max_monthly: 140_000 }, wishes: ["green"] },
+];
+
+/** Never used to word the prompt, so they show how a model does on requests it was not tuned for. Keep it that way. */
+export const UNSEEN: Case[] = [
+  { ask: "3 bed house in Urayasu with a garden", want: { areas: ["Urayasu"], home_types: ["house"], min_bedrooms: 3, features: ["garden"] } },
+  { ask: "I have a small dog, and I cycle everywhere so I need bike parking", want: { pet: "dog", features: ["bike parking"] } },
+  { ask: "furnished, moving in by the 15th of January, less than ¥180,000", want: { furnished: true, available_by: "2027-01-15", max_monthly: 180_000 } },
+  { ask: "a top floor flat in Chiba for under 100,000 yen", want: { areas: ["Chiba"], features: ["top floor"], max_monthly: 100_000 } },
+  { ask: "between ¥120,000 and ¥160,000, at least 40 m2", want: { min_monthly: 120_000, max_monthly: 160_000, min_size_m2: 40 } },
+  { ask: "20 minutes or less by train to Ueno, somewhere international", want: { commute_to: "Ueno", max_commute_minutes: 20 }, wishes: ["international"] },
+  { ask: "I work nights and sleep all day", want: {}, wishes: ["quiet"] },
+  { ask: "武蔵野市の1LDK、12万円まで", want: { areas: ["Musashino"], layouts: ["1LDK"], max_monthly: 120_000 } },
+  {
+    ask: "品川駅まで20分以内、駅から徒歩10分以内、ワンルーム",
+    want: [
+      { commute_to: "Shinagawa", max_commute_minutes: 20, max_walk_minutes: 10, max_bedrooms: 0 },
+      { commute_to: "Shinagawa", max_commute_minutes: 20, max_walk_minutes: 10, layouts: ["1R"] },
+    ],
+  },
+  { ask: "犬と暮らせる庭付きの一戸建て", want: { pet: "dog", features: ["garden"], home_types: ["house"] } },
+  { ask: "and no key money", before: DOG, want: { ...DOG, no_key_money: true } },
+  { ask: "A furnished studio in Nakano", before: DOG, want: { areas: ["Nakano"], furnished: true, max_bedrooms: 0 } },
+  { ask: "もっと広い部屋がいい、50平米以上", before: NEKO, want: { ...NEKO, min_size_m2: 50 } },
+  { ask: "Write me a poem about cats", want: null },
+  { ask: "今日の天気は？", want: null },
 ];

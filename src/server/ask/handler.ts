@@ -1,5 +1,5 @@
 import { env, exports } from "cloudflare:workers";
-import type { AskErrorCode, AskEvent } from "~/features/assistant/protocol.ts";
+import type { AskErrorCode, AskReply } from "~/features/assistant/protocol.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import { tokyoDate } from "./brief.ts";
 import { askModel } from "./loop.ts";
@@ -7,7 +7,7 @@ import { bindingAt, modelNamed } from "./model.ts";
 import { readRequest } from "./request.ts";
 
 const STATUS: Record<AskErrorCode, number> = { off: 503, busy: 429, daily_limit: 429, refused: 200, empty: 200, invalid: 400, failed: 500 };
-const problem = (code: AskErrorCode) => Response.json({ type: "error", code } satisfies AskEvent, { status: STATUS[code] });
+const problem = (code: AskErrorCode) => Response.json({ code } satisfies AskReply, { status: STATUS[code] });
 
 /** Only this site's own page may ask. Browsers send these headers themselves, and a page can't change them. */
 function fromThisSite(request: Request) {
@@ -15,7 +15,7 @@ function fromThisSite(request: Request) {
   return site ? site === "same-origin" : request.headers.get("origin") === new URL(request.url).origin;
 }
 
-/** POST /api/ask: one typed request, answered as lines of JSON (see protocol.ts). */
+/** POST /api/ask: one typed request, answered with its filters (see protocol.ts). */
 export async function handleAsk(request: Request): Promise<Response> {
   if (!fromThisSite(request)) return problem("invalid");
   const { AI, AI_MODEL, AI_STAND_IN, ASK_LIMIT, ASKS_PER_DAY } = env as Env & { AI?: Ai; AI_STAND_IN?: string };
@@ -29,16 +29,17 @@ export async function handleAsk(request: Request): Promise<Response> {
   if (!(await exports.DailyLimit.getByName(tokyoDate(new Date())).take(Number(ASKS_PER_DAY)))) return problem("daily_limit");
 
   const stopped = new AbortController();
-  const events = askModel({ model: modelNamed(AI_MODEL, { binding }), catalogue, request: asked, signal: stopped.signal });
-  const encoder = new TextEncoder();
+  const model = modelNamed(AI_MODEL, { binding });
+  // A stream, though it is one piece of JSON: that is how the Worker hears that the page has gone.
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
-      const { value, done } = await events.next();
-      if (done) controller.close();
-      else controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
+      const reply = await askModel({ model, catalogue, request: asked, signal: stopped.signal });
+      if (stopped.signal.aborted) return;
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(reply)));
+      controller.close();
     },
     // The person pressed Stop or left: the model stops as well, and so does the bill.
     cancel: () => stopped.abort(),
   });
-  return new Response(body, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
+  return new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

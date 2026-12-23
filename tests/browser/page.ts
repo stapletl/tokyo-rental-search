@@ -51,6 +51,8 @@ export async function ask(page: Page, words: string) {
   await page.locator("#q").fill(words);
   await page.locator("#go").click();
 }
+/** What the page says once a typed request has become filters. */
+export const READ = /^We turned your request into filters/;
 /** What the stand-in for the model was asked in requests that contain these words, oldest first. */
 export async function asked(words: string): Promise<{ messages: { role: string; content: unknown }[] }[]> {
   const all = (await (await fetch("http://127.0.0.1:8127/")).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
@@ -93,7 +95,8 @@ export const leftoverEnglish = (page: Page) =>
     const see = (text: string | null) => /[A-Za-z]{3,}/.test((text ?? "").replace(fine, "")) && found.add((text ?? "").trim());
     const all = [...document.body.querySelectorAll("*")].filter((e) => !e.closest("script, style, pre, [lang=en]"));
     for (const e of all) {
-      for (const node of e.childNodes) if (node.nodeType === Node.TEXT_NODE) see(node.textContent);
+      // What the person typed is their own.
+      if (!e.matches("textarea")) for (const node of e.childNodes) if (node.nodeType === Node.TEXT_NODE) see(node.textContent);
       for (const name of ["aria-label", "title", "placeholder", "alt"]) see(e.getAttribute(name));
       for (const part of ["::before", "::after"]) see(getComputedStyle(e, part).content.match(/^"(.*)"$/)?.[1] ?? "");
     }

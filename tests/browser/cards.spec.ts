@@ -32,10 +32,11 @@ for (const size of SIZES)
         const heights = all.map((c) => c.height);
         expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
         await noSidewaysScroll(page);
-        // The model's reasons are of any length. Rows that hold one may be taller, but within a row the buttons still agree.
-        await ask(page, 'quiet {"prefer":{"quiet":5,"nightlife":4},"close_to":{"nightlife":20},"max_monthly":150000}');
-        await expect(cards(page).nth(1).locator(".why")).toBeVisible();
-        expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBeLessThanOrEqual(2);
+        // With more to say on each card: a trip, a landmark, and a fit.
+        const question = 'quiet {"prefer":{"quiet":5,"nightlife":4},"commute_to":"Shinjuku","near":{"lat":35.6951,"lng":139.7029,"km":9,"place":"Kabukicho"},"max_monthly":150000}';
+        await ask(page, question);
+        await expect(cards(page).first()).toContainText(/Kabukicho/);
+        expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBe(1);
       });
 
     test("the bar stays on screen, and a new order starts at the first home", async ({ page }) => {
