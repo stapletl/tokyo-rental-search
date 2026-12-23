@@ -8,7 +8,7 @@ export function toast(text: string) {
     box.id = "toast";
     box.popover = "manual";
     box.setAttribute("role", "status");
-    document.body.append(box);
+    document.body.appendChild(box);
   }
   const shown = box;
   shown.textContent = text;

@@ -1,0 +1,80 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { type Engine, type SearchArgs, TOOLS, type ToolName } from "~/domain/engine/index.ts";
+import { plural } from "~/features/search/format.ts";
+import type { Pick, ToolCall } from "~/features/search/state.ts";
+
+const MOST_PICKS = 3;
+const ShowHomes = z.object({ homes: z.array(z.object({ id: z.string(), why: z.string().max(300) })).min(1) });
+
+/** The engine's own tools, and one that shows homes on the page. The list is the same for every request, for the prompt cache. */
+export const claudeTools: Anthropic.Beta.BetaTool[] = [
+  ...TOOLS.map(({ name, description, inputSchema }): Anthropic.Beta.BetaTool => {
+    if (name !== "search_listings") return { name, description, input_schema: inputSchema as Anthropic.Beta.BetaTool.InputSchema };
+    // Claude can keep to a drawn area without being told where it is.
+    const { map_shape: _, ...properties } = inputSchema.properties as Record<string, unknown>;
+    const in_drawn_area = { type: "boolean", description: "Keep to the area the person drew on the map. Only when a note says they have drawn one" };
+    return { name, description, input_schema: { ...inputSchema, properties: { ...properties, in_drawn_area } } as Anthropic.Beta.BetaTool.InputSchema };
+  }),
+  {
+    name: "show_homes",
+    description: "Show your best picks first on the page, each with a short reason.",
+    input_schema: {
+      type: "object",
+      required: ["homes"],
+      properties: {
+        homes: {
+          type: "array",
+          maxItems: MOST_PICKS,
+          items: { type: "object", required: ["id", "why"], properties: { id: { type: "string" }, why: { type: "string", description: "Under 18 words" } } },
+        },
+      },
+    },
+  },
+];
+
+/** Runs the tools for one request, and remembers what they led to. */
+export class ToolDesk {
+  /** The last search, which becomes the filters on the page. */
+  args: SearchArgs | null = null;
+  picks: Pick[] = [];
+  readonly trace: ToolCall[] = [];
+  notice = "";
+  private readonly engine: Engine;
+  private readonly drawn: SearchArgs["map_shape"];
+
+  constructor(engine: Engine, drawn: SearchArgs["map_shape"]) {
+    this.engine = engine;
+    this.drawn = drawn;
+  }
+
+  /** The result for Claude. Throws an error it can read and act on: the engine checks every argument. */
+  run(name: string, input: unknown): string {
+    if (name === "show_homes") return this.show(input);
+    const { in_drawn_area, ...args } = (input ?? {}) as SearchArgs & { in_drawn_area?: boolean };
+    if (name !== "search_listings") {
+      const result = this.engine.call(name as ToolName, input);
+      this.trace.push([name, input]);
+      return JSON.stringify(result);
+    }
+    if (in_drawn_area && this.drawn) args.map_shape = this.drawn;
+    const result = this.engine.call("search_listings", args);
+    this.trace.push([name, input]);
+    // As the engine read them: names spelled as in the data, and nothing empty.
+    const { limit: _, ...filters } = this.engine.match(args).args;
+    this.args = filters;
+    this.picks = [];
+    const good = result.good_fits;
+    this.notice = result.total_matches
+      ? `Found ${plural(good || result.total_matches, good ? "good fit" : "home")}. Choosing the best…`
+      : "Nothing matches yet. Checking what to change…";
+    return JSON.stringify(result);
+  }
+
+  private show(input: unknown): string {
+    const parsed = ShowHomes.safeParse(input);
+    if (!parsed.success) throw new Error('"homes" must be a list of 1 to 3, each with an "id" and a short "why".');
+    this.picks = parsed.data.homes.slice(0, MOST_PICKS).map(({ id, why }) => ({ id: this.engine.get({ id }).id, why }));
+    return "Shown.";
+  }
+}

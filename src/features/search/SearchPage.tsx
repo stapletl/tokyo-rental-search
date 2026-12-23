@@ -43,7 +43,7 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
   const map = useRef<MapHandle | null>(null);
 
   useAddress(engine, state, dispatch);
-  const assistant = useAssistant({ dispatch });
+  const assistant = useAssistant(state, dispatch, map);
   const openHome = useCallback((id: string) => setDetails(id), []);
   const { tour, viewer, round } = useViewerControls(catalogue, details, openHome);
 

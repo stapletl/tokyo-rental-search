@@ -1,15 +1,68 @@
-import type { Dispatch } from "react";
+import { type Dispatch, type RefObject, useEffect, useRef } from "react";
+import type { MapHandle } from "~/features/map/handle.ts";
 import { EXAMPLES } from "~/features/search/examples.ts";
-import type { SearchAction } from "~/features/search/state.ts";
+import type { SearchAction, SearchState } from "~/features/search/state.ts";
+import type { AskErrorCode, AskEvent, AskRequest } from "./protocol.ts";
 
-/** Sends requests to Claude. The server side comes in the next phase, so for now only the examples work. */
-export function useAssistant({ dispatch }: { dispatch: Dispatch<SearchAction> }) {
-  return {
-    ask(question: string) {
-      const example = EXAMPLES.findIndex((x) => x.question === question);
-      if (example >= 0) dispatch({ type: "example", index: example });
-      else dispatch({ type: "failed", notice: "Claude isn't available in this view, so typed requests won't work here. The examples, the map and the filters still do." });
-    },
-    stop: () => dispatch({ type: "stopped" }),
-  };
+/** What went wrong, in words. */
+const WHY: Record<AskErrorCode, string> = {
+  off: "Claude isn't switched on here, so typed requests won't work. The examples, the map and the filters still do.",
+  busy: "Too many searches at once. Wait a minute and try again.",
+  daily_limit: "This demo has used up its typed searches for today. The examples, the map and the filters still work.",
+  refused: "Claude declined that request. Try wording it another way.",
+  empty: "Claude didn't answer that one. Try wording it another way.",
+  invalid: "That request couldn't be read. Reload the page and try again.",
+  failed: "That search didn't go through. Try again, or set filters by hand.",
+};
+
+/** The reply, event by event as it arrives. */
+async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<AskEvent> {
+  const response = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request), signal });
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { value, done } = (await reader?.read()) ?? { done: true, value: undefined };
+    rest += value ?? "";
+    const lines = rest.split("\n");
+    rest = done ? "" : (lines.pop() ?? "");
+    for (const line of lines) if (line.trim()) yield JSON.parse(line) as AskEvent;
+    if (done) return;
+  }
+}
+
+/** Sends typed requests to Claude by way of the Worker, and puts the answers on the page. */
+export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapHandle | null>) {
+  const running = useRef<AbortController | null>(null);
+  // Anything else the person does meanwhile, such as changing a filter, ends the wait. So does leaving the page.
+  useEffect(() => {
+    if (!state.waiting) running.current?.abort();
+  }, [state.waiting]);
+  useEffect(() => () => running.current?.abort(), []);
+
+  async function ask(question: string) {
+    if (state.waiting && question === state.question) return;
+    running.current?.abort();
+    const mine = new AbortController();
+    running.current = mine;
+    dispatch({ type: "asking", question, notice: "Reading your request…" });
+    const { turns, args, byHand, pinned } = state;
+    let result: AskEvent = { type: "error", code: "failed" };
+    try {
+      for await (const event of send({ question, turns, args, byHand, pinned, view: map.current?.view() ?? null }, mine.signal)) {
+        if (event.type === "progress" && !mine.signal.aborted) dispatch(event);
+        result = event;
+      }
+    } catch (error) {
+      if (!mine.signal.aborted) console.warn("Claude search failed", error);
+    }
+    if (mine.signal.aborted) return;
+    running.current = null;
+    if (result.type === "done") return dispatch({ type: "answered", answer: result.answer });
+    const code = result.type === "error" ? result.code : "failed";
+    const example = EXAMPLES.findIndex((x) => x.question === question);
+    // The examples come with their filters, so they work without Claude.
+    if (example >= 0 && (code === "off" || code === "daily_limit")) dispatch({ type: "example", index: example });
+    else dispatch({ type: "failed", notice: WHY[code] });
+  }
+  return { ask, stop: () => dispatch({ type: "stopped" }) };
 }

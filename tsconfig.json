@@ -18,6 +18,6 @@
     "types": ["node", "vite/client"],
     "paths": { "~/*": ["./src/*"] }
   },
-  "include": ["src", "scripts", "mcp", "tests", "*.ts"],
+  "include": ["src", "scripts", "mcp", "tests", "*.ts", ".cloudflare/types/index.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

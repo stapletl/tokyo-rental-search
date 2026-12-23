@@ -25,7 +25,7 @@ export function announce(text: string) {
     // A region outside an open dialog or the full-screen map would not be heard.
     const place = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.querySelector("#map.full") ?? document.body;
     const live = liveRegion();
-    if (live.parentNode !== place) place.append(live);
+    if (live.parentNode !== place) place.appendChild(live);
     live.textContent = "";
     setTimeout(() => {
       live.textContent = text;

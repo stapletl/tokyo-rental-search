@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as FinderRouteImport } from './routes/_finder'
 import { Route as FinderIndexRouteImport } from './routes/_finder/index'
 import { Route as FinderSearchRouteImport } from './routes/_finder/search'
+import { Route as ApiAskRouteImport } from './routes/api/ask'
 
 const FinderRoute = FinderRouteImport.update({
   id: '/_finder',
@@ -27,31 +28,40 @@ const FinderSearchRoute = FinderSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => FinderRoute,
 } as any)
+const ApiAskRoute = ApiAskRouteImport.update({
+  id: '/api/ask',
+  path: '/api/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof FinderIndexRoute
   '/search': typeof FinderSearchRoute
+  '/api/ask': typeof ApiAskRoute
 }
 export interface FileRoutesByTo {
   '/search': typeof FinderSearchRoute
+  '/api/ask': typeof ApiAskRoute
   '/': typeof FinderIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_finder': typeof FinderRouteWithChildren
   '/_finder/search': typeof FinderSearchRoute
+  '/api/ask': typeof ApiAskRoute
   '/_finder/': typeof FinderIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/search'
+  fullPaths: '/' | '/search' | '/api/ask'
   fileRoutesByTo: FileRoutesByTo
-  to: '/search' | '/'
-  id: '__root__' | '/_finder' | '/_finder/search' | '/_finder/'
+  to: '/search' | '/api/ask' | '/'
+  id: '__root__' | '/_finder' | '/_finder/search' | '/api/ask' | '/_finder/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   FinderRoute: typeof FinderRouteWithChildren
+  ApiAskRoute: typeof ApiAskRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -77,6 +87,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FinderSearchRouteImport
       parentRoute: typeof FinderRoute
     }
+    '/api/ask': {
+      id: '/api/ask'
+      path: '/api/ask'
+      fullPath: '/api/ask'
+      preLoaderRoute: typeof ApiAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -95,6 +112,7 @@ const FinderRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   FinderRoute: FinderRouteWithChildren,
+  ApiAskRoute: ApiAskRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
