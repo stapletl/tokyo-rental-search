@@ -4,7 +4,8 @@ import { expect, test } from "vitest";
 import { createEngine, TOOLS } from "../../src/domain/engine/index.ts";
 import type { Listing } from "../../src/domain/engine/types.ts";
 import { createPlan, drawPlan, modelOf, type Plan } from "../../src/domain/plans/index.ts";
-import { captureEngine, capturePlans } from "./capture.ts";
+import { buildHome } from "../../src/features/viewer3d/model/index.ts";
+import { captureEngine, captureHouses, capturePlans } from "./capture.ts";
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const listings = read("../../data/listings.json");
@@ -25,4 +26,8 @@ const plans = {
 
 test("all 1,500 floor plans are drawn and modelled as recorded", () => {
   expect(capturePlans(plans, listings, rooms)).toEqual(read("./plans.json"));
+});
+
+test("the 3D geometry of every tenth home is as recorded, to the vertex", () => {
+  expect(captureHouses(plans, { buildHome }, listings, rooms)).toEqual(read("./houses.json"));
 });

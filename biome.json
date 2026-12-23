@@ -1,7 +1,28 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!web", "!data", "!public", "!tests/golden/*.json", "!mcp/data", "!src/routeTree.gen.ts", "!worker-configuration.d.ts", "!.claude"] },
-  "formatter": { "indentStyle": "space", "lineWidth": 180 },
-  "linter": { "rules": { "preset": "recommended" } }
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!web", "!data", "!public", "!**/*.md", "!tests/golden/*.json", "!tools", "!mcp/data", "!src/routeTree.gen.ts", "!worker-configuration.d.ts", "!.claude"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 180
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["scripts/**/*.js", "src/features/viewer3d/**/*.js"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

@@ -1,5 +1,8 @@
 {
   "mcpServers": {
-    "tokyo-rentals": { "command": "node", "args": ["mcp/server.js"] }
+    "tokyo-rentals": {
+      "command": "node",
+      "args": ["mcp/server.ts"]
+    }
   }
 }

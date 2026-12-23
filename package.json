@@ -14,7 +14,11 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "types:worker": "wrangler types"
+    "types:worker": "wrangler types",
+    "mcp": "node mcp/server.ts",
+    "generate": "node scripts/listings/generate.js && node scripts/listings/tidy.js",
+    "solve-rooms": "node scripts/rooms/solve.js",
+    "check-rooms": "node scripts/rooms/check.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

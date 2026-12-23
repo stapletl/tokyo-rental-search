@@ -127,13 +127,51 @@ const C = `
 千葉市美浜区|Chiba Mihama|157376|7516`;
 
 const q = (s) => s && s.split(",").map(Number);
-const table = (text, region) => text.trim().split("\n").map((r) => r.split("|")).map(([jp, name, pop, density, m1, m3, a1, a3]) => ({ jp, name, region, pop: +pop, density: +density, ...(m1 ? { concrete: [q(m1), q(m3)], wood: [q(a1), q(a3)] } : {}) }));
+const table = (text, region) =>
+  text
+    .trim()
+    .split("\n")
+    .map((r) => r.split("|"))
+    .map(([jp, name, pop, density, m1, m3, a1, a3]) => ({ jp, name, region, pop: +pop, density: +density, ...(m1 ? { concrete: [q(m1), q(m3)], wood: [q(a1), q(a3)] } : {}) }));
 export const AREAS = [...table(W, "Tokyo 23 wards"), ...table(T, "Western Tokyo"), ...table(Y, "Yokohama"), ...table(K, "Kawasaki"), ...table(S, "Saitama"), ...table(C, "Chiba")];
 // Whole-prefecture REINS totals, and the population of the prefecture (or of Tokyo outside the 23 wards).
 export const TOTALS = {
-  "Western Tokyo": { pop: 4303648, concrete: [[3534, 32.59, 2371], [2111, 36.87, 2457]], wood: [[3041, 29.29, 2206], [1480, 31.17, 2247]] },
-  Saitama: { pop: 7320779, concrete: [[3612, 40.34, 2086], [2481, 43.09, 2146]], wood: [[2703, 29.75, 1955], [1965, 32.73, 1887]] },
-  Chiba: { pop: 6279569, concrete: [[3313, 37.82, 2255], [2136, 41.23, 2333]], wood: [[2514, 29.93, 1933], [1591, 32.70, 1836]] },
+  "Western Tokyo": {
+    pop: 4303648,
+    concrete: [
+      [3534, 32.59, 2371],
+      [2111, 36.87, 2457],
+    ],
+    wood: [
+      [3041, 29.29, 2206],
+      [1480, 31.17, 2247],
+    ],
+  },
+  Saitama: {
+    pop: 7320779,
+    concrete: [
+      [3612, 40.34, 2086],
+      [2481, 43.09, 2146],
+    ],
+    wood: [
+      [2703, 29.75, 1955],
+      [1965, 32.73, 1887],
+    ],
+  },
+  Chiba: {
+    pop: 6279569,
+    concrete: [
+      [3313, 37.82, 2255],
+      [2136, 41.23, 2333],
+    ],
+    wood: [
+      [2514, 29.93, 1933],
+      [1591, 32.7, 1836],
+    ],
+  },
 };
 // Two quarters pooled: total homes, and averages weighted by homes.
-export const pool = (qs) => { const n = qs.reduce((a, b) => a + b[0], 0); return { n, m2: qs.reduce((a, b) => a + b[0] * b[1], 0) / n, yen: qs.reduce((a, b) => a + b[0] * b[2], 0) / n }; };
+export const pool = (qs) => {
+  const n = qs.reduce((a, b) => a + b[0], 0);
+  return { n, m2: qs.reduce((a, b) => a + b[0] * b[1], 0) / n, yen: qs.reduce((a, b) => a + b[0] * b[2], 0) / n };
+};
