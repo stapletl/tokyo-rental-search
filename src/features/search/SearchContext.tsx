@@ -1,12 +1,15 @@
 import { createContext, type Dispatch, useContext } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
+import type { Lang } from "~/i18n/index.ts";
 import type { FieldKey } from "./filters.ts";
 import type { Results } from "./results.ts";
 import type { SearchAction, SearchState } from "./state.ts";
 
 export interface Search {
   catalogue: Catalogue;
+  /** What everything is called, in the language of the page. */
+  lang: Lang;
   state: SearchState;
   results: Results;
   dispatch: Dispatch<SearchAction>;
@@ -32,3 +35,5 @@ export function useSearch(): Search {
   if (!search) throw new Error("useSearch needs a SearchProvider around it");
   return search;
 }
+/** The wording of the page. */
+export const useWords = () => useSearch().lang.words;

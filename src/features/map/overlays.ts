@@ -1,6 +1,8 @@
 // What lies over the ground, as GeoJSON for MapLibre: rail, names, rents by area, travel times and the chosen place.
+
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import type { Engine, Options, Point, Region, SearchArgs } from "~/domain/engine/index.ts";
+import type { Lang } from "~/i18n/index.ts";
 import type { loadGround } from "./ground.ts";
 import { stepOf } from "./style.js";
 
@@ -11,35 +13,22 @@ export const collection = (features: Feature[]): FeatureCollection => ({ type: "
 const feature = (geometry: Geometry, properties: Properties): Feature => ({ type: "Feature", properties, geometry });
 export const pointAt = ({ lng, lat }: Point, properties: Properties) => feature({ type: "Point", coordinates: [lng, lat] }, properties);
 
-/** Cities named on the far-out map, by the station that marks their middle. */
-const CITIES: Record<string, string> = {
-  Tokyo: "Tokyo",
-  Yokohama: "Yokohama",
-  Kawasaki: "Kawasaki",
-  Omiya: "Saitama",
-  Chiba: "Chiba",
-  Hachioji: "Hachioji",
-  Machida: "Machida",
-  Kashiwa: "Kashiwa",
-  Kawagoe: "Kawagoe",
-  Tachikawa: "Tachikawa",
-  Funabashi: "Funabashi",
-  Kasukabe: "Kasukabe",
-};
+/** The stations that mark the middle of the cities named on the far-out map. */
+const CITIES = ["Tokyo", "Yokohama", "Kawasaki", "Omiya", "Chiba", "Hachioji", "Machida", "Kashiwa", "Kawagoe", "Tachikawa", "Funabashi", "Kasukabe"];
 
-/** The overlays that never change. */
-export function fixedOverlays(ground: Ground, { stations }: Region, options: Options) {
+/** The overlays that never change. `name` is the name in the data, and `label` is what the map says. */
+export function fixedOverlays(ground: Ground, { stations }: Region, options: Options, { words, names }: Lang) {
   const rent = new Map(Object.values(options.regions).flatMap((areas) => areas.map((a) => [a.area, a.median_yen_per_m2] as const)));
-  const cities = Object.entries(CITIES).flatMap(([station, name]) => {
-    const place = stations.find((s) => s.name === station);
-    return place ? pointAt(place, { name, kind: "city" }) : [];
+  const cities = CITIES.flatMap((name) => {
+    const place = stations.find((s) => s.name === name);
+    return place ? pointAt(place, { name, label: words.map.city(name), kind: "city" }) : [];
   });
   const inWard = new Map<string, Point[]>();
   for (const s of stations) if (s.ward) inWard.set(s.ward, [...(inWard.get(s.ward) ?? []), s]);
   // A ward's name stands in the middle of its stations.
   const wards = [...inWard].map(([ward, places]) => {
     const middle = (k: "lat" | "lng") => places.reduce((sum, s) => sum + s[k], 0) / places.length;
-    return pointAt({ lat: middle("lat"), lng: middle("lng") }, { name: ward.split(" ").at(-1), kind: "ward" });
+    return pointAt({ lat: middle("lat"), lng: middle("lng") }, { label: words.map.ward(names.area(ward)), kind: "ward" });
   });
   return {
     rail: collection(ground.rail.map(({ color, lines }) => feature({ type: "MultiLineString", coordinates: lines }, { color }))),
@@ -49,7 +38,7 @@ export function fixedOverlays(ground: Ground, { stations }: Region, options: Opt
         return yen === undefined ? [] : feature({ type: "MultiPolygon", coordinates: rings.map((ring) => [ring]) }, { step: stepOf(yen) });
       }),
     ),
-    names: collection(stations.map((s) => pointAt(s, { name: s.name, n: s.lines.length }))),
+    names: collection(stations.map((s) => pointAt(s, { name: s.name, label: names.station(s.name).replace(/（.*/, ""), n: s.lines.length }))),
     towns: collection([...cities, ...wards]),
   };
 }

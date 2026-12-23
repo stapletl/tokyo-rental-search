@@ -61,7 +61,7 @@ export interface SearchState {
 export type SearchAction =
   /** `still`: chosen on the map, which then keeps its view. */
   | { type: "filter"; args: SearchArgs; scroll?: boolean; still?: boolean }
-  | { type: "example"; index: number }
+  | { type: "example"; index: number; question: string }
   | { type: "asking"; question: string; notice: string }
   | { type: "progress"; notice: string }
   | { type: "answered"; answer: Answer }
@@ -73,7 +73,9 @@ export type SearchAction =
   | { type: "more" }
   | { type: "everything"; more: boolean }
   | { type: "home page" }
-  | { type: "visit"; args: SearchArgs; hero: boolean };
+  | { type: "visit"; args: SearchArgs; hero: boolean; question?: string }
+  /** Homes that were being compared before the language was changed. */
+  | { type: "keep"; pinned: string[] };
 
 const PAGE = 6;
 const MORE = 12;
@@ -81,10 +83,11 @@ export const MAX_COMPARED = 4;
 /** Follow-ups see this many earlier requests. */
 const MAX_TURNS = 3;
 
-export function firstState(args: SearchArgs | null): SearchState {
+/** `question` is the first example's, which the start page has already searched for. */
+export function firstState(args: SearchArgs | null, question: string): SearchState {
   return {
-    args: args ?? EXAMPLES[0].args,
-    question: args ? "" : EXAMPLES[0].question,
+    args: args ?? EXAMPLES[0],
+    question: args ? "" : question,
     answer: "",
     notice: null,
     waiting: false,
@@ -137,8 +140,8 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
     case "filter":
       return { ...fresh(state, action.args), ...(action.still ? { moves: state.moves } : {}), scroll: action.scroll ? scrollTo("list") : null };
     case "example": {
-      const { args, question } = EXAMPLES[action.index];
-      return { ...fresh(state, args), question, lead: args.prefer, hero: false, step: "push", byHand: false, scroll: scrollTo("results") };
+      const args = EXAMPLES[action.index];
+      return { ...fresh(state, args), question: action.question, lead: args.prefer, hero: false, step: "push", byHand: false, scroll: scrollTo("results") };
     }
     case "asking":
       return { ...state, question: action.question, notice: action.notice, waiting: true, hero: false, scroll: scrollTo("results") };
@@ -172,6 +175,8 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
     case "home page":
       return { ...state, hero: true };
     case "visit":
-      return { ...fresh(state, action.args), hero: action.hero, question: action.hero ? EXAMPLES[0].question : state.question };
+      return { ...fresh(state, action.args), hero: action.hero, question: action.question ?? state.question };
+    case "keep":
+      return { ...state, pinned: action.pinned.slice(0, MAX_COMPARED) };
   }
 }

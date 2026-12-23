@@ -19,5 +19,15 @@ export interface AskRequest {
 
 export type AskErrorCode = "off" | "busy" | "daily_limit" | "refused" | "empty" | "invalid" | "failed";
 
-/** One line of the reply each, as JSON. The last is "done" or "error". */
-export type AskEvent = { type: "progress"; notice: string } | { type: "done"; answer: Answer } | { type: "error"; code: AskErrorCode };
+/** How the search is going. The page puts all but the model's own words in its own language. */
+export type Progress =
+  | { type: "words"; text: string }
+  /** `good`: these are the homes that fit well, and not all that match. */
+  | { type: "found"; homes: number; good: boolean }
+  | { type: "nothing" };
+
+/**
+ * One line of the reply each, as JSON. The last is "done" or "error".
+ * With `cutOff` the search worked, but the reply ended before the answer did, so it has no text.
+ */
+export type AskEvent = Progress | { type: "done"; answer: Answer; cutOff?: boolean } | { type: "error"; code: AskErrorCode };

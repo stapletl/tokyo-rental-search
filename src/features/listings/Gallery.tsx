@@ -7,23 +7,12 @@ import { CubeIcon, NextIcon, PreviousIcon } from "~/ui/icons.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
 import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
 
-interface Slide {
-  key: string;
-  name: string;
-  short: string;
-}
-const PLAN: Slide = { key: "plan", name: "Floor plan", short: "Plan" };
-const SIDES: Slide[] = [
-  { key: "n", name: "From the north", short: "North" },
-  { key: "e", name: "From the east", short: "East" },
-  { key: "s", name: "From the south", short: "South" },
-  { key: "w", name: "From the west", short: "West" },
-];
-const ALL: Slide = { key: "all", name: "All floors", short: "All" };
+type Slide = "plan" | "n" | "e" | "s" | "w" | "all";
+const SIDES: Slide[] = ["n", "e", "s", "w"];
 const THUMB = { width: 216, height: 144 };
 
 /** The 3D view opens on the side in the picture, or else from the south. */
-const sideOf = (slide: Slide) => (SIDES.includes(slide) ? slide.key : "s");
+const sideOf = (slide: Slide) => (SIDES.includes(slide) ? slide : "s");
 
 /**
  * The floor plan, then pictures of a 3D model made from it. The pictures are drawn one by one as the window opens:
@@ -31,11 +20,12 @@ const sideOf = (slide: Slide) => (SIDES.includes(slide) ? slide.key : "s");
  * the truth, and the caption and the small pictures follow it.
  */
 export function Gallery({ home, note }: { home: Listing; note: string }) {
-  const { tour } = useSearch();
+  const { tour, lang } = useSearch();
+  const { gallery } = lang.words.homes;
   const { viewer, round } = useViewer();
   const no3D = useNo3D();
   const plan = useFloorPlan(home);
-  const slides = no3D ? [PLAN] : [PLAN, ...SIDES, ...(home.floors_inside > 1 ? [ALL] : [])];
+  const slides: Slide[] = no3D ? ["plan"] : ["plan", ...SIDES, ...(home.floors_inside > 1 ? (["all"] as const) : [])];
   const [at, setAt] = useState(0);
   const reel = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
@@ -134,45 +124,45 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
       <div className="hero">
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would change the layout */}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a strip that scrolls has to be reachable by keyboard */}
-        <div className="reel" ref={reel} tabIndex={0} role="group" aria-label="Pictures of this home">
+        <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={gallery.label}>
           {slides.map((slide) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: "Explore in 3D" does the same
-            <figure key={slide.key} data-k={slide.key} aria-label={slide.name} onClick={() => !no3D && open(slide)}>
-              <Drawing className="photo" html={slide === PLAN ? plan : SOON} />
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the button below does the same
+            <figure key={slide} data-k={slide} aria-label={gallery[slide][0]} onClick={() => !no3D && open(slide)}>
+              <Drawing className="photo" html={slide === "plan" ? plan : SOON} />
             </figure>
           ))}
         </div>
         {!no3D && (
           <>
-            <button type="button" className="nav prev" data-step="-1" aria-label="Previous picture" onClick={() => look(at - 1)}>
+            <button type="button" className="nav prev" data-step="-1" aria-label={gallery.previous} onClick={() => look(at - 1)}>
               <PreviousIcon size={20} />
             </button>
-            <button type="button" className="nav next" data-step="1" aria-label="Next picture" onClick={() => look(at + 1)}>
+            <button type="button" className="nav next" data-step="1" aria-label={gallery.next} onClick={() => look(at + 1)}>
               <NextIcon size={20} />
             </button>
             <span className="cap" aria-live="polite">
-              {slides[at]?.name}
+              {gallery[slides[at] ?? "plan"][0]}
             </span>
-            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={sideOf(slides[at] ?? PLAN)} onClick={() => open(slides[at] ?? PLAN)}>
+            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={sideOf(slides[at] ?? "plan")} onClick={() => open(slides[at] ?? "plan")}>
               <CubeIcon />
-              Explore in 3D
+              {gallery.explore}
             </button>
           </>
         )}
       </div>
       {no3D ? (
-        <p className="s">This browser can't show 3D pictures, so here is the floor plan.</p>
+        <p className="s">{gallery.no3d}</p>
       ) : (
         <>
           <div className="thumbs" ref={thumbs}>
             {slides.map((slide, i) => (
-              <button type="button" key={slide.key} data-at={i} data-k={slide.key} aria-label={slide.name} title={slide.name} aria-current={i === at} onClick={() => look(i)}>
-                <Drawing className="photo" html={slide === PLAN ? plan : WAITING} />
-                <span>{slide.short}</span>
+              <button type="button" key={slide} data-at={i} data-k={slide} aria-label={gallery[slide][0]} title={gallery[slide][0]} aria-current={i === at} onClick={() => look(i)}>
+                <Drawing className="photo" html={slide === "plan" ? plan : WAITING} />
+                <span>{gallery[slide][1]}</span>
               </button>
             ))}
           </div>
-          <p className="s">Pictures of a 3D model made from the floor plan. {note}</p>
+          <p className="s">{gallery.note(note)}</p>
         </>
       )}
     </div>

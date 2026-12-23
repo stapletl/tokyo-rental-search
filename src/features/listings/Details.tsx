@@ -1,12 +1,11 @@
 import { Fragment, type ReactNode, useLayoutEffect, useRef } from "react";
-import { type FitPart, isAgainst, type Legs, type Listing, type MoveIn, sayReason } from "~/domain/engine/index.ts";
-import { featureName, wishName } from "~/features/search/filters.ts";
-import { areaName, capital, duration, layoutName, longDate, stationName, yen } from "~/features/search/format.ts";
-import { placeName, waysTo } from "~/features/search/results.ts";
-import { useSearch } from "~/features/search/SearchContext.tsx";
+import { type FitPart, isAgainst, type Legs, type Listing, type MoveIn } from "~/domain/engine/index.ts";
+import { wishName } from "~/features/search/filters.ts";
+import { waysTo } from "~/features/search/results.ts";
+import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { Dialog } from "~/ui/Dialog.tsx";
-import { FitBadge, Reasons, reasonsFor, Tags } from "./Card.tsx";
-import { furnitureNote, hasFeature, isHouse, layoutMeaning, MOVE_IN, tagsOf } from "./describe.ts";
+import { FitBadge, Reasons, Tags } from "./Card.tsx";
+import { furnitureNote, hasFeature, isHouse, layoutName, reasonsFor, tagsOf } from "./describe.ts";
 import { Gallery } from "./Gallery.tsx";
 
 type Row = [name: string, value: ReactNode, note?: string];
@@ -26,150 +25,167 @@ const Facts = ({ rows }: { rows: Row[] }) => (
 
 /** What a fit score is made of, the heaviest part first. */
 function WhyFit({ fit, parts }: { fit?: number; parts: FitPart[] }) {
-  if (!parts.length) return null;
+  const { lang } = useSearch();
+  const { homes } = lang.words;
+  if (!parts.length || fit === undefined) return null;
   const sorted = [...parts].sort((a, b) => b[2] - a[2]);
   const heaviest = sorted[0][2];
-  const most = heaviest > sorted[sorted.length - 1][2] ? sorted.filter((p) => p[2] === heaviest).map((p) => wishName(p[0])) : [];
-  const relative = sorted.filter(([k]) => k === "cheap" || k === "spacious").map(([k]) => wishName(k));
+  const most = heaviest > sorted[sorted.length - 1][2] ? sorted.filter((p) => p[2] === heaviest).map((p) => wishName(p[0], lang)) : [];
+  const relative = sorted.filter(([k]) => k === "cheap" || k === "spacious").map(([k]) => wishName(k, lang));
   return (
     <>
-      <h4>Why {fit}% fit</h4>
+      <h4>{homes.whyFit(fit)}</h4>
       <dl className="parts">
         {sorted.map(([wish, score]) => (
           <Fragment key={wish}>
-            <dt>{wishName(wish)}</dt>
+            <dt>{wishName(wish, lang)}</dt>
             <i style={{ "--v": score.toFixed(1) } as React.CSSProperties} />
-            <dd>{Math.round(score)} of 10</dd>
+            <dd>{homes.ofTen(Math.round(score))}</dd>
           </Fragment>
         ))}
       </dl>
-      <p className="s">
-        Scored only on what is chosen under “What matters most?”. Filters such as price don't count, and one weak point pulls the total down.
-        {most.length > 0 && ` ${most.join(" and ")} ${most.length > 1 ? "count" : "counts"} most here.`}
-        {relative.length > 0 && ` ${relative.join(" and ")} ${relative.length > 1 ? "are" : "is"} judged against the other matches.`}
-      </p>
+      <p className="s">{homes.fitNote(most, relative)}</p>
     </>
   );
 }
 
 function GettingThere({ home }: { home: Listing }) {
-  const { catalogue, results } = useSearch();
+  const { catalogue, results, lang } = useSearch();
+  const { homes, format } = lang.words;
+  const { duration } = format;
   const { commute_to: dest, near } = results.args;
   if (!dest && !near) return null;
   const legs = ({ walk, bike }: Legs): Row[] => [
-    ["On foot", duration(walk)],
-    ["By bike", duration(bike)],
+    [homes.onFoot, duration(walk)],
+    [homes.byBike, duration(bike)],
   ];
   const trip = dest ? catalogue.engine.trip(home, dest) : undefined;
   return (
     <>
       {dest && trip && (
         <>
-          <h4>Getting to {stationName(dest)}</h4>
-          <Facts rows={[...(trip.train ? [["By train", duration(trip.train), "Door to station, waiting included"] as Row] : []), ...legs(trip)]} />
+          <h4>{homes.gettingTo(lang.names.stop(dest))}</h4>
+          <Facts rows={[...(trip.train ? [[homes.byTrain, duration(trip.train), homes.byTrainNote] as Row] : []), ...legs(trip)]} />
         </>
       )}
       {near && (
         <>
-          <h4>Getting to {placeName(near)}</h4>
+          <h4>{homes.gettingTo(near.place ?? homes.point)}</h4>
           <Facts rows={legs(catalogue.engine.legs(home, near))} />
         </>
       )}
-      <p className="s">All times are estimates.</p>
+      <p className="s">{homes.estimates}</p>
     </>
   );
 }
 
-const MoveInCost = ({ total, parts }: MoveIn) => (
-  <>
-    <h4>Move-in cost</h4>
-    <dl>
-      {(Object.entries(parts) as [keyof MoveIn["parts"], number][]).map(([part, amount]) => (
-        <Fragment key={part}>
-          <dt>
-            {MOVE_IN[part][0]}
-            <small>{MOVE_IN[part][1]}</small>
-          </dt>
-          <dd>{yen(amount)}</dd>
-        </Fragment>
-      ))}
-      <dt className="tot">Total</dt>
-      <dd className="tot">{yen(total)}</dd>
-    </dl>
-  </>
-);
+function MoveInCost({ total, parts }: MoveIn) {
+  const { homes, format } = useWords();
+  return (
+    <>
+      <h4>{homes.moveInCost}</h4>
+      <dl>
+        {(Object.entries(parts) as [keyof MoveIn["parts"], number][]).map(([part, amount]) => (
+          <Fragment key={part}>
+            <dt>
+              {homes.moveIn[part][0]}
+              <small>{homes.moveIn[part][1]}</small>
+            </dt>
+            <dd>{format.yen(amount)}</dd>
+          </Fragment>
+        ))}
+        <dt className="tot">{homes.total}</dt>
+        <dd className="tot">{format.yen(total)}</dd>
+      </dl>
+    </>
+  );
+}
 
 function Home({ id }: { id: string }) {
-  const { catalogue, state, results, pin, showOnMap } = useSearch();
+  const { catalogue, state, results, pin, showOnMap, lang } = useSearch();
+  const { words, names } = lang;
+  const { homes, format } = words;
   const { engine } = catalogue;
   const { args } = results;
   const home = catalogue.home(id);
   const facts = engine.get({ id });
   const summary = engine.summary(home, args.commute_to, args, results.fitOf(home));
   const why = results.picks.find((p) => p.id === id)?.why;
+  const building = names.building(home.building);
+  const [before, station, after] = homes.address(names.address(home.ward), home.walk_minutes, names.station(home.station));
+  const meaning = homes.layoutMeaning(home.layout);
   const pinned = state.pinned.includes(id);
   const house = isHouse(home.home_type);
-  const others = home.features.filter((f) => f !== "elevator" && f !== "separate bath and toilet").map(featureName);
+  const others = home.features.filter((f) => f !== "elevator" && f !== "separate bath and toilet");
   // Good things first, whatever they are.
   const nearby = engine.around(home, args).sort((a, b) => Number(isAgainst(a)) - Number(isAgainst(b)));
 
   return (
     <article data-home={id}>
-      <Gallery home={home} note={furnitureNote(home)} />
+      <Gallery home={home} note={furnitureNote(home, words)} />
       <div className="body">
         <p className="addr" style={{ marginTop: 0 }}>
-          {areaName(home.ward)}, {home.walk_minutes} min walk to <span>{home.station}</span>
+          {before}
+          <span>{station}</span>
+          {after}
         </p>
         <div className="cost">
           <p className="yen">
-            {yen(facts.monthly_total)}
-            <span> a month</span>
+            {format.price(facts.monthly_total)}
+            <span>{homes.month.wide}</span>
           </p>
           <FitBadge fit={summary.fit} />
         </div>
         <p className="facts">
-          <span>{layoutName(home)}</span> <span>{home.size_m2} m²</span> {home.floors_inside > 1 && <span>{home.floors_inside} floors</span>} <span>Built {home.year_built}</span>
+          <span>{layoutName(home, words)}</span> <span>{format.size(home.size_m2)}</span> {home.floors_inside > 1 && <span>{homes.floorsInside(home.floors_inside)}</span>}{" "}
+          <span>{homes.built(home.year_built)}</span>
         </p>
         <p className="s" style={{ marginTop: -4 }}>
-          {layoutMeaning(home.layout)}.<br />
-          Rent {yen(home.rent)} plus {yen(home.management_fee)} management fee.
+          {meaning}
+          {meaning && <br />}
+          {homes.rent(home.rent, home.management_fee)}
         </p>
         {why && <p className="why">{why}</p>}
-        <Reasons list={reasonsFor(engine.reasonsFor(home, args), waysTo(catalogue, home, args))} />
-        <Tags list={tagsOf(summary, true)} />
+        <Reasons list={reasonsFor(engine.reasonsFor(home, args), waysTo(catalogue, home, args), lang)} />
+        <Tags list={tagsOf(summary, words, true)} />
         <WhyFit fit={summary.fit} parts={results.partsOf(home)} />
-        <h4>The home</h4>
+        <h4>{homes.theHome}</h4>
         <Facts
           rows={[
             ...(house
-              ? [["Floors", home.floors_in_building] as Row]
-              : [["Floor", `${home.floor} of ${home.floors_in_building}`] as Row, ["Elevator", hasFeature(home, "elevator") ? "Yes" : "No"] as Row]),
-            ["Bath and toilet", hasFeature(home, "separate bath and toilet") ? "Separate" : "In the same room"],
-            ["Available from", longDate(home.available_from)],
+              ? [[homes.floors, homes.floorsIn(home.floors_in_building)] as Row]
+              : [[homes.floor, homes.floorOf(home.floor, home.floors_in_building)] as Row, [homes.elevator, hasFeature(home, "elevator") ? homes.yes : homes.no] as Row]),
+            [homes.bath, hasFeature(home, "separate bath and toilet") ? homes.bathSeparate : homes.bathTogether],
+            [homes.availableFrom, format.date(home.available_from)],
           ]}
         />
         <GettingThere home={home} />
         <MoveInCost {...facts.move_in} />
-        <h4>What's nearby</h4>
+        <h4>{homes.nearby}</h4>
         <ul className="because">
-          {nearby.map(sayReason).map((text) => (
-            <li className="meh" key={text}>
-              {text}
-            </li>
-          ))}
+          {nearby
+            .map((r) => homes.reason(r, names))
+            .map((text) => (
+              <li className="meh" key={text}>
+                {text}
+              </li>
+            ))}
         </ul>
-        <h4>Also good to know</h4>
+        <h4>{homes.goodToKnow}</h4>
         <p className="facts">
-          {capital(facts.home_type)}. {others.length > 0 && `${capital(others.join(", "))}. `}
-          {facts.lines.length === 1 ? "One line" : `${facts.lines.length} lines`} at {home.station}: {facts.lines.join(", ")}.
+          {homes.sentences([
+            homes.about[home.home_type],
+            ...(others.length ? [homes.features(others)] : []),
+            homes.lines(names.station(home.station), facts.lines.map(names.line)),
+          ])}
         </p>
-        <p className="s">Sample home {id}.</p>
+        <p className="s">{homes.sample(id)}</p>
         <div className="acts">
-          <button type="button" data-pin={id} aria-pressed={pinned} aria-label={`${pinned ? "Comparing" : "Compare"} ${home.building}`} onClick={() => pin(id)}>
-            {pinned ? "Comparing" : "Compare"}
+          <button type="button" data-pin={id} aria-pressed={pinned} aria-label={homes.compareOf(building, pinned)} onClick={() => pin(id)}>
+            {pinned ? homes.buttons.comparing : homes.buttons.compare}
           </button>
-          <button type="button" data-map={id} aria-label={`Show ${home.building} on the map`} title="Show on the map" onClick={() => showOnMap(id)}>
-            Show on the map
+          <button type="button" data-map={id} aria-label={homes.mapOf(building)} title={homes.buttons.map} onClick={() => showOnMap(id)}>
+            {homes.buttons.map}
           </button>
         </div>
       </div>
@@ -179,7 +195,7 @@ function Home({ id }: { id: string }) {
 
 /** One home in full, over the list or the map. */
 export function DetailsDialog({ id, onClose }: { id: string | null; onClose(): void }) {
-  const { catalogue } = useSearch();
+  const { catalogue, lang } = useSearch();
   const body = useRef<HTMLDivElement>(null);
   const last = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -193,7 +209,7 @@ export function DetailsDialog({ id, onClose }: { id: string | null; onClose(): v
       });
   }, [id]);
   return (
-    <Dialog id="sheet" title={id ? catalogue.home(id).building : ""} open={id !== null} onClose={onClose}>
+    <Dialog id="sheet" title={id ? lang.names.building(catalogue.home(id).building) : ""} open={id !== null} onClose={onClose}>
       <div className="scroll" id="s-body" ref={body}>
         {id && <Home key={id} id={id} />}
       </div>

@@ -2,27 +2,28 @@ import { type CSSProperties, useRef } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import { isHouse } from "~/features/listings/describe.ts";
 import { Drawing, useFloorPlan } from "~/features/listings/FloorPlan.tsx";
-import { useSearch } from "~/features/search/SearchContext.tsx";
+import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { Dialog } from "~/ui/Dialog.tsx";
 import { compareRows } from "./rows.ts";
 
 function HomeHeading({ home, onOpen }: { home: Listing; onOpen(): void }) {
   const plan = useFloorPlan(home);
+  const { words, names } = useSearch().lang;
+  const { compare } = words.homes;
   return (
     <th>
       <button type="button" className="link" data-open={home.id} onClick={onOpen}>
         <Drawing className="plan" html={plan} />
-        <span>{home.building}</span>
+        <span>{names.building(home.building)}</span>
       </button>
-      <small>
-        {isHouse(home.home_type) ? "House" : `Floor ${home.floor}`}, {home.layout}
-      </small>
+      <small>{isHouse(home.home_type) ? compare.house(home.layout) : compare.onFloor(home.floor, home.layout)}</small>
     </th>
   );
 }
 
 function Table({ onClose }: { onClose(): void }) {
-  const { catalogue, results, state, pin, openHome } = useSearch();
+  const { catalogue, results, state, pin, openHome, lang } = useSearch();
+  const { compare } = lang.words.homes;
   const box = useRef<HTMLDivElement>(null);
   const { commute_to } = results.args;
   const comparison = catalogue.engine.compare({ ids: state.pinned, ...(commute_to ? { commute_to } : {}) });
@@ -47,7 +48,7 @@ function Table({ onClose }: { onClose(): void }) {
             </tr>
           </thead>
           <tbody>
-            {compareRows(catalogue, results, comparison).map(({ name, cells }) => (
+            {compareRows(catalogue, results, comparison, lang).map(({ name, cells }) => (
               <tr key={name}>
                 <th>{name}</th>
                 {cells.map(({ text, best }, i) => (
@@ -70,7 +71,7 @@ function Table({ onClose }: { onClose(): void }) {
                       setTimeout(() => box.current?.querySelector("button")?.focus());
                     }}
                   >
-                    Remove
+                    {compare.remove}
                   </button>
                 </td>
               ))}
@@ -78,17 +79,15 @@ function Table({ onClose }: { onClose(): void }) {
           </tbody>
         </table>
       </div>
-      <p className="s">
-        A tick marks the best in each row. The real monthly cost spreads the fees you don't get back over two years. It assumes the deposit is returned in full and there are no
-        renewal fees.
-      </p>
+      <p className="s">{compare.note}</p>
     </div>
   );
 }
 
 export function CompareDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+  const { compare } = useWords().homes;
   return (
-    <Dialog id="compare" title="Compare homes" open={open} onClose={onClose} style={{ "--w": "760px" } as CSSProperties}>
+    <Dialog id="compare" title={compare.title} open={open} onClose={onClose} style={{ "--w": "760px" } as CSSProperties}>
       <Table onClose={onClose} />
     </Dialog>
   );

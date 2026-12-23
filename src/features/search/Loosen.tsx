@@ -5,7 +5,8 @@ import { useKeptFocus } from "./useKeptFocus.ts";
 
 /** When little or nothing matches: which filter to drop, and how many homes that would bring. */
 export function Loosen() {
-  const { state, results, filter } = useSearch();
+  const { state, results, filter, lang } = useSearch();
+  const { page, filters } = lang.words;
   const { loosen, passed } = results;
   const box = useRef<HTMLDivElement>(null);
   const keepFocus = useKeptFocus(box, ".ctl [data-filters]");
@@ -14,11 +15,7 @@ export function Loosen() {
     <div id="loose">
       {shown && (
         <>
-          <p>
-            {!loosen.length
-              ? "No home has all of these, and removing any one of them doesn't help."
-              : `${passed ? "Only a few homes match." : "No home has all of these."} Drop one to see more:`}
-          </p>
+          <p>{!loosen.length ? page.loosen.hopeless : passed ? page.loosen.few : page.loosen.none}</p>
           <div ref={box}>
             {loosen.map(({ key, label, homes }) => (
               <button
@@ -43,7 +40,7 @@ export function Loosen() {
                   filter({});
                 }}
               >
-                Clear all filters
+                {filters.clearFilters}
               </button>
             )}
           </div>

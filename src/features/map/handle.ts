@@ -1,4 +1,5 @@
 import type { Engine, Listing, Options, Region, SearchArgs } from "~/domain/engine/index.ts";
+import type { Lang } from "~/i18n/index.ts";
 
 /** What the map draws. */
 export interface Places {
@@ -7,7 +8,8 @@ export interface Places {
   dest?: string;
   picks: { id: string }[];
   pinned: string[];
-  noun: string;
+  /** Every home on the map fits well. */
+  allGood: boolean;
   total: string;
   /** What a star on a pin means. */
   best: string;
@@ -47,8 +49,7 @@ export interface MapSetup {
   engine: Engine;
   opt: Options;
   esc(text: unknown): string;
-  yen(n: number): string;
-  plural(n: number, word: string): string;
+  lang: Lang;
   /** The small card of a home in the strip under the map, as HTML. */
   mini(home: Listing): string;
   placeless(args: SearchArgs): SearchArgs;

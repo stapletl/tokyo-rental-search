@@ -2,8 +2,8 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import { Dialog } from "~/ui/Dialog.tsx";
 import { Chips, Wishes } from "./Controls.tsx";
-import { FIELDS, type Field, type FieldKey, fieldValue, isTicked, otherFilters, TICKS, valueLabel, withField, withTick } from "./filters.ts";
-import { useSearch } from "./SearchContext.tsx";
+import { choicesFor, FIELDS, type FieldKey, fieldValue, isTicked, otherFilters, TICKS, valueLabel, withField, withTick } from "./filters.ts";
+import { useSearch, useWords } from "./SearchContext.tsx";
 import { similarStations } from "./stations.ts";
 
 const EARLIEST = "2026-12-01";
@@ -21,40 +21,47 @@ function useCommitted(input: RefObject<HTMLInputElement | null>, commit: (value:
   }, [input]);
 }
 
-function SelectField({ field, args, onChange }: { field: Field; args: SearchArgs; onChange(value: string): void }) {
-  const { engine } = useSearch().catalogue;
-  const value = fieldValue(field.key, args);
-  const known = field.choices ? field.choices.some(([v]) => v === value) : [...engine.regions, ...engine.wards].includes(value);
+function SelectField({ field, args, onChange }: { field: FieldKey; args: SearchArgs; onChange(value: string): void }) {
+  const { catalogue, lang } = useSearch();
+  const { engine } = catalogue;
+  const { filters } = lang.words;
+  const { area } = lang.names;
+  const value = fieldValue(field, args);
+  const choices = choicesFor(field, lang);
+  const known = choices ? choices.some(([v]) => v === value) : [...engine.regions, ...engine.wards].includes(value);
   return (
-    <select id={`h-${field.key}`} data-k={field.key} value={value} disabled={field.key === "max_commute_minutes" && !args.commute_to} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{field.none ?? "Any"}</option>
-      {field.choices?.map(([v, label]) => (
+    <select id={`h-${field}`} data-k={field} value={value} disabled={field === "max_commute_minutes" && !args.commute_to} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{field === "pet" ? filters.noPet : filters.any}</option>
+      {choices?.map(([v, label]) => (
         <option key={v} value={v}>
           {label}
         </option>
       ))}
-      {field.key === "areas" &&
+      {field === "areas" &&
         engine.regions.map((region) => (
-          <optgroup key={region} label={region}>
-            <option value={region}>All of {region}</option>
+          <optgroup key={region} label={area(region)}>
+            <option value={region}>{filters.allOf(area(region))}</option>
             {engine.wards
               .filter((ward) => engine.wardRegion.get(ward) === region)
               .map((ward) => (
-                <option key={ward}>{ward}</option>
+                <option key={ward} value={ward}>
+                  {area(ward)}
+                </option>
               ))}
           </optgroup>
         ))}
       {/* The model can choose values that are not on the list. */}
-      {value && !known && <option value={value}>{valueLabel(field.key, args)}</option>}
+      {value && !known && <option value={value}>{valueLabel(field, args, lang)}</option>}
     </select>
   );
 }
 
 function StationField({ args, error, onChange }: { args: SearchArgs; error: boolean; onChange(value: string): void }) {
-  const { region } = useSearch().catalogue;
+  const { catalogue, lang } = useSearch();
+  const { station } = lang.names;
   const input = useRef<HTMLInputElement>(null);
   useCommitted(input, onChange);
-  const value = args.commute_to ?? "";
+  const value = args.commute_to ? station(args.commute_to) : "";
   useEffect(() => {
     if (input.current) input.current.value = value;
   }, [value]);
@@ -66,14 +73,14 @@ function StationField({ args, error, onChange }: { args: SearchArgs; error: bool
         ref={input}
         defaultValue={value}
         list="stations"
-        placeholder="Any station"
+        placeholder={lang.words.filters.anyStation}
         autoComplete="off"
         aria-describedby="h-err"
         aria-invalid={error || undefined}
       />
       <datalist id="stations">
-        {region.stations.map((s) => (
-          <option key={s.name} value={s.name} />
+        {catalogue.region.stations.map((s) => (
+          <option key={s.name} value={station(s.name)} />
         ))}
       </datalist>
     </>
@@ -92,7 +99,8 @@ function DateField({ args, onChange }: { args: SearchArgs; onChange(value: strin
 
 /** `field`: the one to start at, for a link such as "Choose a station". */
 function Form({ field: startAt }: { field?: FieldKey }) {
-  const { catalogue, state, filter } = useSearch();
+  const { catalogue, state, filter, lang } = useSearch();
+  const { filters } = lang.words;
   const { args } = state;
   const [unknown, setUnknown] = useState<string | null>(null);
   const problem = useRef<HTMLDivElement>(null);
@@ -125,21 +133,19 @@ function Form({ field: startAt }: { field?: FieldKey }) {
   return (
     <div className="dbody">
       <section>
-        <h3 id="f-want">What matters most?</h3>
+        <h3 id="f-want">{filters.matters}</h3>
         <Wishes className="pills" labelledBy="f-want" />
       </section>
       <section>
-        <h3>Must have</h3>
+        <h3>{filters.mustHave}</h3>
         <div className="grid" id="hand">
           {FIELDS.map((field) => (
-            <FieldRow key={field.key} field={field} args={args} invalid={unknown !== null} onChange={(value) => change(field.key, value)}>
-              {field.key === "max_commute_minutes" && (
+            <FieldRow key={field} field={field} args={args} invalid={unknown !== null} onChange={(value) => change(field, value)}>
+              {field === "max_commute_minutes" && (
                 <div id="h-err" role="alert" ref={problem}>
                   {unknown !== null && (
                     <>
-                      <p>
-                        We don't know a station called “{unknown}”. {suggestions.length ? "Did you mean one of these?" : "Pick one from the list as you type."}
-                      </p>
+                      <p>{filters.unknownStation(unknown, suggestions.length > 0)}</p>
                       {suggestions.length > 0 && (
                         <div className="ticks">
                           {suggestions.map((name) => (
@@ -153,7 +159,7 @@ function Form({ field: startAt }: { field?: FieldKey }) {
                                 setTimeout(() => document.getElementById("h-max_commute_minutes")?.focus());
                               }}
                             >
-                              {name}
+                              {lang.names.station(name)}
                             </button>
                           ))}
                         </div>
@@ -168,17 +174,17 @@ function Form({ field: startAt }: { field?: FieldKey }) {
       </section>
       <section>
         <div className="ticks" id="ticks">
-          {TICKS.map(([k, label]) => (
+          {TICKS.map((k) => (
             <label className="pill tick" key={k}>
               <input type="checkbox" data-k={k} checked={isTicked(args, k)} onChange={(e) => filter(withTick(args, k, e.target.checked))} />
-              {label}
+              {filters.ticks[k]}
             </label>
           ))}
         </div>
       </section>
       {others.length > 0 && (
         <section id="also">
-          <h3>Also set</h3>
+          <h3>{filters.alsoSet}</h3>
           <Chips id="also-chips" className="ticks" keys={others} fallback="#filters .close" />
         </section>
       )}
@@ -186,15 +192,28 @@ function Form({ field: startAt }: { field?: FieldKey }) {
   );
 }
 
-function FieldRow({ field, args, invalid, onChange, children }: { field: Field; args: SearchArgs; invalid: boolean; onChange(value: string): void; children?: React.ReactNode }) {
+function FieldRow({
+  field,
+  args,
+  invalid,
+  onChange,
+  children,
+}: {
+  field: FieldKey;
+  args: SearchArgs;
+  invalid: boolean;
+  onChange(value: string): void;
+  children?: React.ReactNode;
+}) {
+  const { fields } = useWords().filters;
   return (
     <>
       {/* biome-ignore lint/a11y/noLabelWithoutControl: each branch holds one field */}
       <label>
-        {field.label}
-        {field.key === "commute_to" ? (
+        {fields[field]}
+        {field === "commute_to" ? (
           <StationField args={args} error={invalid} onChange={onChange} />
-        ) : field.key === "available_by" ? (
+        ) : field === "available_by" ? (
           <DateField args={args} onChange={onChange} />
         ) : (
           <SelectField field={field} args={args} onChange={onChange} />
@@ -207,12 +226,13 @@ function FieldRow({ field, args, invalid, onChange, children }: { field: Field; 
 
 export function FiltersDialog({ open, field, onClose, onShow }: { open: boolean; field?: FieldKey; onClose(): void; onShow(): void }) {
   const { results, filter } = useSearch();
+  const { filters } = useWords();
   return (
-    <Dialog id="filters" title="Filters" open={open} onClose={onClose}>
+    <Dialog id="filters" title={filters.title} open={open} onClose={onClose}>
       <Form field={field} />
       <div className="dfoot">
         <button type="button" className="link" data-clear="" onClick={() => filter({})}>
-          Clear all
+          {filters.clearAll}
         </button>
         <button type="button" className="go2" data-close="" id="f-show" onClick={onShow}>
           {results.showButton}

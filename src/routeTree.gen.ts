@@ -13,6 +13,8 @@ import { Route as FinderRouteImport } from './routes/_finder'
 import { Route as FinderIndexRouteImport } from './routes/_finder/index'
 import { Route as FinderSearchRouteImport } from './routes/_finder/search'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
+import { Route as FinderJaIndexRouteImport } from './routes/_finder/ja.index'
+import { Route as FinderJaSearchRouteImport } from './routes/_finder/ja.search'
 
 const FinderRoute = FinderRouteImport.update({
   id: '/_finder',
@@ -33,16 +35,30 @@ const ApiAskRoute = ApiAskRouteImport.update({
   path: '/api/ask',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinderJaIndexRoute = FinderJaIndexRouteImport.update({
+  id: '/ja/',
+  path: '/ja/',
+  getParentRoute: () => FinderRoute,
+} as any)
+const FinderJaSearchRoute = FinderJaSearchRouteImport.update({
+  id: '/ja/search',
+  path: '/ja/search',
+  getParentRoute: () => FinderRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof FinderIndexRoute
   '/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
+  '/ja/search': typeof FinderJaSearchRoute
+  '/ja/': typeof FinderJaIndexRoute
 }
 export interface FileRoutesByTo {
   '/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
   '/': typeof FinderIndexRoute
+  '/ja/search': typeof FinderJaSearchRoute
+  '/ja': typeof FinderJaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -50,13 +66,22 @@ export interface FileRoutesById {
   '/_finder/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
   '/_finder/': typeof FinderIndexRoute
+  '/_finder/ja/search': typeof FinderJaSearchRoute
+  '/_finder/ja/': typeof FinderJaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/search' | '/api/ask'
+  fullPaths: '/' | '/search' | '/api/ask' | '/ja/search' | '/ja/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/search' | '/api/ask' | '/'
-  id: '__root__' | '/_finder' | '/_finder/search' | '/api/ask' | '/_finder/'
+  to: '/search' | '/api/ask' | '/' | '/ja/search' | '/ja'
+  id:
+    | '__root__'
+    | '/_finder'
+    | '/_finder/search'
+    | '/api/ask'
+    | '/_finder/'
+    | '/_finder/ja/search'
+    | '/_finder/ja/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,17 +119,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAskRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_finder/ja/': {
+      id: '/_finder/ja/'
+      path: '/ja'
+      fullPath: '/ja/'
+      preLoaderRoute: typeof FinderJaIndexRouteImport
+      parentRoute: typeof FinderRoute
+    }
+    '/_finder/ja/search': {
+      id: '/_finder/ja/search'
+      path: '/ja/search'
+      fullPath: '/ja/search'
+      preLoaderRoute: typeof FinderJaSearchRouteImport
+      parentRoute: typeof FinderRoute
+    }
   }
 }
 
 interface FinderRouteChildren {
   FinderSearchRoute: typeof FinderSearchRoute
   FinderIndexRoute: typeof FinderIndexRoute
+  FinderJaSearchRoute: typeof FinderJaSearchRoute
+  FinderJaIndexRoute: typeof FinderJaIndexRoute
 }
 
 const FinderRouteChildren: FinderRouteChildren = {
   FinderSearchRoute: FinderSearchRoute,
   FinderIndexRoute: FinderIndexRoute,
+  FinderJaSearchRoute: FinderJaSearchRoute,
+  FinderJaIndexRoute: FinderJaIndexRoute,
 }
 
 const FinderRouteWithChildren =

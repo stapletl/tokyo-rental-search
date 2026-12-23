@@ -450,7 +450,7 @@
     display: none;
   }
   #map:not(.full) .m-tap::after {
-    content: "Open the map";
+    content: attr(data-open);
     position: absolute;
     right: 12px;
     bottom: 12px;
@@ -462,7 +462,7 @@
     border-radius: 99px;
   }
   #map:not(.full) .m-tap[aria-busy="true"]::after {
-    content: "Opening the map…";
+    content: attr(data-opening);
   }
 }
 .mapped {

@@ -1,0 +1,61 @@
+import { format, plural } from "./format.ts";
+
+const { count } = format;
+
+export const page = {
+  title: "Tokyo rental search demo",
+  description:
+    "Describe the Tokyo home you want in your own words, and see matches on a map with floor plans, move-in costs and commute times. A prototype: all 1,500 homes are made up.",
+  notFound: "There is nothing here",
+  toSearch: "Go to the search",
+  brand: "Tokyo rental search",
+  brandLabel: "Tokyo rental search, back to the start page",
+  sampleData: "Sample data",
+  /** The other language, in that language. */
+  switchTo: "日本語",
+  heading: "Describe the Tokyo home you want",
+  lead: "Say it in your own words. AI finds the matches.",
+  prototype: (homes: number) => `Independent prototype. All ${count(homes)} homes are made up. Their spread, sizes and prices follow real leasing figures.`,
+  skip: "Skip to the homes",
+  close: "Close",
+
+  question: "What are you looking for?",
+  search: "Search",
+  examplesLabel: "Example searches",
+  orTry: "Or try one of these",
+  try: "Try:",
+  /** In the order of EXAMPLES in features/search/examples.ts, which has their filters. */
+  examples: [
+    { name: "Quiet, near nightlife", question: "A quiet area that is close to nightlife, under ¥150,000" },
+    { name: "Village feel", question: "Somewhere that feels like an old village, with good cafés, for under ¥130,000" },
+    { name: "Quiet, with a cat", question: "A quiet place for me and my cat, under ¥250,000 a month, within 40 minutes of Shibuya" },
+    { name: "Family house", question: "A house with parking and three bedrooms, under ¥250,000, within an hour of Tokyo Station" },
+    { name: "Yokohama waterfront", question: "A one-bedroom or bigger in Yokohama near the water, up to ¥180,000" },
+    { name: "Short trip to Otemachi", question: "A studio under ¥90,000 with the shortest possible trip to Otemachi" },
+    { name: "Low upfront cost", question: "I can only pay ¥250,000 up front and I don't want to pay key money" },
+    { name: "A tough one", question: "Two bedrooms in Shibuya that take a dog, under ¥300,000" },
+  ],
+
+  homes: (n: number) => plural(n, "home"),
+  goodFits: (n: number) => plural(n, "good fit"),
+  closest: (n: number) => plural(n, "closest home"),
+  matches: (n: number) => `${plural(n, "home")} ${n === 1 ? "matches" : "match"}`,
+  ofMatches: (n: number) => `of ${count(n)} matches`,
+  ofHomes: (n: number) => `of ${count(n)} homes`,
+  nothing: "Nothing matches all of that",
+  show: (what: string) => `Show ${what}`,
+  noneToShow: "No homes match",
+  topPicks: "Top picks",
+  moreHomes: "More homes",
+  weakerFits: "Weaker fits",
+  bestFits: "Best fits",
+  sorting: (what: string) => `Sorting the ${what}.`,
+  sortAll: (n: number) => `Sort all ${count(n)} matches`,
+  showWeaker: (n: number) => `Show ${count(n)} more that fit less well`,
+  showMore: (n: number, left: number) => `Show ${n} more (${count(left)} left)`,
+  loosen: {
+    hopeless: "No home has all of these, and removing any one of them doesn't help.",
+    few: "Only a few homes match. Drop one to see more:",
+    none: "No home has all of these. Drop one to see more:",
+  },
+};

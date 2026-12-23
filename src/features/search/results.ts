@@ -1,8 +1,8 @@
 // Works out what the page shows for a search. No React here, so it can be tested on its own.
 import { type FitPart, GOOD_FIT, type Listing, type Match, type SearchArgs, type Sort, type Summary } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
-import { activeFilters, type ChipKey, filterLabel, SORTS, sortOf } from "./filters.ts";
-import { count, duration, plural, stationName } from "./format.ts";
+import type { Lang } from "~/i18n/index.ts";
+import { activeFilters, type ChipKey, filterLabel, sortOf } from "./filters.ts";
 import type { Pick, SearchState } from "./state.ts";
 
 export interface Part {
@@ -38,13 +38,15 @@ export interface MapInfo {
   /** Homes that stand out: the model's picks, or else the five best fits. */
   stars: string[];
   starLabel: string;
-  noun: string;
+  /** Every home on the map fits well. */
+  allGood: boolean;
   total: string;
 }
 
 type Input = { [K in "args" | "picks" | "limit" | "everything" | "resorted"]: SearchState[K] };
 
-export function resultsOf({ engine, home }: Catalogue, { args, picks, limit, everything, resorted }: Input): Results {
+export function resultsOf({ engine, home }: Catalogue, { args, picks, limit, everything, resorted }: Input, lang: Lang): Results {
+  const { page, map: mapWords } = lang.words;
   const match = engine.match(args, everything);
   const { hits, dest, passed, fits, good } = match;
   const sort = sortOf(args);
@@ -66,39 +68,38 @@ export function resultsOf({ engine, home }: Catalogue, { args, picks, limit, eve
     args,
     sort,
     order,
-    parts: partsIn(shown, chosen.length && order.length > chosen.length ? chosen.length : -1, weakAt, sort),
+    parts: partsIn(shown, chosen.length && order.length > chosen.length ? chosen.length : -1, weakAt, sort, lang),
     shown: shown.length,
     passed,
     dest,
-    heading: headingFor(match, narrowed),
-    showButton: passed ? (fits && good ? `Show ${plural(good, "good fit")}` : `Show ${plural(fits ? hits.length : passed, "home")}`) : "No homes match",
-    loosen: (match.loosen ?? []).map((x) => ({ key: x.drop, label: `Without “${filterLabel(x.drop, args)}”`, homes: plural(x.matches_without_it, "home") })),
-    weaker: left > 0 && (onTop || order.length <= limit) ? { hidden: left, onTop, listed: plural(hits.length, good ? "good fit" : "closest home") } : null,
+    heading: headingFor(match, narrowed, lang),
+    showButton: passed ? page.show(fits && good ? page.goodFits(good) : page.homes(fits ? hits.length : passed)) : page.noneToShow,
+    loosen: (match.loosen ?? []).map((x) => ({ key: x.drop, label: lang.words.filters.without(filterLabel(x.drop, args, lang)), homes: page.homes(x.matches_without_it) })),
+    weaker: left > 0 && (onTop || order.length <= limit) ? { hidden: left, onTop, listed: (good ? page.goodFits : page.closest)(hits.length) } : null,
     picks,
     map: {
       stars: picks.length ? picks.map((p) => p.id) : fits ? (sort === "best_fit" ? hits : engine.match({ ...args, sort: "best_fit" }).hits).slice(0, 5).map((l) => l.id) : [],
-      starLabel: picks.length ? "Top picks" : fits ? "Best fits" : "",
-      noun: fits && good && good === hits.length ? "good fit" : "home",
-      total: fits && good ? `${plural(good, "good fit")}${good < hits.length ? ` of ${count(hits.length)} homes` : ""}` : plural(hits.length, "home"),
+      starLabel: picks.length ? page.topPicks : fits ? page.bestFits : "",
+      allGood: !!fits && good === hits.length,
+      total: !fits || !good ? page.homes(hits.length) : good < hits.length ? mapWords.goodOf(good, hits.length) : page.goodFits(good),
     },
     fitOf,
     partsOf: (l) => (fits?.has(l.id) ? (match.parts?.(l) ?? []) : []),
   };
 }
 
-function headingFor({ passed, fits, good, hits }: Match, narrowed: boolean): Results["heading"] {
-  if (!passed) return { text: "Nothing matches all of that" };
-  const matches = `${plural(passed, "home")} ${passed === 1 ? "matches" : "match"}`;
-  if (!fits) return { text: narrowed ? matches : plural(passed, "home") };
-  const text = good ? plural(good, "good fit") : hits.length < passed ? plural(hits.length, "closest home") : matches;
-  return { text, ...((good || hits.length) < passed ? { of: `of ${count(passed)} ${narrowed ? "matches" : "homes"}` } : {}) };
+function headingFor({ passed, fits, good, hits }: Match, narrowed: boolean, { words: { page } }: Lang): Results["heading"] {
+  if (!passed) return { text: page.nothing };
+  if (!fits) return { text: narrowed ? page.matches(passed) : page.homes(passed) };
+  const text = good ? page.goodFits(good) : hits.length < passed ? page.closest(hits.length) : page.matches(passed);
+  return { text, ...((good || hits.length) < passed ? { of: (narrowed ? page.ofMatches : page.ofHomes)(passed) } : {}) };
 }
 
 /** Splits the list under headings: the model's picks, more homes, weaker fits. */
-function partsIn(shown: Summary[], picksEnd: number, weakAt: number, sort: Sort): Part[] {
-  const breaks: { at: number; title?: string; note?: string }[] = [{ at: 0, title: picksEnd > 0 ? "Top picks" : weakAt === 0 ? "Weaker fits" : undefined }];
-  if (picksEnd > 0 && picksEnd < shown.length && picksEnd !== weakAt) breaks.push({ at: picksEnd, title: "More homes", note: `by ${SORTS[sort].toLowerCase()}` });
-  if (weakAt > 0 && weakAt < shown.length) breaks.push({ at: weakAt, title: "Weaker fits" });
+function partsIn(shown: Summary[], picksEnd: number, weakAt: number, sort: Sort, { words: { page, filters } }: Lang): Part[] {
+  const breaks: { at: number; title?: string; note?: string }[] = [{ at: 0, title: picksEnd > 0 ? page.topPicks : weakAt === 0 ? page.weakerFits : undefined }];
+  if (picksEnd > 0 && picksEnd < shown.length && picksEnd !== weakAt) breaks.push({ at: picksEnd, title: page.moreHomes, note: filters.sortedBy(sort) });
+  if (weakAt > 0 && weakAt < shown.length) breaks.push({ at: weakAt, title: page.weakerFits });
   return breaks.map(({ at, title, note }, i) => ({ title, note, homes: shown.slice(at, breaks[i + 1]?.at) }));
 }
 
@@ -124,10 +125,3 @@ export function waysTo({ engine }: Catalogue, home: Listing, { commute_to, near 
   }
   return out;
 }
-/** `short` leaves out the other way. */
-export function sayWay({ to, how, minutes, or }: Way, short = false): string {
-  const name = "station" in to ? stationName(to.station) : placeName(to.place);
-  const first = how === "bike" ? `${duration(minutes)} by bike to ${name}` : `${minutes} min ${how} to ${name}`;
-  return or && !short ? `${first}, ${or.minutes} min ${or.how === "walk" ? "on foot" : "by bike"}` : first;
-}
-export const placeName = (near: NonNullable<SearchArgs["near"]>) => near.place ?? "the point you chose";

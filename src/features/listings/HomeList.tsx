@@ -1,8 +1,7 @@
 import { Fragment, useRef } from "react";
 import { Tray } from "~/features/compare/Tray.tsx";
-import { count } from "~/features/search/format.ts";
 import { Loosen } from "~/features/search/Loosen.tsx";
-import { useSearch } from "~/features/search/SearchContext.tsx";
+import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { useFocusNewHome } from "~/features/search/useKeptFocus.ts";
 import { preloadViewer } from "~/features/viewer3d/viewer.ts";
 import { Card } from "./Card.tsx";
@@ -11,6 +10,7 @@ const PAGE = 12;
 
 export function HomeList({ onHover }: { onHover(id: string | null): void }) {
   const { state, results, dispatch } = useSearch();
+  const { page } = useWords();
   const { parts, order, shown, weaker, picks } = results;
   const list = useRef<HTMLDivElement>(null);
   const focusHome = useFocusNewHome(list);
@@ -19,7 +19,7 @@ export function HomeList({ onHover }: { onHover(id: string | null): void }) {
 
   const everything = weaker && (
     <p id="every" className={weaker.onTop ? "up" : undefined}>
-      <span>{weaker.onTop && `Sorting the ${weaker.listed}.`}</span>
+      <span>{weaker.onTop && page.sorting(weaker.listed)}</span>
       <button
         type="button"
         className="link"
@@ -28,7 +28,7 @@ export function HomeList({ onHover }: { onHover(id: string | null): void }) {
           dispatch({ type: "everything", more: !weaker.onTop });
         }}
       >
-        {weaker.onTop ? `Sort all ${count(results.passed)} matches` : `Show ${count(weaker.hidden)} more that fit less well`}
+        {weaker.onTop ? page.sortAll(results.passed) : page.showWeaker(weaker.hidden)}
       </button>
     </p>
   );
@@ -81,7 +81,7 @@ export function HomeList({ onHover }: { onHover(id: string | null): void }) {
             dispatch({ type: "more" });
           }}
         >
-          Show {Math.min(PAGE, order.length - limit)} more ({count(order.length - limit)} left)
+          {page.showMore(Math.min(PAGE, order.length - limit), order.length - limit)}
         </button>
       )}
       {!weaker?.onTop && everything}

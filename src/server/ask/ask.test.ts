@@ -40,7 +40,7 @@ describe("asking the model", () => {
     expect(answer.text).toMatch(/^Done \d+\.$/);
     expect(answer.picks.map((p) => p.why)).toEqual(REASONS);
     expect(answer.trace.map(([name]) => name)).toEqual(["search_listings"]);
-    expect(events[0]).toEqual({ type: "progress", notice: expect.stringMatching(/^Found .* Choosing the best…$/) });
+    expect(events[0]).toEqual({ type: "found", homes: expect.any(Number), good: false });
     expect(asked).toHaveLength(3);
   });
   it.each(["anthropic/claude-haiku-5.5", "openai/gpt-5.5", "@cf/openai/gpt-oss-120b"])("asks %s in the same way", async (name) => {
@@ -75,9 +75,9 @@ describe("asking the model", () => {
     expect(answerOf(last).args).not.toHaveProperty("map_shape");
   });
   it("keeps the results if the reply breaks off after the search", async () => {
-    const answer = answerOf((await run({ question: "break off" })).last);
-    expect(answer.args).toEqual({ pet: "cat", max_monthly: 200_000 });
-    expect(answer.text).toContain("cut off");
+    const { last } = await run({ question: "break off" });
+    expect(last).toMatchObject({ type: "done", cutOff: true });
+    expect(answerOf(last)).toMatchObject({ text: "", args: { pet: "cat", max_monthly: 200_000 } });
   });
   it.each([
     ["service down", "failed"],

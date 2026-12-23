@@ -9,7 +9,6 @@ import { ToolDesk } from "./tools.ts";
 const MOST_ROUNDS = 6;
 /** Thinking included. An answer is short, but some models think at length. */
 const MOST_TOKENS = 4000;
-const CUT_OFF = "Here's what matched. The comments got cut off.";
 
 const history = ({ turns }: AskRequest): ModelMessage[] =>
   turns.flatMap(({ question, answer, args, shown }): ModelMessage[] => [
@@ -39,7 +38,11 @@ const logRound = (round: Round) => console.log(JSON.stringify({ at: "ask", ...ro
 /** Lets the model search until it has an answer, and reports on the way. Ends with "done" or "error", unless it was stopped. */
 export async function* askModel({ model, catalogue, request, signal, now = new Date(), onRound = logRound }: AskOptions): AsyncGenerator<AskEvent> {
   const desk = new ToolDesk(catalogue.engine, request.args.map_shape);
-  const done = (text: string): AskEvent => ({ type: "done", answer: { text, args: desk.args, picks: desk.picks, trace: desk.trace } });
+  const done = (text: string): AskEvent => ({
+    type: "done",
+    answer: { text, args: desk.args, picks: desk.picks, trace: desk.trace },
+    ...(text ? {} : { cutOff: true }),
+  });
   /** What the model said in this round. Only the last round's words are the answer. */
   let text = "";
   try {
@@ -63,9 +66,9 @@ export async function* askModel({ model, catalogue, request, signal, now = new D
       if (part.type === "start-step") text = "";
       if (part.type === "text-delta") {
         text += part.text;
-        if (text.trim()) yield { type: "progress", notice: text };
+        if (text.trim()) yield { type: "words", text };
       }
-      if (part.type === "tool-result" && desk.notice) yield { type: "progress", notice: desk.notice };
+      if (part.type === "tool-result" && desk.progress) yield desk.progress;
       if (part.type === "finish-step") {
         const { finishReason, usage } = part;
         onRound({ finishReason, in: usage.inputTokens, cached: usage.inputTokenDetails.cacheReadTokens, out: usage.outputTokens });
@@ -76,12 +79,12 @@ export async function* askModel({ model, catalogue, request, signal, now = new D
     }
     if (signal.aborted) return;
     text = text.trim();
-    yield text || desk.args ? done(text || CUT_OFF) : { type: "error", code: "empty" };
+    yield text || desk.args ? done(text) : { type: "error", code: "empty" };
   } catch (error) {
     if (signal.aborted) return;
     const code = codeOf(error);
     console.warn(JSON.stringify({ at: "ask failed", code, status: APICallError.isInstance(error) ? error.statusCode : undefined, error: (error as Error).name }));
     // The search itself may have worked before the reply broke off. Keep what was found.
-    yield desk.args ? done(CUT_OFF) : { type: "error", code };
+    yield desk.args ? done("") : { type: "error", code };
   }
 }

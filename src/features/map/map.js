@@ -7,13 +7,15 @@ import { toWorld, WORLD } from "./geometry.ts";
 import { loadGround } from "./ground.ts";
 import { lookNow, onLookChange } from "./look.ts";
 import { collection, fixedOverlays, placeShapes, pointAt, reachOf } from "./overlays.ts";
-import { FONT, mapStyle, namedStations, priceTints, travelTint } from "./style.js";
+import { FONT, IDEOGRAPHS, mapStyle, namedStations, priceTints, travelTint } from "./style.js";
 
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches,
   TOUCH = matchMedia("(hover: none)").matches;
 let look = lookNow();
 
-export async function createMap(root, { data, engine, opt, esc, yen, plural, mini, placeless, on }) {
+export async function createMap(root, { data, engine, opt, esc, lang, mini, placeless, on }) {
+  const { map: words, format } = lang.words,
+    { names } = lang;
   const $ = (q) => root.querySelector(q),
     at = new Map(data.stations.map((s) => [s.name, s])),
     homeOf = new Map(data.listings.map((l) => [l.id, l]));
@@ -41,7 +43,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
   const fonts = Promise.all(["500", "600", "700"].map((w) => document.fonts.load(`${w} 24px "${FONT}"`)));
   const [ground] = await Promise.all([loadGround(), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
   GL.addProtocol("ground", async ({ url }) => ({ data: await ground.tile(url) }));
-  const fixed = fixedOverlays(ground, data, opt);
+  const fixed = fixedOverlays(ground, data, opt, lang);
 
   let map;
   try {
@@ -62,6 +64,8 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
       touchPitch: false,
       maxPitch: 0,
       fadeDuration: 180,
+      localIdeographFontFamily: IDEOGRAPHS,
+      locale: { "Map.Title": words.button, "Popup.Close": words.closeStation },
       renderWorldCopies: false,
     });
     map.touchZoomRotate.disableRotation();
@@ -87,8 +91,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     step = 0;
   const level = () => Math.floor(map.getZoom() + 0.4); // counts regroup as you pass each level, not only when you stop
   const gather = (z) => (memo[z] ??= clusters(S.hits, z));
-  const short = (n) => `¥${Math.round(n / 1000)}k`;
-  const pinText = (c) => (c.one ? (c.homes.length > 1 ? `${c.homes.length} homes` : short(engine.monthly(c.homes[0]))) : String(c.homes.length));
+  const pinText = (c) => (c.one ? (c.homes.length > 1 ? words.pins(c.homes.length) : format.pin(engine.monthly(c.homes[0]))) : String(c.homes.length));
   function drawPins() {
     const z = level(),
       b = map.getBounds(),
@@ -116,7 +119,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
           d = n < 10 ? 34 : n < 50 ? 40 : n < 200 ? 48 : 56,
           low = Math.min(...c.homes.map(engine.monthly)),
           e = document.createElement("div"),
-          label = n === 1 ? `${c.homes[0].building}, ${yen(low)} a month` : `${n} homes from ${yen(low)} a month`;
+          label = n === 1 ? words.pinLabel(names.building(c.homes[0].building), low) : words.pinsLabel(n, low);
         e.innerHTML = `<span${c.one ? "" : ` style="width:${d}px;height:${d}px"`}>${pinText(c)}</span>`;
         e.title = label;
         e.tabIndex = 0;
@@ -150,13 +153,13 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
         for (const x of p.cls.split(" ")) x && p.e.classList.remove(x);
         p.e.classList.add("pin", ...cls.split(" "));
         p.cls = cls;
-        p.e.setAttribute("aria-label", p.e.title + (cls.includes("star") ? ", includes a recommended home" : ""));
+        p.e.setAttribute("aria-label", cls.includes("star") ? words.recommended(p.e.title) : p.e.title);
         p.e.style.zIndex = cls.includes("hot") ? 30 : cls.includes("star") ? 20 : c.one ? 5 : 10;
       }
     }
     if (z !== step || guard.of !== memo) {
       step = z;
-      guard = collection(gather(z).map((c) => pointAt(c, { t: c.one ? "¥000k" : "00" })));
+      guard = collection(gather(z).map((c) => pointAt(c, { t: c.one ? words.widest.price : words.widest.many })));
       guard.of = memo;
       put("guard", guard);
       turnFlags();
@@ -210,8 +213,8 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
       e.style.zIndex = 2;
       flags.push({ m, e, ll: p, w: e.firstChild.offsetWidth });
     };
-    if (a.near) flag(a.near, a.near.place ?? "Here");
-    if (S.dest) flag(at.get(S.dest), S.dest === "Tokyo" ? "Tokyo Station" : S.dest);
+    if (a.near) flag(a.near, a.near.place ?? words.here);
+    if (S.dest) flag(at.get(S.dest), names.stop(S.dest));
     put("shapes", shapes());
     if (live) {
       map.setFilter("stations", namedStations(S.dest));
@@ -225,14 +228,14 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     e.innerHTML =
       shade === "travel"
         ? S.dest
-          ? `<b>To ${esc(S.dest === "Tokyo" ? "Tokyo Station" : S.dest)}</b>${bands()
-              .map((b, i, v) => sw(travelTint(look, i, v.length), `${b} min`))
+          ? `<b>${esc(words.to(names.stop(S.dest)))}</b>${bands()
+              .map((b, i, v) => sw(travelTint(look, i, v.length), words.minutes(b)))
               .join("")}`
-          : `<b>Travel time to where?</b><button class="link" data-act="choose">Choose a station</button>`
+          : `<b>${words.whereTo}</b><button class="link" data-act="choose">${words.choose}</button>`
         : shade === "price"
-          ? `<b>Rent per m² a month</b><div class="ramp">${priceTints(look)
+          ? `<b>${words.rent}</b><div class="ramp">${priceTints(look)
               .map((tint) => `<i style="background:${tint}"></i>`)
-              .join("")}</div><div class="ends"><span>under ¥2,000</span><span>¥4,000+</span></div>`
+              .join("")}</div><div class="ends">${words.rentEnds.map((t) => `<span>${t}</span>`).join("")}</div>`
           : "";
     e.hidden = shade === "none";
     $("#m-shade").value = shade;
@@ -327,7 +330,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
         n = engine.match({ ...placeless(S.args), map_area: boxOf(visible()) }).hits.length;
       } catch {}
       b.disabled = !n;
-      b.textContent = n ? `Show ${plural(n, "home")} in this area` : "No matching homes in this area";
+      b.textContent = n ? words.showArea(n) : words.noneInArea;
     }
     strip();
   }
@@ -342,8 +345,8 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     e.hidden = !ids.length && !full;
     $("#m-count").innerHTML = full
       ? S.hits.length
-        ? `${here.length === S.hits.length ? S.total : `${here.length.toLocaleString("en-US")} of ${plural(S.hits.length, S.noun ?? "home")} in view`}${S.best ? `<i>${S.best}</i>` : ""}`
-        : `Nothing matches all of that.${S.loosen?.length ? " Drop one to see more:" : ""}`
+        ? `${here.length === S.hits.length ? S.total : words.inView(here.length, S.hits.length, S.allGood)}${S.best ? `<i>${S.best}</i>` : ""}`
+        : words.nothing + (S.loosen?.length ? words.dropOne : "")
       : "";
     $("#m-star").hidden = !S.best;
     $("#m-star").textContent = S.best;
@@ -355,7 +358,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
         full && !S.hits.length
           ? (S.loosen ?? []).map(([k, t, n]) => `<button class="mini drop" data-drop="${esc(k)}"><div><b>${esc(t)}</b><span>${n}</span></div></button>`).join("")
           : ids.map((i) => mini(homeOf.get(i))).join("") +
-            (full && rest > 0 ? `<button class="mini drop" data-list><div><b>${rest.toLocaleString("en-US")} more</b><span>Zoom in, or see the list</span></div></button>` : "");
+            (full && rest > 0 ? `<button class="mini drop" data-list><div><b>${words.more(rest)}</b><span>${words.moreHow}</span></div></button>` : "");
       const c = chosen.length && $(`#m-cards [data-home="${chosen[0]}"]`);
       hold = Date.now() + 700;
       $("#m-cards").scrollLeft = c ? c.offsetLeft - 14 : 0;
@@ -412,7 +415,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     root.classList.toggle("drawing", v);
     $("#m-draw").setAttribute("aria-pressed", v);
     $("#m-hint").hidden = !v;
-    if (v) $("#m-hint").textContent = "Draw around the area you want";
+    if (v) $("#m-hint").textContent = words.drawHint;
     if (!v && trail) {
       trail = null;
       put("shapes", shapes());
@@ -476,7 +479,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
       if (!big || flat) {
         trail = null;
         put("shapes", shapes());
-        $("#m-hint").textContent = "Draw a loop around the area";
+        $("#m-hint").textContent = words.drawAgain;
         return;
       }
       setDrawing(false);
@@ -507,7 +510,7 @@ export async function createMap(root, { data, engine, opt, esc, yen, plural, min
     popup = new GL.Popup({ offset: 12, maxWidth: "270px", padding: full ? room() : { top: 8, bottom: 8, left: 8, right: 60 } })
       .setLngLat([s.lng, s.lat])
       .setHTML(
-        `<h4><b>${esc(s.name)}</b> <span lang="ja">${esc(s.jp)}</span></h4><p>${esc(s.lines.join(", "))}</p><div><button data-act="commute" data-s="${esc(s.name)}">Commute to here</button>${n ? `<button data-act="only" data-s="${esc(s.name)}">See ${plural(n, "home")}</button>` : `<p>No matching homes at this station.</p>`}</div>`,
+        `<h4><b>${esc(names.station(s.name))}</b> ${lang.locale === "ja" ? `<span lang="en">${esc(s.name)}</span>` : `<span lang="ja">${esc(s.jp)}</span>`}</h4><p>${esc(s.lines.map(names.line).join(lang.locale === "ja" ? "、" : ", "))}</p><div><button data-act="commute" data-s="${esc(s.name)}">${words.commuteHere}</button>${n ? `<button data-act="only" data-s="${esc(s.name)}">${words.seeHomes(n)}</button>` : `<p>${words.noneAtStation}</p>`}</div>`,
       )
       .addTo(map);
     popup.on("close", () => setTimeout(after, 50));

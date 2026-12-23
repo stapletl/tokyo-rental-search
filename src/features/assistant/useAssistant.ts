@@ -1,19 +1,8 @@
 import { type Dispatch, type RefObject, useEffect, useRef } from "react";
 import type { MapControls } from "~/features/map/handle.ts";
-import { EXAMPLES } from "~/features/search/examples.ts";
 import type { SearchAction, SearchState } from "~/features/search/state.ts";
-import type { AskErrorCode, AskEvent, AskRequest } from "./protocol.ts";
-
-/** What went wrong, in words. */
-const WHY: Record<AskErrorCode, string> = {
-  off: "The AI search isn't switched on here, so typed requests won't work. The examples, the map and the filters still do.",
-  busy: "Too many searches at once. Wait a minute and try again.",
-  daily_limit: "This demo has used up its typed searches for today. The examples, the map and the filters still work.",
-  refused: "The AI declined that request. Try wording it another way.",
-  empty: "The AI didn't answer that one. Try wording it another way.",
-  invalid: "That request couldn't be read. Reload the page and try again.",
-  failed: "That search didn't go through. Try again, or set filters by hand.",
-};
+import type { Lang } from "~/i18n/index.ts";
+import type { AskEvent, AskRequest, Progress } from "./protocol.ts";
 
 /** The reply, event by event as it arrives. */
 async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<AskEvent> {
@@ -31,7 +20,8 @@ async function* send(request: AskRequest, signal: AbortSignal): AsyncGenerator<A
 }
 
 /** Sends typed requests to the model by way of the Worker, and puts the answers on the page. */
-export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>) {
+export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction>, map: RefObject<MapControls | null>, { words }: Lang) {
+  const { assistant, page } = words;
   const running = useRef<AbortController | null>(null);
   // Anything else the person does meanwhile, such as changing a filter, ends the wait. So does leaving the page.
   useEffect(() => {
@@ -39,17 +29,22 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
   }, [state.waiting]);
   useEffect(() => () => running.current?.abort(), []);
 
+  const noticeOf = (event: Progress) => {
+    if (event.type === "words") return event.text;
+    return event.type === "found" ? assistant.found(event.homes, event.good) : assistant.nothing;
+  };
+
   async function ask(question: string) {
     if (state.waiting && question === state.question) return;
     running.current?.abort();
     const mine = new AbortController();
     running.current = mine;
-    dispatch({ type: "asking", question, notice: "Reading your request…" });
+    dispatch({ type: "asking", question, notice: assistant.reading });
     const { turns, args, byHand, pinned } = state;
     let result: AskEvent = { type: "error", code: "failed" };
     try {
       for await (const event of send({ question, turns, args, byHand, pinned, view: map.current?.view() ?? null }, mine.signal)) {
-        if (event.type === "progress" && !mine.signal.aborted) dispatch(event);
+        if (event.type !== "done" && event.type !== "error" && !mine.signal.aborted) dispatch({ type: "progress", notice: noticeOf(event) });
         result = event;
       }
     } catch (error) {
@@ -57,12 +52,12 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
     }
     if (mine.signal.aborted) return;
     running.current = null;
-    if (result.type === "done") return dispatch({ type: "answered", answer: result.answer });
+    if (result.type === "done") return dispatch({ type: "answered", answer: result.cutOff ? { ...result.answer, text: assistant.cutOff } : result.answer });
     const code = result.type === "error" ? result.code : "failed";
-    const example = EXAMPLES.findIndex((x) => x.question === question);
+    const example = page.examples.findIndex((x) => x.question === question);
     // The examples come with their filters, so they work without a model.
-    if (example >= 0 && (code === "off" || code === "daily_limit")) dispatch({ type: "example", index: example });
-    else dispatch({ type: "failed", notice: WHY[code] });
+    if (example >= 0 && (code === "off" || code === "daily_limit")) dispatch({ type: "example", index: example, question });
+    else dispatch({ type: "failed", notice: assistant.problems[code] });
   }
   return { ask, stop: () => dispatch({ type: "stopped" }) };
 }

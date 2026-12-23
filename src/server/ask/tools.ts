@@ -1,7 +1,7 @@
 import { jsonSchema, type ToolSet, tool } from "ai";
 import { z } from "zod";
 import { type Engine, type SearchArgs, TOOLS, type ToolName } from "~/domain/engine/index.ts";
-import { plural } from "~/features/search/format.ts";
+import type { Progress } from "~/features/assistant/protocol.ts";
 import type { Pick, ToolCall } from "~/features/search/state.ts";
 
 const MOST_PICKS = 3;
@@ -40,7 +40,8 @@ export class ToolDesk {
   args: SearchArgs | null = null;
   picks: Pick[] = [];
   readonly trace: ToolCall[] = [];
-  notice = "";
+  /** What the last search found, for the page. */
+  progress: Progress | null = null;
   private readonly engine: Engine;
   private readonly drawn: SearchArgs["map_shape"];
 
@@ -76,9 +77,7 @@ export class ToolDesk {
     this.args = filters;
     this.picks = [];
     const good = result.good_fits;
-    this.notice = result.total_matches
-      ? `Found ${plural(good || result.total_matches, good ? "good fit" : "home")}. Choosing the best…`
-      : "Nothing matches yet. Checking what to change…";
+    this.progress = result.total_matches ? { type: "found", homes: good || result.total_matches, good: !!good } : { type: "nothing" };
     return JSON.stringify(result);
   }
 

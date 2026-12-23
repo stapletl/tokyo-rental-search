@@ -1,6 +1,6 @@
 import { scrollBehavior } from "~/ui/motion.ts";
 import { Finder } from "./Finder.tsx";
-import { count } from "./format.ts";
+import { LanguageLink } from "./LanguageLink.tsx";
 import { useSearch } from "./SearchContext.tsx";
 
 /**
@@ -8,7 +8,8 @@ import { useSearch } from "./SearchContext.tsx";
  * The name brings it back.
  */
 export function Header() {
-  const { state, catalogue, dispatch } = useSearch();
+  const { state, catalogue, dispatch, lang } = useSearch();
+  const { page } = lang.words;
   return (
     <>
       <nav>
@@ -16,25 +17,28 @@ export function Header() {
           <button
             type="button"
             id="brand"
-            aria-label="Tokyo rental search, back to the start page"
+            aria-label={page.brandLabel}
             onClick={() => {
               dispatch({ type: "home page" });
               scrollTo({ top: 0, behavior: scrollBehavior() });
             }}
           >
-            Tokyo rental search
+            {page.brand}
           </button>
           {!state.hero && <Finder />}
-          <a href="#how">Sample data</a>
+          <div className="links">
+            <a href="#how">{page.sampleData}</a>
+            <LanguageLink />
+          </div>
         </div>
       </nav>
       <header className="band top">
         <img className="sky" src="/skyline.svg" alt="" aria-hidden="true" />
         <div className="in">
-          <h1>Describe the Tokyo home you want</h1>
-          <p>Say it in your own words. AI finds the matches.</p>
+          <h1>{page.heading}</h1>
+          <p>{page.lead}</p>
           {state.hero && <Finder />}
-          <p className="note">Independent prototype. All {count(catalogue.listings.length)} homes are made up. Their spread, sizes and prices follow real leasing figures.</p>
+          <p className="note">{page.prototype(catalogue.listings.length)}</p>
         </div>
       </header>
     </>

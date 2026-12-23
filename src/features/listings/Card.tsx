@@ -1,19 +1,17 @@
 import { memo } from "react";
-import { GOOD_FIT, isDrawback, type Listing, type Reason, type Summary, sayReason } from "~/domain/engine/index.ts";
-import { areaName, layoutName, yen } from "~/features/search/format.ts";
-import { sayWay, type Way, waysTo } from "~/features/search/results.ts";
-import { useSearch } from "~/features/search/SearchContext.tsx";
+import { GOOD_FIT, type Listing, type Summary } from "~/domain/engine/index.ts";
+import { waysTo } from "~/features/search/results.ts";
+import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
 import { CubeIcon, PinIcon } from "~/ui/icons.tsx";
-import { tagsOf, termsOf } from "./describe.ts";
+import { type Fact, reasonsFor, tagsOf } from "./describe.ts";
 import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
 
-export const FitBadge = ({ fit }: { fit?: number }) => (fit === undefined ? null : <span className={`badge${fit >= GOOD_FIT ? " best" : ""}`}>{fit}% fit</span>);
-
-interface Fact {
-  text: string;
-  drawback?: boolean;
+export function FitBadge({ fit }: { fit?: number }) {
+  const { homes } = useWords();
+  return fit === undefined ? null : <span className={`badge${fit >= GOOD_FIT ? " best" : ""}`}>{homes.fit(fit)}</span>;
 }
+
 export function Reasons({ list }: { list: Fact[] }) {
   if (!list.length) return null;
   return (
@@ -38,16 +36,6 @@ export function Tags({ list }: { list: string[] }) {
   );
 }
 
-/** The engine's reasons and the ways to get about, less what is said elsewhere on the card. */
-export function reasonsFor(reasons: Reason[], ways: Way[], why?: string): Fact[] {
-  const facts = (list: Reason[]) => list.map((r): Fact => ({ text: sayReason(r), drawback: isDrawback(r) }));
-  const routes = (list: Way[]) => list.map((w): Fact => ({ text: sayWay(w) }));
-  if (!why) return [...facts(reasons.filter((r) => r.kind !== "commute")), ...routes(ways)];
-  // The model's own reason leads. Next to it stand only the drawbacks, and times it did not mention.
-  const mentions = ({ minutes }: Way) => new RegExp(`(?<!\\d)${minutes}(?:[ -]?min| ?分)`).test(why);
-  return [...facts(reasons.filter(isDrawback)), ...routes(ways.filter((w) => !mentions(w)))];
-}
-
 /** One home in the list. `why` is the model's reason, if it picked this one. */
 export const Card = memo(function Card({ home, why, pinned }: { home: Summary; why?: string; pinned: boolean }) {
   const search = useSearch();
@@ -56,11 +44,14 @@ export const Card = memo(function Card({ home, why, pinned }: { home: Summary; w
 });
 
 function CardView({ home, listing, why, pinned }: { home: Summary; listing: Listing; why?: string; pinned: boolean }) {
-  const { catalogue, results, openHome, showOnMap, pin, tour } = useSearch();
+  const { catalogue, results, openHome, showOnMap, pin, tour, lang } = useSearch();
+  const { words, names } = lang;
+  const { homes, format } = words;
   const no3D = useNo3D();
   const plan = useFloorPlan(listing);
-  const { id, building } = home;
-  const [layout, code] = layoutName(home).split(/(?= \()/);
+  const { id } = home;
+  const building = names.building(home.building);
+  const [layout, code] = homes.layout(home);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the name inside is a button that does the same
     <article
@@ -77,49 +68,47 @@ function CardView({ home, listing, why, pinned }: { home: Summary; listing: List
           </button>
         </h3>
         <p className="addr">
-          <span>{areaName(home.area)}</span>
-          <span>
-            {home.walk_minutes} min walk to {home.station}
-          </span>
+          <span>{names.address(home.area)}</span>
+          <span>{homes.walkTo(home.walk_minutes, names.station(home.station))}</span>
         </p>
         <div className="cost">
           <p className="yen">
-            {yen(home.monthly_total)}
-            <span className="wide"> a month</span>
-            <span className="thin">/mo</span>
+            {format.price(home.monthly_total)}
+            <span className="wide">{homes.month.wide}</span>
+            <span className="thin">{homes.month.thin}</span>
           </p>
           <FitBadge fit={home.fit} />
         </div>
         <p className="facts">
           <span>
             {layout}
-            <i className="code">{code}</i>
+            {code && <i className="code">{code}</i>}
           </span>{" "}
-          <span>{home.size_m2} m²</span> <span>Built {home.year_built}</span>
+          <span>{format.size(home.size_m2)}</span> <span>{homes.built(home.year_built)}</span>
         </p>
         {why && <p className="why">{why}</p>}
-        <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), why)} />
+        <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), lang, why)} />
         <div className="foot">
-          <Tags list={tagsOf(home)} />
+          <Tags list={tagsOf(home, words)} />
           <p className="s">
-            <span>{yen(home.move_in_cost)} to move in</span>
-            <span>{termsOf(home)}</span>
+            <span>{homes.toMoveIn(home.move_in_cost)}</span>
+            <span>{homes.terms(home.key_money_months, home.deposit_months)}</span>
           </p>
           <div className="acts">
             {no3D ? (
-              <button type="button" data-open={id} aria-label={`Details of ${building}`} onClick={() => openHome(id)}>
-                Details
+              <button type="button" data-open={id} aria-label={homes.detailsOf(building)} onClick={() => openHome(id)}>
+                {homes.buttons.details}
               </button>
             ) : (
-              <button type="button" data-tour={id} aria-label={`3D view of ${building}`} onClick={(e) => tour(id, undefined, e.currentTarget)}>
+              <button type="button" data-tour={id} aria-label={homes.view3dOf(building)} onClick={(e) => tour(id, undefined, e.currentTarget)}>
                 <CubeIcon />
-                3D view
+                {homes.buttons.view3d}
               </button>
             )}
-            <button type="button" data-pin={id} aria-pressed={pinned} aria-label={`${pinned ? "Comparing" : "Compare"} ${building}`} onClick={() => pin(id)}>
-              {pinned ? "Comparing" : "Compare"}
+            <button type="button" data-pin={id} aria-pressed={pinned} aria-label={homes.compareOf(building, pinned)} onClick={() => pin(id)}>
+              {pinned ? homes.buttons.comparing : homes.buttons.compare}
             </button>
-            <button type="button" className="icon" data-map={id} aria-label={`Show ${building} on the map`} title="Show on the map" onClick={() => showOnMap(id)}>
+            <button type="button" className="icon" data-map={id} aria-label={homes.mapOf(building)} title={homes.buttons.map} onClick={() => showOnMap(id)}>
               <PinIcon />
             </button>
           </div>

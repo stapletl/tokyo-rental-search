@@ -1,12 +1,13 @@
 import { type FormEvent, type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
+import { layoutName } from "~/features/listings/describe.ts";
 import { Chips, FiltersButton, SortMenu } from "~/features/search/Controls.tsx";
 import { activeFilters, type ChipKey, without, withoutPlace } from "~/features/search/filters.ts";
-import { layoutName, plural, yen } from "~/features/search/format.ts";
 import { MapReply } from "~/features/search/Reply.tsx";
-import { type Results, sayWay, waysTo } from "~/features/search/results.ts";
-import { useSearch } from "~/features/search/SearchContext.tsx";
+import { type Results, waysTo } from "~/features/search/results.ts";
+import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
+import type { Lang } from "~/i18n/index.ts";
 import { useCloseOnBack } from "~/ui/backButton.ts";
 import { CloseIcon, ExpandIcon, FitIcon, MapCrossIcon, MinusIcon, PencilIcon, PlusIcon, SearchIcon } from "~/ui/icons.tsx";
 import { isTouch } from "~/ui/motion.ts";
@@ -20,11 +21,13 @@ const loadMap = () => (import.meta.env.SSR ? Promise.reject(new Error("no map on
 const esc = (text: unknown) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A home in the strip under the full-screen map. The map writes this itself, so it is HTML and not a component. */
-function miniCard(catalogue: Catalogue, { args, fitOf }: Results, home: Listing) {
+function miniCard(catalogue: Catalogue, { args, fitOf }: Results, home: Listing, lang: Lang) {
+  const { words, names } = lang;
+  const { homes, format } = words;
   const fit = fitOf(home);
   const [first] = waysTo(catalogue, home, args);
-  const way = first ? sayWay(first, true) : home.building;
-  return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home)}<div><b>${yen(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${fit}% fit</em>`}</b>${layoutName(home)}, ${home.size_m2} m²<span>${home.walk_minutes} min walk to ${esc(home.station)}</span><span>${esc(way)}</span></div></button>`;
+  const way = first ? homes.way(first, names, true) : names.building(home.building);
+  return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home)}<div><b>${format.price(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${homes.fit(fit)}</em>`}</b>${homes.layoutAndSize(layoutName(home, words), home.size_m2)}<span>${esc(homes.walkTo(home.walk_minutes, names.station(home.station)))}</span><span>${esc(way)}</span></div></button>`;
 }
 
 const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[]): Places => ({
@@ -33,7 +36,7 @@ const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[])
   dest,
   picks: map.stars.map((id) => ({ id })),
   pinned,
-  noun: map.noun,
+  allGood: map.allGood,
   total: map.total,
   best: map.starLabel,
   loosen: loosen.map(({ key, label, homes }) => [key, label, homes]),
@@ -42,6 +45,7 @@ const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[])
 /** Asks the model from the full-screen map. After a failed search the request comes back into the field. */
 function MapFinder({ onClose }: { onClose(): void }) {
   const { state, ask } = useSearch();
+  const { map: words } = useWords();
   const [text, setText] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const waited = useRef(false);
@@ -60,21 +64,21 @@ function MapFinder({ onClose }: { onClose(): void }) {
   }
   return (
     <form id="m-ask" onSubmit={submit}>
-      <button type="button" id="m-close" aria-label="Close the map" onClick={onClose}>
+      <button type="button" id="m-close" aria-label={words.close} onClick={onClose}>
         <CloseIcon size={20} />
       </button>
       <input
         id="mq"
         ref={field}
-        aria-label="Describe a home"
-        placeholder="Describe a home"
+        aria-label={words.ask}
+        placeholder={words.ask}
         maxLength={600}
         autoComplete="off"
         enterKeyHint="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <button type="submit" id="m-go" aria-label="Search" aria-disabled={state.waiting}>
+      <button type="submit" id="m-go" aria-label={words.search} aria-disabled={state.waiting}>
         <SearchIcon size={20} />
       </button>
     </form>
@@ -84,7 +88,8 @@ function MapFinder({ onClose }: { onClose(): void }) {
 /** Everything with an `m-` id below is filled in, shown and moved by map.js. React only puts it there. */
 export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; onFull(on: boolean): void }) {
   const search = useSearch();
-  const { catalogue, results, state } = search;
+  const { catalogue, results, state, lang } = search;
+  const { map: words } = lang.words;
   const root = useRef<HTMLElement>(null);
   const [handle, setHandle] = useState<MapHandle | null>(null);
   const [full, setFull] = useState(false);
@@ -108,9 +113,8 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         engine,
         opt: options,
         esc,
-        yen,
-        plural,
-        mini: (home: Listing) => miniCard(catalogue, now().results, home),
+        lang,
+        mini: (home: Listing) => miniCard(catalogue, now().results, home, lang),
         placeless: withoutPlace,
         on: {
           open: (id: string) => now().openHome(id),
@@ -140,7 +144,7 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
       throw error;
     });
     return starting.current;
-  }, [catalogue]);
+  }, [catalogue, lang]);
 
   /** Does something with the map as soon as it is there, and says so if it never will be. */
   const withMap = useCallback(
@@ -149,12 +153,12 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
       try {
         act(await start());
       } catch (error) {
-        toast((error as { unable?: boolean }).unable ? "This browser can't draw the map." : "The map didn't load. Check your connection and try again.");
+        toast((error as { unable?: boolean }).unable ? words.unable : words.failed);
       } finally {
         setOpening(false);
       }
     },
-    [start],
+    [start, words],
   );
   const openFull = () => withMap((map) => map.setFull(true));
 
@@ -177,10 +181,10 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
       const hint = root.current?.querySelector<HTMLElement>("#m-hint");
       if (!hint) return;
       hint.hidden = false;
-      hint.textContent = `${error.unable ? "This browser can't draw the map." : "The map didn't load. Reload the page to try again."} The list and filters work as usual.`;
+      hint.textContent = `${error.unable ? words.unable : words.reload} ${words.restWorks}`;
       root.current?.classList.add("nomap");
     });
-  }, [start]);
+  }, [start, words]);
 
   useEffect(() => {
     if (!handle) return;
@@ -192,13 +196,13 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
   useCloseOnBack(full, close);
 
   return (
-    <section id="map" ref={root} aria-label="Map of matching homes">
+    <section id="map" ref={root} aria-label={words.label}>
       <a className="skip" href="#how">
-        Skip the map
+        {words.skip}
       </a>
       <div id="m-map" />
       {preview && !handle && <MapPreview catalogue={catalogue} homes={results.order} stars={results.map.stars} />}
-      <button type="button" className="m-tap" id="m-tap" aria-label="Open the map" aria-busy={opening} onClick={openFull} />
+      <button type="button" className="m-tap" id="m-tap" aria-label={words.open} data-open={words.open} data-opening={words.opening} aria-busy={opening} onClick={openFull} />
       <div className="m-top">
         <MapFinder onClose={close} />
         <div className="m-row row">
@@ -212,37 +216,37 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         <button type="button" id="m-here" hidden />
         <button type="button" id="m-clear" hidden>
           <MapCrossIcon />
-          Clear area
+          {words.clearArea}
         </button>
         <p id="m-hint" hidden />
       </div>
       <div className="m-tools">
-        <button type="button" id="m-open" aria-label="Full screen map" title="Full screen" onClick={openFull}>
+        <button type="button" id="m-open" aria-label={words.fullScreenMap} title={words.fullScreen} onClick={openFull}>
           <ExpandIcon />
         </button>
-        <button type="button" id="m-in" aria-label="Zoom in" title="Zoom in">
+        <button type="button" id="m-in" aria-label={words.zoomIn} title={words.zoomIn}>
           <PlusIcon />
         </button>
-        <button type="button" id="m-out" aria-label="Zoom out" title="Zoom out">
+        <button type="button" id="m-out" aria-label={words.zoomOut} title={words.zoomOut}>
           <MinusIcon />
         </button>
-        <button type="button" id="m-fit" aria-label="Show all matching homes" title="Show all matching homes">
+        <button type="button" id="m-fit" aria-label={words.fit} title={words.fit}>
           <FitIcon />
         </button>
-        <button type="button" id="m-draw" aria-label="Draw an area" title="Draw an area" aria-pressed="false">
+        <button type="button" id="m-draw" aria-label={words.draw} title={words.draw} aria-pressed="false">
           <PencilIcon />
         </button>
       </div>
       <div className="m-left">
-        <select id="m-shade" aria-label="Shade the map by">
-          <option value="none">Shading: off</option>
-          <option value="travel">Shading: travel time</option>
-          <option value="price">Shading: price per m²</option>
+        <select id="m-shade" aria-label={words.shadeBy}>
+          <option value="none">{words.shades.none}</option>
+          <option value="travel">{words.shades.travel}</option>
+          <option value="price">{words.shades.price}</option>
         </select>
         <div id="m-key" hidden />
       </div>
       <div id="m-strip" hidden>
-        <button type="button" id="m-x" aria-label="Close this home">
+        <button type="button" id="m-x" aria-label={words.closeHome}>
           <MapCrossIcon />
         </button>
         <p id="m-count" />
@@ -256,7 +260,8 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         </p>
       </div>
       <p className="m-credit">
-        <a href="https://github.com/gsi-cyberjapan/experimental_rdcl">GSI Japan</a>, MLIT, station_database
+        <a href="https://github.com/gsi-cyberjapan/experimental_rdcl">{words.credit[0]}</a>
+        {words.credit[1]}
       </p>
     </section>
   );

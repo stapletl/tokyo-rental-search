@@ -11,6 +11,8 @@ import { MapButton } from "~/features/map/MapButton.tsx";
 import { MapPanel } from "~/features/map/MapPanel.tsx";
 import { useViewerControls } from "~/features/viewer3d/useViewerControls.ts";
 import { ViewerContext } from "~/features/viewer3d/ViewerContext.tsx";
+import { type Lang, languageFor } from "~/i18n/index.ts";
+import type { Locale } from "~/i18n/locale.ts";
 import { announce } from "~/ui/announce.ts";
 import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
@@ -19,6 +21,7 @@ import { FiltersDialog } from "./FiltersDialog.tsx";
 import { Footer } from "./Footer.tsx";
 import { activeFilters, type FieldKey } from "./filters.ts";
 import { Header } from "./Header.tsx";
+import { useKeptHomes } from "./LanguageLink.tsx";
 import { Reply } from "./Reply.tsx";
 import { ResultsBar } from "./ResultsBar.tsx";
 import { resultsOf } from "./results.ts";
@@ -31,22 +34,23 @@ import { useAddress } from "./useAddress.ts";
 /** Which window is open over the page. */
 type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
 
-const comparing = (n: number) => (!n ? "Nothing to compare." : n < 2 ? "Pick one more home to compare." : `${n} homes to compare.`);
-
 /** `start`: the filters in the address, or null on the start page. */
-export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: SearchArgs | null }) {
+export function SearchPage({ catalogue, locale, start }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null }) {
   const { engine } = catalogue;
-  const [state, dispatch] = useReducer(reduce, null, () => firstState(start && usable(engine, start)));
+  const lang: Lang = useMemo(() => languageFor(locale, engine), [locale, engine]);
+  const { page, homes, filters, format } = lang.words;
+  const [state, dispatch] = useReducer(reduce, null, () => firstState(start && usable(engine, start), page.examples[0].question));
   const { args, picks, limit, everything, resorted, pinned, hero, waiting, scroll } = state;
-  const results = useMemo(() => resultsOf(catalogue, { args, picks, limit, everything, resorted }), [catalogue, args, picks, limit, everything, resorted]);
+  const results = useMemo(() => resultsOf(catalogue, { args, picks, limit, everything, resorted }, lang), [catalogue, lang, args, picks, limit, everything, resorted]);
   const [open, setOpen] = useState<Window>(null);
   const [details, setDetails] = useState<string | null>(null);
   const map = useRef<MapControls | null>(null);
 
-  useAddress(engine, state, dispatch);
-  const assistant = useAssistant(state, dispatch, map);
+  useAddress(engine, lang, state, dispatch);
+  useKeptHomes((id) => !!engine.home(id), dispatch);
+  const assistant = useAssistant(state, dispatch, map, lang);
   const openHome = useCallback((id: string) => setDetails(id), []);
-  const { tour, viewer, round } = useViewerControls(catalogue, details, openHome);
+  const { tour, viewer, round } = useViewerControls(catalogue, lang, details, openHome);
 
   // ---- moving about the page after a change ----
   useEffect(() => {
@@ -65,10 +69,11 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
   };
 
   const heading = [results.heading.text, results.heading.of].filter(Boolean).join(" ");
-  useEffect(() => announce(`${heading}.`), [heading]);
+  useEffect(() => announce(format.sentence(heading)), [heading, format]);
 
   const search: Search = {
     catalogue,
+    lang,
     state,
     results,
     dispatch,
@@ -77,10 +82,10 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
     stop: assistant.stop,
     pin(id) {
       const on = pinned.includes(id);
-      if (!on && pinned.length >= MAX_COMPARED) return toast(`You can compare ${MAX_COMPARED} homes. Take one out first.`);
+      if (!on && pinned.length >= MAX_COMPARED) return toast(homes.compare.full(MAX_COMPARED));
       dispatch({ type: "pin", id });
       const n = pinned.length + (on ? -1 : 1);
-      announce(comparing(n));
+      announce(homes.compare.announce(n));
       if (n < 2 && open?.name === "compare") setOpen(null);
     },
     openHome,
@@ -101,7 +106,7 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
       <ViewerContext.Provider value={useMemo(() => ({ viewer, round }), [viewer, round])}>
         <div className={`page${hero ? "" : " slim"}${waiting ? " waiting" : ""}`}>
           <a className="skip" href="#results">
-            Skip to the homes
+            {page.skip}
           </a>
           <Header />
           <main className="band">
@@ -112,7 +117,7 @@ export function SearchPage({ catalogue, start }: { catalogue: Catalogue; start: 
                 <Chips id="chips" className="chips" keys={firm} clearAll={activeFilters(args).length > 1} fallback=".ctl [data-filters]" />
               </div>
               <div className="want">
-                <b id="want">What matters most?</b>
+                <b id="want">{filters.matters}</b>
                 <Wishes className="pills row" labelledBy="want" />
               </div>
               <div className="split">

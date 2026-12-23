@@ -3,14 +3,14 @@ import { ReplyIcon } from "~/ui/icons.tsx";
 import { useSearch } from "./SearchContext.tsx";
 
 function useReply() {
-  const { state, stop } = useSearch();
+  const { state, stop, lang } = useSearch();
   const text = state.notice ?? state.answer;
-  return { text, waiting: state.waiting, stop };
+  return { text, waiting: state.waiting, stop, words: lang.words.assistant };
 }
 
 /** The model's answer above the results. The paragraph stays in the page, so that screen readers hear it change. */
 export function Reply() {
-  const { text, waiting, stop } = useReply();
+  const { text, waiting, stop, words: said } = useReply();
   return (
     <div className={`reply${waiting ? " wait" : ""}`} id="reply" hidden={!text}>
       <ReplyIcon className="spark" />
@@ -18,7 +18,7 @@ export function Reply() {
         {text}
       </p>
       <button type="button" className="stop" data-stop="" onClick={stop}>
-        Stop
+        {said.stop}
       </button>
     </div>
   );
@@ -26,7 +26,7 @@ export function Reply() {
 
 /** The same over the full-screen map, cut to a few lines until it is opened. */
 export function MapReply() {
-  const { text, waiting, stop } = useReply();
+  const { text, waiting, stop, words: said } = useReply();
   const words = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
@@ -47,10 +47,10 @@ export function MapReply() {
         {text}
       </p>
       <button type="button" className="link" id="m-all" hidden={open || !cut} onClick={() => setOpen(true)}>
-        Show all
+        {said.showAll}
       </button>
       <button type="button" className="stop" data-stop="" onClick={stop}>
-        Stop
+        {said.stop}
       </button>
     </div>
   );

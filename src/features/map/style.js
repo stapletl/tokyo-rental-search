@@ -2,6 +2,8 @@
 import { blend } from "./look.ts";
 
 export const FONT = "DM Sans Variable";
+/** For Japanese names, which DM Sans does not have. The same as in base.css. */
+export const IDEOGRAPHS = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif';
 // Line widths in pixels at zoom 8 to 16 (screen zoom, where one tile is 512 pixels).
 const WIDE = {
   p: [0, 0, 0, 0, 0, 0, 0.6, 1.2, 2.4],
@@ -147,7 +149,7 @@ export function mapStyle({ look, shade, bands, dest, data }) {
         maxzoom: 13,
         filter: ["==", ["get", "kind"], "ward"],
         layout: {
-          "text-field": ["get", "name"],
+          "text-field": ["get", "label"],
           "text-font": ["medium", FONT],
           "text-variable-anchor": ["center", "top", "bottom"],
           "text-radial-offset": 1.3,
@@ -159,7 +161,7 @@ export function mapStyle({ look, shade, bands, dest, data }) {
         minzoom: 11,
         filter: namedStations(dest),
         layout: {
-          "text-field": ["get", "name"],
+          "text-field": ["get", "label"],
           "text-variable-anchor": ["left", "right", "top", "bottom"],
           "text-radial-offset": 0.75,
           "text-justify": "auto",
@@ -170,7 +172,7 @@ export function mapStyle({ look, shade, bands, dest, data }) {
         maxzoom: 11,
         filter: ["==", ["get", "kind"], "city"],
         layout: {
-          "text-field": ["get", "name"],
+          "text-field": ["get", "label"],
           "text-font": ["bold", FONT],
           "text-size": ["match", ["get", "name"], "Tokyo", 17, 14],
           "text-variable-anchor": ["center", "top", "bottom"],

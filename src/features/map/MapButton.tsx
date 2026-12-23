@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useWords } from "~/features/search/SearchContext.tsx";
 import { PinIcon } from "~/ui/icons.tsx";
 import { isTouch } from "~/ui/motion.ts";
 
 /** Where the map is only a preview, this button follows the list once the preview has scrolled away. */
 export function MapButton({ onOpen }: { onOpen(): void }) {
+  const { map: words } = useWords();
   const [shown, setShown] = useState(false);
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -30,7 +32,7 @@ export function MapButton({ onOpen }: { onOpen(): void }) {
   return (
     <button type="button" id="float" className={away ? "away" : undefined} hidden={!shown} onClick={onOpen}>
       <PinIcon />
-      Map
+      {words.button}
     </button>
   );
 }

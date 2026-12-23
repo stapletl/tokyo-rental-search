@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Catalogue } from "~/features/data/catalogue.ts";
-import { furnitureNote } from "~/features/listings/describe.ts";
-import { layoutName, yen } from "~/features/search/format.ts";
+import { furnitureNote, layoutName } from "~/features/listings/describe.ts";
+import type { Lang } from "~/i18n/index.ts";
 import { useCloseOnBack } from "~/ui/backButton.ts";
 import { toast } from "~/ui/toast.ts";
 import { useNo3D, Viewer } from "./viewer.ts";
 
 /** The 3D view for the page: opens it from a button, and tells the details window when pictures can be drawn. */
-export function useViewerControls(catalogue: Catalogue, details: string | null, openHome: (id: string) => void) {
+export function useViewerControls(catalogue: Catalogue, lang: Lang, details: string | null, openHome: (id: string) => void) {
+  const { words, names } = lang;
   const made = useRef<Viewer | null>(null);
   const no3D = useNo3D();
   const [round, setRound] = useState(0);
@@ -29,7 +30,12 @@ export function useViewerControls(catalogue: Catalogue, details: string | null, 
       home: catalogue.home,
       title(id) {
         const home = catalogue.home(id);
-        return { name: home.building, price: `${yen(catalogue.engine.monthly(home))} a month`, sub: `${layoutName(home)} · ${home.size_m2} m²`, note: furnitureNote(home) };
+        return {
+          name: names.building(home.building),
+          price: words.homes.aMonth(catalogue.engine.monthly(home)),
+          sub: `${layoutName(home, words)} · ${words.format.size(home.size_m2)}`,
+          note: furnitureNote(home, words),
+        };
       },
       onDetails(id) {
         if (latest.current.details === id) document.querySelector<HTMLElement>("#s-body .go3")?.focus();
@@ -38,7 +44,7 @@ export function useViewerControls(catalogue: Catalogue, details: string | null, 
       onFree: () => setRound((n) => n + 1),
     });
     return made.current;
-  }, [catalogue]);
+  }, [catalogue, words, names]);
 
   const tour = useCallback(
     async (id: string, side: string | undefined, button: HTMLElement) => {
@@ -55,12 +61,12 @@ export function useViewerControls(catalogue: Catalogue, details: string | null, 
         console.warn("The 3D view is not available", error);
         if (!wanted()) return;
         if (latest.current.no3D) latest.current.openHome(id);
-        else toast("The 3D view didn't load. Check your connection and try again.");
+        else toast(words.viewer.notLoaded);
       } finally {
         button.removeAttribute("aria-busy");
       }
     },
-    [viewer],
+    [viewer, words],
   );
 
   return { tour, viewer, round };

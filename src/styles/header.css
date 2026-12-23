@@ -44,7 +44,12 @@ nav {
 .slim nav .in {
   gap: 10px 28px;
 }
-.slim nav a {
+.links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.slim .links {
   order: 2;
 }
 nav #finder {
@@ -126,7 +131,7 @@ nav #eg.open {
   display: flex;
 }
 nav #eg::before {
-  content: "Or try one of these";
+  content: attr(data-or);
   width: 100%;
   font-size: 14px;
   font-weight: 600;
@@ -170,7 +175,7 @@ nav #eg button:hover {
     align-items: center;
   }
   nav #eg::before {
-    content: "Try:";
+    content: attr(data-try);
     width: auto;
     flex: none;
   }
@@ -192,11 +197,6 @@ nav #eg button:hover {
     gap: 14px;
   }
 }
-@media (max-width: 340px) {
-  #brand {
-    font-size: 16px;
-  }
-}
 nav a {
   display: inline-flex;
   align-items: center;
@@ -215,6 +215,36 @@ nav a::after {
   content: "";
   position: absolute;
   inset: -6px 0;
+}
+nav #lang {
+  background: none;
+  padding: 0 8px;
+}
+@media (max-width: 400px) {
+  #brand {
+    font-size: 16px;
+  }
+  .links {
+    gap: 2px;
+  }
+  nav a {
+    padding: 0 10px;
+  }
+  nav #lang {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 340px) {
+  nav .in {
+    gap: 6px;
+  }
+  #brand {
+    font-size: 15px;
+  }
+  nav a {
+    font-size: 13px;
+    padding: 0 8px;
+  }
 }
 .top {
   position: relative;
