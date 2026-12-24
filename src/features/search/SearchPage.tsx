@@ -9,6 +9,7 @@ import { HomeList } from "~/features/listings/HomeList.tsx";
 import type { MapControls } from "~/features/map/handle.ts";
 import { MapButton } from "~/features/map/MapButton.tsx";
 import { MapPanel } from "~/features/map/MapPanel.tsx";
+import { Footer } from "~/features/site/Footer.tsx";
 import { useViewerControls } from "~/features/viewer3d/useViewerControls.ts";
 import { ViewerContext } from "~/features/viewer3d/ViewerContext.tsx";
 import { type Lang, languageFor } from "~/i18n/index.ts";
@@ -18,10 +19,8 @@ import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
 import { Chips, firmFilters, Wishes } from "./Controls.tsx";
 import { FiltersDialog } from "./FiltersDialog.tsx";
-import { Footer } from "./Footer.tsx";
 import { activeFilters, type FieldKey } from "./filters.ts";
 import { Header } from "./Header.tsx";
-import { useKeptHomes } from "./LanguageLink.tsx";
 import { Reply } from "./Reply.tsx";
 import { ResultsBar } from "./ResultsBar.tsx";
 import { resultsOf } from "./results.ts";
@@ -30,6 +29,7 @@ import { toList, toMap, toResults } from "./scroll.ts";
 import { firstState, MAX_COMPARED, reduce } from "./state.ts";
 import { usable } from "./url.ts";
 import { useAddress } from "./useAddress.ts";
+import { useKeptHomes } from "./useKeptHomes.ts";
 
 /** Which window is open over the page. */
 type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
@@ -127,7 +127,12 @@ export function SearchPage({ catalogue, locale, start }: { catalogue: Catalogue;
             </div>
           </main>
           <MapButton onOpen={() => map.current?.setFull(true)} />
-          <Footer />
+          <Footer>
+            <details>
+              <summary>{page.behind}</summary>
+              <pre id="trace">{`search_listings ${JSON.stringify(args)}`}</pre>
+            </details>
+          </Footer>
           <DetailsDialog id={details} onClose={() => setDetails(null)} />
           <FiltersDialog
             open={open?.name === "filters"}

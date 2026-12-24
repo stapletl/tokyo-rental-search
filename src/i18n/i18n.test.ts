@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { type Catalogue, loadCatalogue } from "~/features/data/catalogue.ts";
 import { EXAMPLES } from "~/features/search/examples.ts";
 import { similarStations } from "~/features/search/stations.ts";
-import { about as english } from "./en/About.tsx";
+import { Credits as english } from "./en/Credits.tsx";
 import { type Lang, languageFor } from "./index.ts";
-import { about as japanese } from "./ja/About.tsx";
-import { inOtherLanguage, localeOf } from "./locale.ts";
+import { Credits as japanese } from "./ja/Credits.tsx";
+import { inOtherLanguage, localeOf, pageAt } from "./locale.ts";
 
 let catalogue: Catalogue;
 let en: Lang;
@@ -64,13 +64,15 @@ describe("both languages", () => {
   });
   it("credit the same sources", () => {
     const links = { stations: "a", roads: "b", tiles: "c" };
-    for (const { Credits } of [english, japanese]) {
+    for (const Credits of [english, japanese]) {
       const text = renderToStaticMarkup(Credits(links));
       for (const part of ['href="a"', 'href="b"', 'href="c"', "CC BY 4.0", "Seo-4d696b75", "REINS", "MapLibre", "three.js"]) expect(text).toContain(part);
     }
   });
   it("have the same addresses", () => {
     expect(["/", "/ja", "/search", "/ja/search"].map(inOtherLanguage)).toEqual(["/ja", "/", "/ja/search", "/search"]);
+    expect(["/about", "/ja/about", "/ja/staff"].map(inOtherLanguage)).toEqual(["/ja/about", "/about", "/staff"]);
+    expect(["/about", "/ja/staff", "/ja", "/search"].map(pageAt)).toEqual(["about", "staff", null, null]);
     expect(["/", "/ja", "/ja/search", "/jazz"].map(localeOf)).toEqual(["en", "ja", "ja", "en"]);
   });
 });

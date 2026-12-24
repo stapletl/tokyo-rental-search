@@ -6,6 +6,13 @@ export const localeOf = (pathname: string): Locale => (/^\/ja(\/|$)/.test(pathna
 export const startPath = (locale: Locale) => (locale === "ja" ? "/ja" : "/");
 export const searchPath = (locale: Locale) => (locale === "ja" ? "/ja/search" : "/search");
 
+/** The pages beside the search. Each has the same address in both languages, after /ja in Japanese. */
+export const PAGES = ["staff", "about"] as const;
+export type PageName = (typeof PAGES)[number];
+export const pagePath = (page: PageName, locale: Locale) => `${locale === "ja" ? "/ja" : ""}/${page}`;
+/** Which of them this is, or null for the search. */
+export const pageAt = (pathname: string): PageName | null => PAGES.find((page) => pathname.replace(/^\/ja(?=\/)/, "").replace(/\/$/, "") === `/${page}`) ?? null;
+
 export const otherLocale = (locale: Locale): Locale => (locale === "ja" ? "en" : "ja");
 /** The same page in the other language. */
 export const inOtherLanguage = (pathname: string) => {

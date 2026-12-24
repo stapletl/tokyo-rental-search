@@ -1,0 +1,397 @@
+/* The diagrams on the About page: boxes and arrows side by side, or one above the other on a small screen */
+.site {
+  .diagram {
+    --box: 10px;
+    /* One colour for each kind of thing, the same in every diagram. Orange is only ever the search engine. */
+    --engine: var(--fired);
+    --ai: #6b48c8;
+    --made: light-dark(#ffe9a6, #54430f);
+    --public: light-dark(#dbe9fb, #1d3854);
+    margin: 10px 0 0;
+    padding: clamp(16px, 2.4vw, 28px);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  /* Short labels break between words. Running text fills its lines, as is usual in Japanese. */
+  .diagram:lang(ja) {
+    word-break: auto-phrase;
+  }
+  .diagram figcaption:lang(ja) {
+    word-break: normal;
+  }
+  .diagram figcaption {
+    margin-top: 22px;
+    color: var(--soft);
+    max-width: 90ch;
+    text-wrap: pretty;
+  }
+  .diagram :is(ul, ol) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .diagram h3 {
+    font-size: 15px;
+    color: var(--soft);
+    margin-bottom: 10px;
+  }
+  .diagram .engine {
+    background: var(--engine);
+    border-color: var(--engine);
+    color: #fff;
+  }
+  .diagram .ai {
+    background: var(--ai);
+    border-color: var(--ai);
+    color: #fff;
+  }
+  .diagram .made {
+    background: var(--made);
+    border-color: light-dark(#e3c25a, #8a7020);
+  }
+  .diagram .public {
+    background: var(--public);
+    border-color: light-dark(#a9c8ee, #3a5f88);
+  }
+
+  /* Boxes with an arrow from each to the next: side by side, or one above the other on a small screen */
+  .chain {
+    --gap: 32px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    /* The boxes, and below them what is said about one of them */
+    grid-template-rows: auto auto;
+    column-gap: var(--gap);
+  }
+  .chain > li {
+    position: relative;
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .chain > li > div {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--box);
+  }
+  .chain li + li > div::before,
+  .chain li + li > div::after,
+  .again::before,
+  .again::after {
+    content: "";
+    position: absolute;
+    border: 0 solid var(--soft);
+  }
+  .chain li + li > div::after,
+  .again::after {
+    width: 9px;
+    height: 9px;
+    border-width: 2px 2px 0 0;
+  }
+  @media (min-width: 901px) {
+    .chain li + li > div::before {
+      top: calc(50% - 1px);
+      right: calc(100% + 6px);
+      width: calc(var(--gap) - 12px);
+      border-top-width: 2px;
+    }
+    .chain li + li > div::after {
+      top: calc(50% - 4.5px);
+      right: calc(100% + 7px);
+      rotate: 45deg;
+    }
+  }
+  @media (max-width: 900px) {
+    .chain {
+      display: block;
+    }
+    .chain li + li {
+      margin-top: var(--gap);
+    }
+    .chain li + li > div::before {
+      bottom: calc(100% + 5px);
+      left: 27px;
+      height: calc(var(--gap) - 8px);
+      border-left-width: 2px;
+    }
+    .chain li + li > div::after {
+      bottom: calc(100% + 6px);
+      left: 23.5px;
+      rotate: 135deg;
+    }
+  }
+
+  /* A search, step by step */
+  .step {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    padding: 18px 10px 14px;
+    background: var(--bg);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .step svg {
+    width: 30px;
+  }
+  .step small {
+    align-self: end;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .step:is(.engine, .ai) small {
+    color: inherit;
+  }
+  /* The way back from the check to the AI */
+  .again {
+    position: relative;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  @media (min-width: 901px) {
+    .step {
+      grid-template-rows: auto 1fr auto;
+    }
+    .again {
+      margin-inline: calc(-50% - var(--gap)) 50%;
+      padding-top: 28px;
+      text-align: center;
+    }
+    .again::before {
+      inset: 5px 0 auto;
+      height: 18px;
+      border-width: 0 2px 2px;
+      border-radius: 0 0 var(--box) var(--box);
+    }
+    .again::after {
+      top: 6px;
+      left: -3.5px;
+      rotate: -45deg;
+    }
+  }
+  @media (max-width: 900px) {
+    .step {
+      grid-template-columns: 26px 1fr auto;
+      justify-items: start;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      text-align: start;
+    }
+    .step svg {
+      width: 26px;
+    }
+    .step small {
+      align-self: center;
+    }
+    .again {
+      position: absolute;
+      bottom: 100%;
+      left: 62px;
+      display: flex;
+      align-items: center;
+      height: var(--gap);
+      padding-left: 14px;
+    }
+    .again::before {
+      left: 0;
+      top: 5px;
+      height: calc(var(--gap) - 9px);
+      border-left-width: 2px;
+    }
+    .again::after {
+      top: 6px;
+      left: -3.5px;
+      rotate: -45deg;
+    }
+  }
+
+  /* What runs where: the site, and AI apps beside it. All boxes are as wide, however many there are. */
+  .sides {
+    display: flex;
+    gap: 44px;
+  }
+  .sides > :first-child {
+    flex: 3 1 192px;
+  }
+  .sides > :last-child {
+    flex: 2 1 96px;
+  }
+  .line {
+    display: flex;
+  }
+  .zone {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 10px 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
+    text-align: center;
+  }
+  .zone p {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    padding: 16px 6px;
+    border-radius: var(--box);
+    font-weight: 600;
+  }
+  .zone svg {
+    width: 30px;
+  }
+  /* What goes there above, and what comes back below */
+  .hop {
+    flex: 0 0 96px;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    padding: 10px 8px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .hop span {
+    position: relative;
+    padding-bottom: 7px;
+    border-bottom: 2px solid var(--soft);
+  }
+  .hop span::after {
+    content: "";
+    position: absolute;
+    bottom: -5.5px;
+    right: 1px;
+    width: 9px;
+    height: 9px;
+    border: solid var(--soft);
+    border-width: 2px 2px 0 0;
+    rotate: 45deg;
+  }
+  .hop .back::after {
+    right: auto;
+    left: 1px;
+    rotate: 225deg;
+  }
+  @media (max-width: 1080px) {
+    .sides {
+      display: grid;
+      gap: 24px;
+    }
+  }
+  /* Two boxes and one gap of 96px, as wide as those above */
+  @media (min-width: 901px) and (max-width: 1080px) {
+    .sides > :last-child {
+      width: calc(200% / 3 - 32px);
+    }
+  }
+  @media (max-width: 900px) {
+    .line {
+      flex-direction: column;
+    }
+    .zone {
+      flex: none;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 8px 8px 11px;
+      text-align: start;
+    }
+    .zone b {
+      flex: 1;
+    }
+    .zone p {
+      flex: 0 0 54%;
+      grid-template-columns: 18px 1fr;
+      justify-items: start;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+    }
+    .zone svg {
+      width: 18px;
+    }
+    .hop {
+      flex: none;
+      grid-template-columns: auto auto;
+      justify-content: center;
+      gap: 28px;
+      padding: 6px 8px;
+      text-align: start;
+    }
+    .hop span {
+      display: flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 0 0 14px;
+      border: 0;
+      border-inline-start: 2px solid var(--soft);
+    }
+    .hop span::after {
+      left: -6.5px;
+      right: auto;
+      bottom: 1px;
+      rotate: 135deg;
+    }
+    .hop .back::after {
+      left: -6.5px;
+      top: 1px;
+      bottom: auto;
+      rotate: -45deg;
+    }
+  }
+
+  /* From real data to the pictures on the page */
+  .part {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 6px 6px 12px;
+  }
+  .part > :not(.picture) {
+    padding-inline: 8px;
+  }
+  .part small {
+    font-size: 14px;
+  }
+  .picture {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    margin-bottom: 8px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #f5f1ea;
+  }
+  .picture > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @media (max-width: 900px) {
+    .part {
+      grid-template-columns: 132px 1fr;
+      align-content: center;
+      gap: 0 6px;
+      padding: 6px;
+    }
+    .part > b:last-child {
+      grid-row: span 2;
+      align-self: center;
+    }
+    .part > b:not(:last-child) {
+      align-self: end;
+    }
+    .picture {
+      grid-row: span 2;
+      margin: 0;
+    }
+  }
+}

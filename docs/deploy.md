@@ -25,11 +25,11 @@ It needs the paid Workers plan. The free one allows 10 ms of CPU per request, an
 
 The first one stops other websites, not scripts, which can send any header. **Before sharing the address widely, add a bot check** (Cloudflare Turnstile) or put the demo behind Cloudflare Access.
 
-300 usual requests a day cost about $0.12 with Gemma 4 26B and $0.26 with GPT-OSS 120B, and the free allowance covers $0.11 of that. If you change to a model paid with credits, leave automatic top-up off, so that the balance is a limit too. You can also set a daily cap under Policies in the dashboard's AI Gateway page. Once there is one policy, requests that match none are blocked, so make it apply to everyone and all models.
+300 usual requests a day cost about $0.09 with Gemma 4 26B, which the free allowance of $0.11 covers, and $0.26 with GPT-OSS 120B. If you change to a model paid with credits, leave automatic top-up off, so that the balance is a limit too. You can also set a daily cap under Policies in the dashboard's AI Gateway page. Once there is one policy, requests that match none are blocked, so make it apply to everyone and all models.
 
 ## Later
 
-- **MCP over HTTP.** `mcp/server.ts` is a thin layer over the engine and could be served from the same Worker.
+- **MCP over HTTP.** `mcp/rentals.ts` is a thin layer over the engine and could be served from the same Worker. An agency would need that, with a sign-in, because chat apps usually call a server from the cloud and not from the laptop. The staff page would then call it there too, and not in the browser.
 - **Real listings.** These need a written agreement with whoever owns them, a database (D1) and a scheduled refresh. Floor plans and 3D models come from templates picked by layout, so a real home would need its own plan or no 3D view. Scores such as "quiet" need each home's distance to roads and rail.
 
 ## Decide first

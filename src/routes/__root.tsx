@@ -1,18 +1,15 @@
 import "@fontsource-variable/dm-sans/wght.css";
 import latin from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url";
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { wordsIn } from "~/i18n/index.ts";
-import { LOCALES, startPath } from "~/i18n/locale.ts";
+import { LOCALES, pageAt, pagePath, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 import "~/styles/index.css";
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width,initial-scale=1" }],
-    links: [
-      { rel: "preload", href: latin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
-      ...LOCALES.map((hrefLang) => ({ rel: "alternate", hrefLang, href: startPath(hrefLang) })),
-    ],
+    links: [{ rel: "preload", href: latin, as: "font", type: "font/woff2", crossOrigin: "anonymous" }],
   }),
   component: Root,
   notFoundComponent: NotFound,
@@ -33,12 +30,17 @@ function NotFound() {
 
 function Root() {
   const locale = useLocale();
-  const { page } = wordsIn(locale);
+  const name = useRouterState({ select: (s) => pageAt(s.location.pathname) });
+  const { page, site } = wordsIn(locale);
+  const { title, description } = name ? site[name] : page;
   return (
     <html lang={locale}>
       <head>
-        <title>{page.title}</title>
-        <meta name="description" content={page.description} />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {LOCALES.map((other) => (
+          <link key={other} rel="alternate" hrefLang={other} href={name ? pagePath(name, other) : startPath(other)} />
+        ))}
         <HeadContent />
       </head>
       <body>

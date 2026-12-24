@@ -1,7 +1,8 @@
+import { SiteLinks } from "~/features/site/SiteLinks.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
 import { Finder } from "./Finder.tsx";
-import { LanguageLink } from "./LanguageLink.tsx";
 import { useSearch } from "./SearchContext.tsx";
+import { keepHomes } from "./useKeptHomes.ts";
 
 /**
  * Once something has been searched for, the big header gives way to one row, so that the homes come up the page.
@@ -26,10 +27,7 @@ export function Header() {
             {page.brand}
           </button>
           {!state.hero && <Finder />}
-          <div className="links">
-            <a href="#how">{page.sampleData}</a>
-            <LanguageLink />
-          </div>
+          <SiteLinks onLanguage={() => keepHomes(state.pinned)} />
         </div>
       </nav>
       <header className="band top">

@@ -6,14 +6,14 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 
 ## Rules
 
-- **All 1,500 homes are made up.** Keep the "Sample data" and "Independent prototype" labels on the page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos.
+- **All 1,500 homes are made up.** Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos. So the staff page speaks of "a rental agency" and names none.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
-- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand.
+- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. The staff page too: the owner wants its chat window to look like the Claude app, but not to name it. So no brand name and no logo there, and "Illustration" stays.
 - **The model only turns a request into filters.** The owner decided this. Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
 - **Every typed search starts fresh.** The owner decided this. The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
-- Keep the credits in the page footer (`About.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
+- Keep the credits in the footer of every page (`Credits.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
 - **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
 - **An area drawn on the map** (`map_shape`) is never shown to the model, nor that there is one. It says `in_drawn_area` if the request mentions it, and the Worker fills in the shape. The same goes for where the map is looking, with `in_map_view`. Told of either, it used them unasked. A shared link does hold the corners.
 
@@ -23,15 +23,15 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 | --- | --- |
 | `src/domain/engine/` | Search, scoring, rail routing and the tool definitions (`TOOLS`). No dependencies; runs in the browser, the Worker and Node |
 | `src/domain/plans/` | Floor plan templates, the SVG plan and the model behind the 3D view |
-| `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `data` |
+| `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `data`. Beside the search: `staff`, `about`, and `site`, which is what all pages share |
 | `src/i18n/` | The words in `en/` and `ja/`, names for stations and buildings, and the addresses of each language |
 | `src/server/ask/` | The Worker's side: prompt, tool, loop, model, input checks, limits |
-| `src/routes/` | `/` and `/ja` (made at build time), `/search` and `/ja/search` (made by the Worker) and `/api/ask` |
+| `src/routes/` | `/`, `/staff` and `/about` (made at build time), `/search` (made by the Worker), all four again under `/ja`, and `/api/ask` |
 | `src/ui/`, `src/styles/` | Shared pieces, and plain CSS by feature. The order in `index.css` matters |
 | `data/` | Homes, region and furniture. The only copies |
 | `public/map/` | The map's ground, drawn from our own files with no tile server |
-| `mcp/` | MCP server over stdio |
-| `scripts/` | How the listings, furniture and map files were made, and `models/`, which compares AI models |
+| `mcp/` | The MCP server: `rentals.ts` is the server itself, `server.ts` runs it over stdio |
+| `scripts/` | How the listings, furniture, map files and the About page's pictures were made, and `models/`, which compares AI models |
 | `tests/` | Browser tests, `golden/` outputs of the original engine, and a stand-in for the model |
 | `cloudflare.config.ts` | The Worker, its model and its limits |
 
@@ -65,6 +65,17 @@ They draw in 3D without a graphics card here too, which is slow. So the page's t
 4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
 A filter set by hand is one reducer action and never needs a model. The filters live in the address, so a search can be shared, reloaded and stepped back through (`useAddress.ts`).
+
+## The staff and About pages
+
+- **Less is more on both.** The owner asked for pictures and diagrams that carry the idea, and no walls of text. Every line also has to be translated. Before adding one, take one out.
+- **The staff page (`/staff`) shows an idea:** an agency whose staff use only a chat app, connected to the agency's systems over MCP. One client's story in three chats, written by hand in `src/i18n/*/staff.ts` (`scenes`). No model runs.
+- **Only the home search in it is real.** `desk.ts` runs an MCP client and our server in the browser and searches for the client in the story (`emma.ts`). Nothing else may be marked "Real". The story names the homes that the search finds, so change both together: a test compares them.
+- Every chat ends with one action that a person allows or denies. Don't let the AI send by itself, decide on an applicant or explain a contract: by law the last needs a licensed specialist. Don't claim time or money saved, as nothing was measured.
+- **The About page's pictures don't update themselves.** After `npm run generate`, run `node scripts/about/pictures.mts`. `photo.webp` beside them is a picture of the 3D view, saved by hand.
+- **The diagrams are boxes of the page, not pictures** (`Diagram.tsx`, `diagrams.css`), so that they fold up on a phone and can be in Japanese. When you change how the app is set up or how the data is made, change the About page too.
+- Links between pages load the next one afresh, for the reason below.
+- **All CSS loads on every page.** Keep the styles of these two pages inside `.site`, which the search page does not have. A bare `.bar i` once turned the Filters badge into window buttons.
 
 ## Two languages
 

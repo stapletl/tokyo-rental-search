@@ -1,0 +1,67 @@
+/* The pages beside the search */
+nav a[aria-current="page"] {
+  background: var(--fired);
+  color: #fff;
+}
+/* The search page has no room for both links on a small screen. The footer has them too. */
+@media (max-width: 1160px) {
+  .slim .links .staff {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .page .links .staff {
+    display: none;
+  }
+}
+.site #brand {
+  color: inherit;
+}
+.site nav {
+  border-bottom: 1px solid var(--line);
+}
+/* The language stays beside the name of the site, and the pages go below. */
+@media (max-width: 560px) {
+  .site nav .in {
+    flex-wrap: wrap;
+    justify-content: start;
+    gap: 6px;
+  }
+  .site #brand {
+    flex: 1 0 calc(100% - 90px);
+  }
+  .site .links {
+    display: contents;
+  }
+  .site .links .staff,
+  .site .links .about {
+    order: 1;
+  }
+}
+.site main {
+  padding-block: clamp(28px, 5vw, 56px) 40px;
+}
+.site main > .in {
+  max-width: 1160px;
+  display: grid;
+  gap: clamp(36px, 5vw, 56px);
+}
+.site main header p {
+  margin-top: 14px;
+  font-size: 19px;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.site section {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  scroll-margin-top: 20px;
+}
+.site section > p {
+  max-width: 76ch;
+  text-wrap: pretty;
+}
+.site main :is(p, figcaption) a {
+  color: var(--hot);
+}
