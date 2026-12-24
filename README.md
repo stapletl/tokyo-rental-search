@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:8787. The examples, filters, map and 3D work straight away. Typed requests use an AI model on Cloudflare, so they need a Cloudflare account:
+Open http://localhost:8787 (a git worktree has a port of its own, which it prints). The examples, filters, map and 3D work straight away. Typed requests use an AI model on Cloudflare, so they need a Cloudflare account:
 
 ```
 npx cf auth login

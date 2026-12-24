@@ -1,5 +1,6 @@
 // Shared by the browser tests: opening the page at a size, and the moves that several tests make.
 import { test as base, type CDPSession, expect, type Locator, type Page } from "@playwright/test";
+import { PORTS } from "../../ports.ts";
 import type { SearchArgs } from "../../src/domain/engine/index.ts";
 
 export { expect };
@@ -65,9 +66,11 @@ export async function ask(page: Page, words: string) {
 }
 /** What the page says once a typed request has become filters. */
 export const READ = /^We turned your request into filters/;
+/** Where the stand-in for the model tells what it was asked. */
+export const FAKE_MODEL = `http://127.0.0.1:${PORTS.fakeModel}/`;
 /** What the stand-in for the model was asked in requests that contain these words, oldest first. */
 export async function asked(words: string): Promise<{ messages: { role: string; content: unknown }[] }[]> {
-  const all = (await (await fetch("http://127.0.0.1:8127/")).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
+  const all = (await (await fetch(FAKE_MODEL)).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
   return all.asked.filter((body) => JSON.stringify(body.messages).includes(words));
 }
 
