@@ -9,6 +9,8 @@ export function inPreview(p: Point): [x: number, y: number] {
   const [x, y] = toWorld(p);
   return [Math.round((x - PREVIEW.x) / PREVIEW.unit), Math.round((y - PREVIEW.y) / PREVIEW.unit)];
 }
+/** How wide a dot is, in pixels: the more homes, the smaller, or all of them together are one blob. */
+export const dotSize = (homes: number) => Math.min(7, Math.max(2.2, 70 / Math.sqrt(homes || 1)));
 /** The box that shows all of these, with some room around them. A few homes close together are not blown up past this. */
 const LEAST = 1200;
 const ROOM = 0.12;

@@ -187,9 +187,11 @@ export function drawPlan(plan: Plan, words = ENGLISH): string {
     return `<text x="${n2(x)}" y="${n2(y)}" font-size="9">${name}</text>`;
   });
   const text = [...names, ...storeys].join("");
+  // Where the N of the compass stands. When it is at the bottom, the compass moves up, so that it isn't squeezed against the edge.
+  const letter = -Math.cos((north * Math.PI) / 180) * 15 + 3;
 
   return `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${words.label(home.layout, home.size_m2)}"><g transform="matrix(${matrix})">${floor}<g stroke="${THIN}" stroke-width=".03">${furniture}</g>${drawWalls(plan.walls)}${openings}${drawCut(plan)}</g><g text-anchor="middle" font-weight="700" fill="${INK}" stroke="#fff" stroke-opacity=".85" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${text}</g>
-<g transform="translate(300 ${HEIGHT - 19})" fill="${INK}"><g transform="rotate(${n2(north)})"><path d="M0-10L4 6 0 3-4 6z"/></g><text x="${n2(-Math.sin((-north * Math.PI) / 180) * 15)}" y="${n2(-Math.cos((north * Math.PI) / 180) * 15 + 3)}" font-size="8" font-weight="700" text-anchor="middle">N</text></g>
+<g transform="translate(300 ${n2(Math.min(HEIGHT - 19, HEIGHT - 5 - letter))})" fill="${INK}"><g transform="rotate(${n2(north)})"><path d="M0-10L4 6 0 3-4 6z"/></g><text x="${n2(-Math.sin((-north * Math.PI) / 180) * 15)}" y="${n2(letter)}" font-size="8" font-weight="700" text-anchor="middle">N</text></g>
 <g transform="translate(12 ${HEIGHT - 8})"><path d="M0-3v3h${n2(2 * zoom)}v-3" fill="none" stroke="${INK}"/><text x="${n2(2 * zoom + 4)}" y="1" font-size="8" fill="${INK}">2 m</text></g></svg>`;
 }
 

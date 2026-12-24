@@ -32,7 +32,7 @@ function Table({ onClose }: { onClose(): void }) {
   return (
     <div className="dbody scroll" id="cmp" ref={box}>
       <div className="scroll">
-        <table>
+        <table style={{ "--homes": homes.length } as CSSProperties}>
           <thead>
             <tr>
               <th />

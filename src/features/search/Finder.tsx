@@ -27,6 +27,7 @@ export function Finder() {
           id="q"
           ref={box}
           aria-label={page.question}
+          placeholder={page.question}
           maxLength={600}
           value={text}
           onChange={(e) => {

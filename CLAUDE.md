@@ -86,6 +86,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - Every chat ends with one action that a person allows or denies. Don't let the AI send by itself, decide on an applicant or explain a contract: by law the last needs a licensed specialist. Don't claim time or money saved, as nothing was measured.
 - **The About page's pictures don't update themselves.** After `npm run generate`, run `node scripts/about/pictures.mts`. `photo.webp` beside them is a picture of the 3D view, saved by hand.
 - **The diagrams are boxes of the page, not pictures** (`Diagram.tsx`, `diagrams.css`), so that they fold up on a phone and can be in Japanese. When you change how the app is set up or how the data is made, change the About page too.
+- **Every arrow is one shape from `arrows.css`**, used as a mask. Don't build one from a line and a tilted corner: the two never quite meet.
 - Links between pages load the next one afresh, for the reason below.
 - **All CSS loads on every page.** Keep the styles of these two pages inside `.site`, which the search page does not have. A bare `.bar i` once turned the Filters badge into window buttons.
 
@@ -105,6 +106,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - **The model's tool is the engine's search with some descriptions extended** (`src/server/ask/tools.ts`). Change them there: the MCP server and a golden test use the engine's own.
 - **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
 - **A photo is named after where its camera stands.** `viewsOf` in `src/domain/plans/views.ts` picks the four views of a home, for the names, the camera and the 3D view alike. Long homes get two corners. Don't turn a photo's camera anywhere else.
+- **The map can't zoom out past the drawn ground** (`GROUND` in `map.js`), and a tall phone gets there soon. More padding in `fit` then changes nothing.
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
 - **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
 - **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.

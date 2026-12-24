@@ -4,7 +4,7 @@ import type { Listing } from "~/domain/engine/index.ts";
 import listings from "../../../data/listings.json" with { type: "json" };
 import { clusters } from "./clusters.ts";
 import { asDegrees, clip, polygons, toDegrees, toWorld, unpack } from "./geometry.ts";
-import { frame, inPreview, PREVIEW } from "./preview.ts";
+import { dotSize, frame, inPreview, PREVIEW } from "./preview.ts";
 
 const homes = listings as unknown as Listing[];
 
@@ -59,5 +59,8 @@ describe("the still picture", () => {
       .split(" ")
       .map(Number);
     expect([w, h]).toEqual([1200, 1200]);
+  });
+  it("draws many homes as small dots, not as one blob", () => {
+    expect([0, 1, 100, 200, 1500].map((n) => Math.round(dotSize(n)))).toEqual([7, 7, 7, 5, 2]);
   });
 });

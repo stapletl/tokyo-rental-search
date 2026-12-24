@@ -401,17 +401,17 @@
 .m-still path {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 7px;
+  stroke-width: var(--dot);
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .m-still .edge {
   stroke: var(--card);
-  stroke-width: 10px;
+  stroke-width: calc(var(--dot) * 1.43);
 }
 .m-still .best {
   stroke: var(--hot);
-  stroke-width: 11px;
+  stroke-width: calc(var(--dot) + 4px);
 }
 @media (hover: none) {
   #map:not(.full) .m-tools,
