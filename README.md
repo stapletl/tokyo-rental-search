@@ -2,6 +2,8 @@
 
 Describe the home you want in your own words, and search 1,500 **made-up** homes across Greater Tokyo, with a map, floor plans and 3D models. In English and, at `/ja`, in Japanese. Independent prototype.
 
+Two more pages: `/staff` shows an idea, a rental agency that works from one chat app, connected to its systems over MCP, and `/about` explains with diagrams how the app and its sample data are made.
+
 ```
 npm install
 npm run dev

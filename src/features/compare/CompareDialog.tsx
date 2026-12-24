@@ -1,9 +1,10 @@
 import { type CSSProperties, useRef } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import { isHouse } from "~/features/listings/describe.ts";
-import { Drawing, useFloorPlan } from "~/features/listings/FloorPlan.tsx";
+import { useFloorPlan } from "~/features/listings/FloorPlan.tsx";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { Dialog } from "~/ui/Dialog.tsx";
+import { Drawing } from "~/ui/Drawing.tsx";
 import { compareRows } from "./rows.ts";
 
 function HomeHeading({ home, onOpen }: { home: Listing; onOpen(): void }) {

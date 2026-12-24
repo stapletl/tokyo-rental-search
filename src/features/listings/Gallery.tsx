@@ -4,9 +4,10 @@ import { type Direction, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useViewer } from "~/features/viewer3d/ViewerContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
+import { Drawing } from "~/ui/Drawing.tsx";
 import { CubeIcon, NextIcon, PreviousIcon } from "~/ui/icons.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
-import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
+import { useFloorPlan } from "./FloorPlan.tsx";
 
 type Slide = "plan" | Direction | "all";
 const THUMB = { width: 216, height: 144 };

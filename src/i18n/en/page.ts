@@ -10,12 +10,13 @@ export const page = {
   toSearch: "Go to the search",
   brand: "Tokyo rental search",
   brandLabel: "Tokyo rental search, back to the start page",
-  sampleData: "Sample data",
   /** The other language, in that language. */
   switchTo: "日本語",
   heading: "Describe the Tokyo home you want",
-  lead: "Say it in your own words. AI finds the matches.",
+  lead: "Say it in your own words. AI turns them into filters.",
   prototype: (homes: number) => `Independent prototype. All ${count(homes)} homes are made up. Their spread, sizes and prices follow real leasing figures.`,
+  /** Above the filters as the search engine takes them. */
+  behind: "The search behind the results above",
   skip: "Skip to the homes",
   close: "Close",
 

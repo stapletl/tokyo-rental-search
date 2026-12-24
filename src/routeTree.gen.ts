@@ -10,14 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as FinderRouteImport } from './routes/_finder'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as StaffRouteImport } from './routes/staff'
 import { Route as FinderIndexRouteImport } from './routes/_finder/index'
 import { Route as FinderSearchRouteImport } from './routes/_finder/search'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
+import { Route as JaAboutRouteImport } from './routes/ja.about'
+import { Route as JaStaffRouteImport } from './routes/ja.staff'
 import { Route as FinderJaIndexRouteImport } from './routes/_finder/ja.index'
 import { Route as FinderJaSearchRouteImport } from './routes/_finder/ja.search'
 
 const FinderRoute = FinderRouteImport.update({
   id: '/_finder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffRoute = StaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FinderIndexRoute = FinderIndexRouteImport.update({
@@ -35,6 +49,16 @@ const ApiAskRoute = ApiAskRouteImport.update({
   path: '/api/ask',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JaAboutRoute = JaAboutRouteImport.update({
+  id: '/ja/about',
+  path: '/ja/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaStaffRoute = JaStaffRouteImport.update({
+  id: '/ja/staff',
+  path: '/ja/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FinderJaIndexRoute = FinderJaIndexRouteImport.update({
   id: '/ja/',
   path: '/ja/',
@@ -48,14 +72,22 @@ const FinderJaSearchRoute = FinderJaSearchRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof FinderIndexRoute
+  '/about': typeof AboutRoute
+  '/staff': typeof StaffRoute
   '/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
+  '/ja/about': typeof JaAboutRoute
+  '/ja/staff': typeof JaStaffRoute
   '/ja/search': typeof FinderJaSearchRoute
   '/ja/': typeof FinderJaIndexRoute
 }
 export interface FileRoutesByTo {
+  '/about': typeof AboutRoute
+  '/staff': typeof StaffRoute
   '/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
+  '/ja/about': typeof JaAboutRoute
+  '/ja/staff': typeof JaStaffRoute
   '/': typeof FinderIndexRoute
   '/ja/search': typeof FinderJaSearchRoute
   '/ja': typeof FinderJaIndexRoute
@@ -63,22 +95,48 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_finder': typeof FinderRouteWithChildren
+  '/about': typeof AboutRoute
+  '/staff': typeof StaffRoute
   '/_finder/search': typeof FinderSearchRoute
   '/api/ask': typeof ApiAskRoute
+  '/ja/about': typeof JaAboutRoute
+  '/ja/staff': typeof JaStaffRoute
   '/_finder/': typeof FinderIndexRoute
   '/_finder/ja/search': typeof FinderJaSearchRoute
   '/_finder/ja/': typeof FinderJaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/search' | '/api/ask' | '/ja/search' | '/ja/'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/staff'
+    | '/search'
+    | '/api/ask'
+    | '/ja/about'
+    | '/ja/staff'
+    | '/ja/search'
+    | '/ja/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/search' | '/api/ask' | '/' | '/ja/search' | '/ja'
+  to:
+    | '/about'
+    | '/staff'
+    | '/search'
+    | '/api/ask'
+    | '/ja/about'
+    | '/ja/staff'
+    | '/'
+    | '/ja/search'
+    | '/ja'
   id:
     | '__root__'
     | '/_finder'
+    | '/about'
+    | '/staff'
     | '/_finder/search'
     | '/api/ask'
+    | '/ja/about'
+    | '/ja/staff'
     | '/_finder/'
     | '/_finder/ja/search'
     | '/_finder/ja/'
@@ -86,7 +144,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   FinderRoute: typeof FinderRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  StaffRoute: typeof StaffRoute
   ApiAskRoute: typeof ApiAskRoute
+  JaAboutRoute: typeof JaAboutRoute
+  JaStaffRoute: typeof JaStaffRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -96,6 +158,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof FinderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff': {
+      id: '/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_finder/': {
@@ -117,6 +193,20 @@ declare module '@tanstack/react-router' {
       path: '/api/ask'
       fullPath: '/api/ask'
       preLoaderRoute: typeof ApiAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/about': {
+      id: '/ja/about'
+      path: '/ja/about'
+      fullPath: '/ja/about'
+      preLoaderRoute: typeof JaAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/staff': {
+      id: '/ja/staff'
+      path: '/ja/staff'
+      fullPath: '/ja/staff'
+      preLoaderRoute: typeof JaStaffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_finder/ja/': {
@@ -155,7 +245,11 @@ const FinderRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   FinderRoute: FinderRouteWithChildren,
+  AboutRoute: AboutRoute,
+  StaffRoute: StaffRoute,
   ApiAskRoute: ApiAskRoute,
+  JaAboutRoute: JaAboutRoute,
+  JaStaffRoute: JaStaffRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -11,11 +11,11 @@ export const page: Words["page"] = {
   toSearch: "検索ページへ",
   brand: "東京賃貸検索",
   brandLabel: "東京賃貸検索、最初のページに戻る",
-  sampleData: "サンプルデータ",
   switchTo: "English",
   heading: "東京で、どんな部屋に住みたいですか",
-  lead: "ふだんの言葉で伝えるだけ。AIが条件に合う物件を探します。",
+  lead: "ふだんの言葉で伝えるだけ。AIが絞り込み条件に置き換えます。",
   prototype: (homes) => `独自に制作した試作品です。${count(homes)}件の物件はすべて架空ですが、分布・広さ・賃料は実際の成約データをもとにしています。`,
+  behind: "上の結果を出した検索条件",
   skip: "物件一覧へ移動",
   close: "閉じる",
 

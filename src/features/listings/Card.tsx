@@ -3,9 +3,10 @@ import { GOOD_FIT, type Listing, type Summary } from "~/domain/engine/index.ts";
 import { waysTo } from "~/features/search/results.ts";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
+import { Drawing } from "~/ui/Drawing.tsx";
 import { CubeIcon, PinIcon } from "~/ui/icons.tsx";
 import { type Fact, reasonsFor, tagsOf } from "./describe.ts";
-import { Drawing, useFloorPlan } from "./FloorPlan.tsx";
+import { useFloorPlan } from "./FloorPlan.tsx";
 
 export function FitBadge({ fit }: { fit?: number }) {
   const { homes } = useWords();
