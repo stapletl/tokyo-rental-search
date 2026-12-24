@@ -1,4 +1,5 @@
 import { bindings, defineConfig, exports } from "cf/config";
+import { PORTS } from "./ports.ts";
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
 /**
@@ -7,7 +8,7 @@ import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
  */
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** The browser tests build with `--mode test`: they talk to a stand-in for the model on this computer, and nothing is billed. */
-const STAND_IN = "http://127.0.0.1:8127";
+const STAND_IN = `http://127.0.0.1:${PORTS.fakeModel}`;
 
 export default defineConfig(({ mode }) => ({
   worker: {

@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { PORTS } from "./ports.ts";
 
-const PORT = 8126;
-/** The tests use their own build and ports, so they can run beside `npm run dev`. */
+/** The tests use their own build and ports, so they can run beside `npm run dev` and the tests of other worktrees. */
 export default defineConfig({
   testDir: "tests/browser",
   outputDir: "test-results",
@@ -11,7 +11,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${PORTS.test}`,
     trace: "retain-on-failure",
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: {
@@ -33,7 +33,12 @@ export default defineConfig({
     { name: "3d", testMatch: /viewer3d/, workers: 4, timeout: 120_000 },
   ],
   webServer: [
-    { command: "node tests/support/serveFakeModel.ts", port: 8127, reuseExistingServer: !!process.env.REUSE_SERVER },
-    { command: `vite build --mode test && vite preview --mode test --port ${PORT} --strictPort`, port: PORT, timeout: 120_000, reuseExistingServer: !!process.env.REUSE_SERVER },
+    { command: "node tests/support/serveFakeModel.ts", port: PORTS.fakeModel, reuseExistingServer: !!process.env.REUSE_SERVER },
+    {
+      command: `vite build --mode test && vite preview --mode test --port ${PORTS.test} --strictPort`,
+      port: PORTS.test,
+      timeout: 120_000,
+      reuseExistingServer: !!process.env.REUSE_SERVER,
+    },
   ],
 });

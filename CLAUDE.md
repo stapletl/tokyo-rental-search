@@ -34,13 +34,14 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 | `scripts/` | How the listings, furniture, map files and the About page's pictures were made, and `models/`, which compares AI models |
 | `tests/` | Browser tests, `golden/` outputs of the original engine, and a stand-in for the model |
 | `cloudflare.config.ts` | The Worker, its model and its limits |
+| `ports.ts` | The ports of this copy of the code: see "Side by side" |
 
 ## Commands
 
 ```
 npm install && npx playwright install chromium
 
-npm run dev            # http://localhost:8787
+npm run dev            # http://localhost:8787, or a worktree's own port, which it prints
 npm run dev:ai         # the same with the real model; needs `npx cf auth login`
 npm test               # engine, Worker and MCP, seconds
 npm run test:browser   # the page, a minute or two
@@ -51,11 +52,22 @@ npm run compare-models -- <model names>   # asks real models: see docs/models.md
 npm run build && npm run preview
 ```
 
-Browser tests make their own build and use ports 8126 and 8127, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
+Browser tests make their own build and use their own ports, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
 **The browser and 3D tests run only on your own computer, never on GitHub.** The owner decided this, so don't add them to `.github/workflows/check.yml`, which runs the build, types, lint and `npm test`. Run `npm run check` before opening a pull request. On GitHub's 2 slow cores without a graphics card they passed or failed by how fast that day's machine was.
 
 They draw in 3D without a graphics card here too, which is slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`).
+
+## Side by side
+
+**Each piece of work gets its own git worktree and its own port.** The owner decided this, to try several at once.
+
+- **A new chat with something new to do makes a worktree before it changes a file**, unless it already is in one. The main copy stays on `main`. A chat that only answers questions needs none.
+- **Asked for something that has nothing to do with this chat's work, offer a new chat** in a worktree of its own, and don't mix it in here.
+- If the new worktree has no `node_modules`, run `npm install` in it.
+- `ports.ts` has the ports. The main copy uses 8787, with 8126 and 8127 for tests. A worktree has three of its own, worked out from its path, so they stay the same. Don't write a port anywhere else, and don't stop another copy's server to get its port.
+- **The preview in the Claude app picks the port itself**: 8787 or the next free one, whichever copy it is for. So give the owner the whole address and say which branch it shows. When the owner reports a problem, look at the port first, because it may be another worktree's. This prints the folder behind it:
+  `lsof -a -d cwd -Fn -p "$(lsof -tiTCP:8787 -sTCP:LISTEN)"`
 
 ## How a search works
 

@@ -1,4 +1,4 @@
-import { ask, asked, cards, chips, count, example, expect, LAPTOP, named, onDevice, open, openMap, PHONE, press, READ, test } from "./page.ts";
+import { ask, asked, cards, chips, count, example, expect, FAKE_MODEL, LAPTOP, named, onDevice, open, openMap, PHONE, press, READ, test } from "./page.ts";
 
 const say = "#say";
 const slim = ".page.slim";
@@ -54,7 +54,7 @@ test.describe("typed searches", () => {
     await expect(page.locator(say)).toHaveText("Reading your request…");
     await expect(page.locator(slim)).toBeVisible();
     await expect.poll(async () => (await asked(`-${n}`)).length).toBeGreaterThan(0);
-    const cutOff = async () => ((await (await fetch("http://127.0.0.1:8127/")).json()) as { cutOff: number }).cutOff;
+    const cutOff = async () => ((await (await fetch(FAKE_MODEL)).json()) as { cutOff: number }).cutOff;
     const earlier = await cutOff();
     await page.locator("#reply .stop").click();
     await expect(page.locator("#reply")).toBeHidden();

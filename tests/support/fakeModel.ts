@@ -2,6 +2,7 @@
 // that a strict provider would refuse. Words in the request choose what goes wrong (see `mood`), and filters written into
 // it as JSON are the ones it gives.
 import { createServer } from "node:http";
+import { PORTS } from "../../ports.ts";
 
 interface Call {
   id: string;
@@ -28,7 +29,6 @@ export interface Body {
 type Block = { text: string } | { name: string; input: unknown };
 export type Reply = { status: number; message?: string } | { status: 200; blocks: Block[]; stop: string; hang?: boolean };
 
-export const FAKE_PORT = 8127;
 /** What is wrong with the request. */
 function complaint(body: Body): string | null {
   const { messages, tools = [] } = body;
@@ -109,7 +109,7 @@ export function fakeBinding(asked: Body[] = [], answer = reply) {
 }
 
 /** For browser tests: the same over HTTP. GET / tells what was asked, and how many requests were cut off by the other side. */
-export function startFakeModel(port = FAKE_PORT) {
+export function startFakeModel(port = PORTS.fakeModel) {
   const asked: Body[] = [];
   let cutOff = 0;
   const server = createServer(async (req, res) => {
