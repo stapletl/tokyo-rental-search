@@ -6,6 +6,8 @@ export const page = {
   title: "Tokyo rental search demo",
   description:
     "Describe the Tokyo home you want in your own words, and see matches on a map with floor plans, move-in costs and commute times. A prototype: all 1,500 homes are made up.",
+  /** The picture that chat apps show with a link. It also has the heading. After a change, run scripts/icon/share.mts. */
+  share: { request: "A quiet place for me and my cat", picture: "A small block of Tokyo flats beside a search box" },
   notFound: "There is nothing here",
   toSearch: "Go to the search",
   brand: "Tokyo rental search",

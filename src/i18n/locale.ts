@@ -2,6 +2,9 @@
 export const LOCALES = ["en", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
 
+/** Where the site is. Search engines and chat apps need the whole address of a page or picture. */
+export const SITE = "https://tokyo-rental-search.loganstapleton.workers.dev";
+
 export const localeOf = (pathname: string): Locale => (/^\/ja(\/|$)/.test(pathname) ? "ja" : "en");
 export const startPath = (locale: Locale) => (locale === "ja" ? "/ja" : "/");
 export const searchPath = (locale: Locale) => (locale === "ja" ? "/ja/search" : "/search");

@@ -1,5 +1,26 @@
 // The pages beside the search: the staff page and the About page.
-import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, test } from "./page.ts";
+import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, searchFor, test } from "./page.ts";
+
+// Chat apps read the page as it is sent and run no scripts.
+for (const [address, title, picture] of [
+  ["/", "Tokyo rental search demo", "share-en.jpg"],
+  [searchFor({ pet: "cat" }), "Tokyo rental search demo", "share-en.jpg"],
+  ["/about", "About the Tokyo rental search demo", "share-en.jpg"],
+  ["/ja", "東京賃貸検索デモ", "share-ja.jpg"],
+  ["/ja/staff", "チャットアプリで仕事を進める賃貸仲介会社｜東京賃貸検索デモ", "share-ja.jpg"],
+] as const)
+  test(`a link to ${address} has a title and a picture for chat apps`, async ({ page, request }) => {
+    const html = await (await request.get(address)).text();
+    const tag = (name: string) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1] ?? "";
+    expect(tag("og:title")).toBe(title);
+    expect(tag("og:description")).toBe(tag("description"));
+    expect(tag("twitter:card")).toBe("summary_large_image");
+    // The whole address, or no app can fetch it
+    const { protocol, pathname } = new URL(tag("og:image"));
+    expect([protocol, pathname]).toEqual(["https:", `/${picture}`]);
+    await page.goto(pathname);
+    expect(await page.locator("img").evaluate((e: HTMLImageElement) => [e.naturalWidth, e.naturalHeight].map(String))).toEqual([tag("og:image:width"), tag("og:image:height")]);
+  });
 
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
