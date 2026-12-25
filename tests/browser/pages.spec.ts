@@ -33,6 +33,7 @@ for (const size of [LAPTOP, PHONE])
         await expect.poll(() => page.locator("nav .logo").evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(120);
         await expect(page.locator("nav .by")).toContainText("Logan Stapleton");
         for (const [name, href] of [
+          [address === "/ja" ? "ポートフォリオ" : "Portfolio", "https://loganstapleton.dev/"],
           ["LinkedIn", "https://www.linkedin.com/in/stapletonlogan/"],
           ["GitHub", "https://github.com/stapletl"],
         ])

@@ -20,10 +20,11 @@
   gap: 8px 20px;
   font-size: 17px;
 }
-/* LinkedIn and GitHub stay together where the line breaks. */
+/* The maker's links stay together where the line breaks, as long as they fit on one. */
 .links-to {
   display: inline-flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
 }
 .how summary {
   cursor: pointer;

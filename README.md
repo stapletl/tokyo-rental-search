@@ -8,7 +8,7 @@ Describe the Tokyo home you want in your own words, and see what fits on a map, 
 
 [![A search for a quiet place that allows a cat, within 40 minutes of Shibuya: homes with floor plans beside a map](docs/pictures/search.webp)](https://tokyo-rental-search.loganstapleton.dev)
 
-An independent prototype. All 1,500 homes are examples, not real listings. Built by **Logan Stapleton**, software engineer: [LinkedIn](https://www.linkedin.com/in/stapletonlogan/), [GitHub](https://github.com/stapletl).
+An independent prototype. All 1,500 homes are examples, not real listings. Built by **Logan Stapleton**, software engineer: [Portfolio](https://loganstapleton.dev/), [LinkedIn](https://www.linkedin.com/in/stapletonlogan/), [GitHub](https://github.com/stapletl).
 
 ## What it does
 
