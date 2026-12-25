@@ -156,7 +156,7 @@ export const about = ({ price }: Format) => ({
       ["Travel times", "Estimates from distances and train speeds, not timetables."],
       ["Tests", "62 of the 115 requests were never used to write the AI’s instructions."],
       ["The check", "It only knows plain words, such as prices, minutes, pets and parking. The rest is up to the AI."],
-      ["Limits", "300 typed searches a day across all visitors, about $0.09 in all. Examples and filters always work."],
+      ["Limits", "300 typed searches a day across all visitors, 20 for each, about $0.09 in all. Examples and filters always work."],
       ["Server", "One Cloudflare Worker and a counter for the daily limit. No sign-in. It does not log what you type."],
       ["MCP", "A standard way for AI apps to use other software. There, the AI does see the homes."],
       ["Not tried yet", "Real phones, Safari and screen readers."],

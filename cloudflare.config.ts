@@ -20,10 +20,12 @@ export default defineConfig(({ mode }) => ({
       AI: mode !== "test" && bindings.ai(),
       AI_MODEL: bindings.text(MODEL),
       AI_STAND_IN: mode === "test" && bindings.text(STAND_IN),
-      /** Typed searches by one visitor. */
+      /** Typed searches by one visitor in a minute. */
       ASK_LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: mode === "test" ? 1000 : 10, period: 60 } }),
       /** Typed searches by everyone together. After that, filters and examples still work. */
       ASKS_PER_DAY: bindings.text(mode === "test" ? "100000" : "300"),
+      /** Typed searches by one visitor in a day, so that nobody can use up everyone's. People who share an IP address share these. */
+      ASKS_PER_VISITOR: bindings.text(mode === "test" ? "100000" : "20"),
     },
     exports: { DailyLimit: exports.durableObject({ storage: "sqlite" }) },
     observability: { logs: { enabled: true } },

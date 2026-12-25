@@ -17,7 +17,7 @@ Ask before you build one of these.
 | --- | --- | --- |
 | Draw underground lines differently from surface lines | Quiet homes above a subway look noisy on the map | High |
 | Show sizes in 3D, such as wall lengths | It is hard to tell whether a 160 cm desk fits | High |
-| Add a bot check to typed searches | The daily limit keeps the cost low, but one script could use it up for everyone | High |
+| Add a bot check to typed searches | Each visitor gets 20 a day, but a script with 15 IP addresses could still use up the daily limit for everyone | High |
 | Serve the MCP server over HTTP, with a sign-in | Chat apps usually call a server from the cloud, not from a laptop | Medium |
 | Search along a train line | Tracing a line by hand does not work | Medium |
 | Mark parks on the map | Parks can be chosen, but none are drawn or named | Medium |
