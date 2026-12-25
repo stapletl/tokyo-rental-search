@@ -1,6 +1,6 @@
 # Putting it on Cloudflare
 
-The app runs on Cloudflare Workers. It was first deployed on 23 December 2026, from the owner's account. To put up a new version, run `npm run deploy` on `main`. Cloudflare's tools and limits were checked that month.
+The app runs on Cloudflare Workers, at https://tokyo-rental-search.loganstapleton.workers.dev. It was first deployed on 23 December 2026, from the owner's account. To put up a new version, run `npm run deploy` on `main`. Cloudflare's tools and limits were checked that month.
 
 ## First deployment
 
