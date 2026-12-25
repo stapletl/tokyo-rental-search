@@ -5,8 +5,9 @@ import { tokyoDate } from "./brief.ts";
 import { askModel } from "./loop.ts";
 import { bindingAt, modelNamed } from "./model.ts";
 import { readRequest } from "./request.ts";
+import { visitorOf } from "./visitor.ts";
 
-const STATUS: Record<AskErrorCode, number> = { off: 503, busy: 429, daily_limit: 429, refused: 200, empty: 200, invalid: 400, failed: 500 };
+const STATUS: Record<AskErrorCode, number> = { off: 503, busy: 429, daily_limit: 429, visitor_limit: 429, refused: 200, empty: 200, invalid: 400, failed: 500 };
 /** How often the Worker checks that the page is still there, in milliseconds. */
 const BEAT = 1000;
 const problem = (code: AskErrorCode) => Response.json({ code } satisfies AskReply, { status: STATUS[code] });
@@ -20,15 +21,18 @@ function fromThisSite(request: Request) {
 /** POST /api/ask: one typed request, answered with its filters (see protocol.ts). */
 export async function handleAsk(request: Request): Promise<Response> {
   if (!fromThisSite(request)) return problem("invalid");
-  const { AI, AI_MODEL, AI_STAND_IN, ASK_LIMIT, ASKS_PER_DAY } = env as Env & { AI?: Ai; AI_STAND_IN?: string };
+  const { AI, AI_MODEL, AI_STAND_IN, ASK_LIMIT, ASKS_PER_DAY, ASKS_PER_VISITOR } = env as Env & { AI?: Ai; AI_STAND_IN?: string };
   const binding = AI_STAND_IN ? bindingAt(AI_STAND_IN) : AI;
   if (!binding) return problem("off");
-  const { success } = await ASK_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" });
+  const visitor = visitorOf(request.headers.get("cf-connecting-ip"));
+  const { success } = await ASK_LIMIT.limit({ key: visitor });
   if (!success) return problem("busy");
   const catalogue = await loadCatalogue();
   const asked = await readRequest(request, catalogue.engine);
   if (!asked) return problem("invalid");
-  if (!(await exports.DailyLimit.getByName(tokyoDate(new Date())).take(Number(ASKS_PER_DAY)))) return problem("daily_limit");
+  const today = exports.DailyLimit.getByName(tokyoDate(new Date()));
+  const reached = await today.take(visitor, { each: Number(ASKS_PER_VISITOR), all: Number(ASKS_PER_DAY) });
+  if (reached) return problem(reached);
 
   const stopped = new AbortController();
   const model = modelNamed(AI_MODEL, { binding });

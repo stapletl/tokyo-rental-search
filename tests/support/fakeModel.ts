@@ -115,7 +115,13 @@ export function startFakeModel(port = PORTS.fakeModel) {
   const server = createServer(async (req, res) => {
     if (req.method === "GET") return void res.end(JSON.stringify({ asked, cutOff }));
     let raw = "";
-    for await (const chunk of req) raw += chunk;
+    try {
+      for await (const chunk of req) raw += chunk;
+    } catch {
+      // The Worker gave up before it had sent everything, as after Stop. Uncaught, this would end the stand-in for all other tests.
+      cutOff++;
+      return;
+    }
     const body = JSON.parse(raw) as Body;
     asked.push(body);
     const r = reply(body);

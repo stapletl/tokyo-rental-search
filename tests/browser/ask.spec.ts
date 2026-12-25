@@ -98,6 +98,15 @@ test.describe("typed searches", () => {
       await expect(page.locator(say)).toHaveText(READ);
     });
 
+  test("a visitor who has used up their searches is told so, and the examples still work", async ({ page }) => {
+    await page.route("**/api/ask", (route) => route.fulfill({ json: { code: "visitor_limit" } }));
+    await open(page);
+    await ask(page, "a cat flat");
+    await expect(page.locator(say)).toHaveText(/Your connection has used up/);
+    await ask(page, "A house with parking and three bedrooms, under ¥250,000, within an hour of Tokyo Station");
+    await expect(chips(page).filter({ hasText: "House" })).toBeVisible();
+  });
+
   test("a typed search starts fresh, whatever was set by hand, but keeps the homes being compared", async ({ page }) => {
     await open(page);
     await page.locator("#list [data-pin]").first().click();

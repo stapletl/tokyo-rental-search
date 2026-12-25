@@ -13,8 +13,8 @@ export interface AskRequest {
   view: [number, number, number, number] | null;
 }
 
-/** `empty`: the model found nothing to search for in the request. */
-export type AskErrorCode = "off" | "busy" | "daily_limit" | "refused" | "empty" | "invalid" | "failed";
+/** `empty`: the model found nothing to search for in the request. `daily_limit` is everyone's together, `visitor_limit` this visitor's own. */
+export type AskErrorCode = "off" | "busy" | "daily_limit" | "visitor_limit" | "refused" | "empty" | "invalid" | "failed";
 
 /** The request as filters, or why there are none. The page has the words for either. */
 export type AskReply = { args: SearchArgs } | { code: AskErrorCode };

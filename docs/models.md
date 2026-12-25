@@ -83,8 +83,11 @@ Prices are from December 2026, with nothing cached. The first two use the token 
 | Only this site's own page may ask. This stops other websites, not scripts | `fromThisSite` in `src/server/ask/handler.ts` |
 | 10 typed requests a minute for each visitor | `ASK_LIMIT` in `cloudflare.config.ts` |
 | 300 typed requests a day for everyone together. After that, examples and filters still work | `ASKS_PER_DAY`, counted by the `DailyLimit` Durable Object |
+| 20 of those a day for each visitor, so that one script can't use up everyone's. A new day starts at midnight in Tokyo | `ASKS_PER_VISITOR`, counted in the same place |
 | 3 rounds, and 4,000 tokens in each. A usual request takes one | `src/server/ask/loop.ts` |
 | Sizes, filters and home ids are checked | `src/server/ask/request.ts` |
+
+A visitor is an IP address, or a /64 block of IPv6 addresses (`visitor.ts`). So people in one office may share the 20, and someone with many addresses gets 20 for each.
 
 300 usual requests a day cost about $0.09 with Gemma 4 26B, which the free allowance of $0.11 covers, and $0.26 with GPT-OSS 120B. For a model paid with credits, leave automatic top-up off, so that the balance is a limit too.
 
@@ -93,3 +96,5 @@ The Worker itself needs the paid Workers plan. The free one allows 10 ms of CPU 
 ## What is kept
 
 Requests are sent with Cloudflare's logging off (`collectLog: false` in `src/server/ask/model.ts`). For models paid with credits, Cloudflare still logs token counts and cost, but not the text. The Worker's own logs hold token counts and error codes, never what people typed.
+
+To count each visitor's searches, `DailyLimit` keeps a hash of the IP address, not the address. The hash is made with a random key that is new each day, and both are deleted after two days.

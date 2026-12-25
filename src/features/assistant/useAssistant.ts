@@ -37,7 +37,7 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
     const { code } = reply;
     const example = page.examples.findIndex((x) => x.question === question);
     // The examples come with their filters, so they work without a model.
-    if (example >= 0 && (code === "off" || code === "daily_limit")) dispatch({ type: "example", index: example, question });
+    if (example >= 0 && (code === "off" || code === "daily_limit" || code === "visitor_limit")) dispatch({ type: "example", index: example, question });
     else dispatch({ type: "failed", notice: assistant.problems[code] });
   }
   return { ask, stop: () => dispatch({ type: "stopped" }) };
