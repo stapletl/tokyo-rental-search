@@ -1,11 +1,15 @@
 // A search lives in the address, so that it can be shared, bookmarked and reloaded.
-import { type Engine, type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
+import { type Engine, featureSpelled, type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
 
 const KNOWN = Object.keys(TOOLS[0].inputSchema.properties).filter((k) => k !== "limit");
 
 /** Keeps the parts of an address that name a filter. Whether their values make sense is up to `usable`. */
 export const readSearch = (raw: Record<string, unknown>): SearchArgs =>
-  Object.fromEntries(Object.entries(raw).filter(([k, v]) => KNOWN.includes(k) && v !== null && v !== undefined));
+  Object.fromEntries(
+    Object.entries(raw)
+      .filter(([k, v]) => KNOWN.includes(k) && v !== null && v !== undefined)
+      .map(([k, v]) => [k, k === "features" && Array.isArray(v) ? v.map(featureSpelled) : v]),
+  );
 
 /** The homes of a copied shortlist, which its link has beside the filters. The page takes them out of the address when it opens. */
 export interface Shared {

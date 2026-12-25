@@ -1,4 +1,4 @@
-// The engine, the floor plans and the 3D geometry must give exactly what the original artifact gave, but for the two changes noted in record.ts.
+// The engine, the floor plans and the 3D geometry must give exactly what the original artifact gave, but for the changes noted in record.ts.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { createEngine, sayReason, TOOLS } from "../../src/domain/engine/index.ts";

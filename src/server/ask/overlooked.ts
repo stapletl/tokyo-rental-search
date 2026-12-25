@@ -13,7 +13,7 @@ export const FEATURE_WORDS: Record<string, RegExp> = {
   "corner unit": /corner (unit|flat|room|apartment)|角部屋/i,
   "walk-in closet": /walk-in (closet|wardrobe)|ウォークインクロー?ゼット/i,
   "home office nook": /home office nook|書斎/i,
-  "fibre internet": /\bfib(re|er)\b|光回線/i,
+  "fiber internet": /\bfib(re|er)\b|光回線/i,
   "south-facing": /south[- ]facing|南向き/i,
   "top floor": /top[- ]floor|最上階/i,
   garden: /\bgardens?\b|庭付き/i,

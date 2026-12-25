@@ -86,13 +86,13 @@ const FEATURES = [
   "corner unit",
   "walk-in closet",
   "home office nook",
-  "fibre internet",
+  "fiber internet",
   "south-facing",
   "top floor",
   "garden",
   "sea or river view",
 ];
-const SHARED = ["auto-lock", "delivery box", "bike parking", "fibre internet"]; // belong to the building, not the home
+const SHARED = ["auto-lock", "delivery box", "bike parking", "fiber internet"]; // belong to the building, not the home
 const FIRST =
   "Paper Lantern,Blue Heron,Second Kettle,Slow River,Tin Robot,Morning Radio,Cedar Ladder,Small Thunder,Apricot,Night Ferry,Folded Map,Quiet Bicycle,Glass Pear,North Window,Seven Umbrellas,Copper Teapot,Long Shadow,Red Postbox,Wooden Spoon,Half Moon,Lucky Button,Silver Thimble,Open Gate,Soft Rain,Tall Grass,Loose Thread,Early Swallow,Ink Bottle,Stone Lion,Warm Brick,Yellow Raincoat,Drifting Cloud,Little Harbor,Painted Crane,Rice Barrel,Third Bell,Velvet Moss,Empty Birdcage,Marble Staircase,Honest Clock,Green Pencil,Salted Plum,Whispering Pine,Broken Kite,Rolling Marble,Sunday Market,Winter Orange,Hidden Alley,Lost Mitten,Patient Snail,Bright Lacquer,Crooked Chimney,Two Sparrows,Sleepy Tram,Cotton Sail,Fern Hollow,Pocket Watch,Humming Wire,Old Compass,Maple Bridge,Twelve Steps,Faded Curtain,Wild Persimmon,Steady Anchor,Floating Leaf,Clay Whistle,Garden Snail,Cloud Ladder,Sugar Tin,Iron Lantern,Quick Fox,Ginger Cat,Mossy Step,Bamboo Flute,Black Umbrella,Tiny Orchestra,Good Neighbor,Last Train,Plum Rain,Kind Stranger,River Pebble,Spare Key,Round Window,Amber Lamp,Hollow Reed".split(
     ",",
@@ -156,7 +156,7 @@ function build(fix) {
       const shared =
         type === "house"
           ? chance(0.6)
-            ? ["fibre internet"]
+            ? ["fiber internet"]
             : []
           : SHARED.filter((f) => chance(f === "auto-lock" ? (type === "wood" ? 0.12 : age < 20 ? 0.85 : 0.35) : f === "bike parking" ? 0.6 : age < 15 ? 0.6 : 0.2));
       const building = nameFor(tower ? "concrete" : type).replace(/ Tower$/, tower || floors > 9 ? " Tower" : " Heights");

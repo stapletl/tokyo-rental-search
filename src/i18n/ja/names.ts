@@ -15,7 +15,7 @@ export const FEATURES: Record<string, string> = {
   "corner unit": "角部屋",
   "walk-in closet": "ウォークインクロゼット",
   "home office nook": "書斎スペース",
-  "fibre internet": "光ファイバー",
+  "fiber internet": "光ファイバー",
   "south-facing": "南向き",
   "top floor": "最上階",
   garden: "庭付き",
