@@ -11,12 +11,27 @@
   --fired: #c74200;
   --hot: light-dark(#bd3f00, #ff9a63);
   --tint: light-dark(#fff0e6, #40261a);
+  /* For pictures on light paper, which would glare in the dark theme */
+  --dim: none;
+  /* The city behind the heading, by day or by night */
+  --city: url("/skyline-day.svg");
 }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dim: brightness(0.93);
+    --city: url("/skyline-night.svg");
+  }
+}
+/* The theme that was chosen in the settings: see src/ui/theme.ts */
 :root[data-theme="light"] {
   color-scheme: light;
+  --dim: none;
+  --city: url("/skyline-day.svg");
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --dim: brightness(0.93);
+  --city: url("/skyline-night.svg");
 }
 * {
   box-sizing: border-box;

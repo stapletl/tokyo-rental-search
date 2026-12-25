@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { Format } from "~/i18n/en/format.ts";
 import type { StaffWords } from "~/i18n/en/staff.ts";
 import type { Locale } from "~/i18n/locale.ts";
 import { announce } from "~/ui/announce.ts";
@@ -33,7 +34,7 @@ function useSearchResult(locale: Locale): Found | "waiting" | "failed" {
 const at = (step: number) => ({ "--step": step }) as CSSProperties;
 
 /** One client's story in a chat app, and beside it what the AI reaches over MCP. */
-export function StaffDay({ words, locale }: { words: StaffWords; locale: Locale }) {
+export function StaffDay({ words, locale, format }: { words: StaffWords; locale: Locale; format: Format }) {
   const { scenes, day } = words;
   const [now, setNow] = useState(0);
   /** What the visitor answered in this scene. */
@@ -78,7 +79,7 @@ export function StaffDay({ words, locale }: { words: StaffWords; locale: Locale 
             <p className="chatname">
               <b>{scene.name}</b> <span>{day.picture}</span>
             </p>
-            <Chat key={now} scene={scene} words={words} found={found}>
+            <Chat key={now} scene={scene} words={words} format={format} found={found}>
               {allowed === undefined ? (
                 <div className="approval">
                   <b>{scene.approve.title}</b>
@@ -126,7 +127,14 @@ export function StaffDay({ words, locale }: { words: StaffWords; locale: Locale 
   );
 }
 
-function Chat({ scene, words, found, children }: { scene: Scene; words: StaffWords; found: Found | "waiting" | "failed"; children: React.ReactNode }) {
+interface ChatProps {
+  scene: Scene;
+  words: StaffWords;
+  format: Format;
+  found: Found | "waiting" | "failed";
+  children: React.ReactNode;
+}
+function Chat({ scene, words, format, found, children }: ChatProps) {
   const { ask, email, calls, say, shows, letter } = scene;
   const real = typeof found === "object" ? found : undefined;
   return (
@@ -165,7 +173,13 @@ function Chat({ scene, words, found, children }: { scene: Scene; words: StaffWor
         {say}
       </p>
       <div className="turn" style={at(4)}>
-        {shows !== "homes" ? <List items={shows} /> : real ? <Homes {...real} words={words} /> : <p className="s">{found === "failed" ? words.day.failed : words.day.loading}</p>}
+        {shows !== "homes" ? (
+          <List items={shows} />
+        ) : real ? (
+          <Homes {...real} words={words} format={format} />
+        ) : (
+          <p className="s">{found === "failed" ? words.day.failed : words.day.loading}</p>
+        )}
       </div>
       <div className="letter turn" style={at(6)}>
         <small>{letter.to}</small>
@@ -179,8 +193,7 @@ function Chat({ scene, words, found, children }: { scene: Scene; words: StaffWor
 }
 
 /** The homes that the real search found for the client in the story, with their floor plans. */
-function Homes({ received: { results }, lang: { names, words: said }, plans, textures, words }: Found & { words: StaffWords }) {
-  const { format } = said;
+function Homes({ received: { results }, lang: { names }, plans, textures, words, format }: Found & { words: StaffWords; format: Format }) {
   return (
     <>
       <Drawing className="defs" html={textures} />
@@ -189,7 +202,7 @@ function Homes({ received: { results }, lang: { names, words: said }, plans, tex
           <li key={home.id}>
             <Drawing className="plan" html={plans[i]} />
             <b>{names.building(home.building)}</b>
-            <span>{format.yen(home.monthly_total)}</span>
+            <span>{format.exact(home.monthly_total)}</span>
             <small>{home.commute && words.day.away(names.stop(home.commute.to), format.minutes(home.commute.minutes))}</small>
           </li>
         ))}

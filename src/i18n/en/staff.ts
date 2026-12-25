@@ -1,5 +1,6 @@
 import type { GlyphName } from "~/features/staff/Glyph.tsx";
 import type { Scene, System } from "~/features/staff/scenes.ts";
+import type { Format } from "./format.ts";
 
 const systems: Record<System, string> = {
   homes: "Homes",
@@ -11,12 +12,12 @@ const systems: Record<System, string> = {
 };
 
 /** One client's story. The homes in it are the ones the search finds for EMMA in features/staff/emma.ts. */
-const scenes: Scene[] = [
+const scenes = ({ price }: Format): Scene[] => [
   {
     day: "Monday",
     name: "Answer an inquiry",
     ask: "Find homes for Emma and draft a reply.",
-    email: "I'm moving in March with my cat. A quiet one-bedroom within 35 minutes of Shibuya, up to ¥200,000?",
+    email: `I'm moving in March with my cat. A quiet one-bedroom within 35 minutes of Shibuya, up to ${price(200_000)}?`,
     calls: [
       ["get_message", "Read Emma's email", "email"],
       ["search_listings", "Searched the homes", "homes"],
@@ -85,7 +86,7 @@ const points: { glyph: GlyphName; title: string; text: string }[] = [
 ];
 
 /** The staff page: how a real estate agency could work from one chat app. It names no brand. Keep it short. */
-export const staff = {
+export const staff = (format: Format) => ({
   heading: "From inquiry to application, all in one chat window",
   lead: "The AI looks things up and writes the drafts. Staff decide.",
   day: {
@@ -109,8 +110,8 @@ export const staff = {
     dashed: "Dashed: an idea, not built.",
     note: "An idea, with example people. No AI runs here, and only the home search is real.",
   },
-  scenes,
+  scenes: scenes(format),
   systems,
   points,
-};
-export type StaffWords = typeof staff;
+});
+export type StaffWords = ReturnType<typeof staff>;

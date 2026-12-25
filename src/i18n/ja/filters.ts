@@ -1,10 +1,9 @@
+import type { Format } from "../en/format.ts";
 import type { Words } from "../index.ts";
-import { eki, format } from "./format.ts";
+import { eki } from "./format.ts";
 import { FEATURES } from "./names.ts";
 
-const { price, size } = format;
-
-const wishes: Words["filters"]["wishes"] = {
+export const wishes: Words["filters"]["wishes"] = {
   quiet: "静かさ",
   nightlife: "繁華街",
   cafes: "カフェ",
@@ -55,7 +54,7 @@ const sorts: Words["filters"]["sorts"] = {
   commute: "通勤時間が短い順",
 };
 
-export const filters: Words["filters"] = {
+export const filters = ({ date, price, size }: Format): Words["filters"] => ({
   title: "絞り込み",
   button: "絞り込み",
   clearAll: "すべて解除",
@@ -108,7 +107,7 @@ export const filters: Words["filters"] = {
     built_since: (v) => `${v}年以降築`,
     layouts: (v) => anyOf(v),
     max_floor: (v) => (v === 1 ? "1階のみ" : `${v}階以下`),
-    available_by: (v) => `${format.date(v)}までに入居可`,
+    available_by: (v) => `${date(v)}までに入居可`,
     max_commute_minutes: null,
     sort: null,
     limit: null,
@@ -154,4 +153,4 @@ export const filters: Words["filters"] = {
   walkChoice: (n) => `${n}分以内`,
   anyStation: "駅名を入力",
   unknownStation: (typed, some) => `「${typed}」という駅は見つかりません。${some ? "次の駅ではありませんか？" : "入力中に出る一覧から選んでください。"}`,
-};
+});

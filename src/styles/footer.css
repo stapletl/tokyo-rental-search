@@ -1,13 +1,13 @@
 /* What this is, and the credits */
 .how {
-  background: #14181d;
-  color: #f1f3f5;
+  background: light-dark(#e3e8ed, #14181d);
+  color: var(--ink);
   margin-top: 28px;
   padding-block: 40px 48px;
   scroll-margin-top: 0;
 }
 .how .s {
-  color: #a9b1bb;
+  color: var(--soft);
   max-width: 110ch;
 }
 .how .in {
@@ -33,8 +33,8 @@
 }
 pre {
   margin: 0;
-  background: #242a31;
-  color: #f1f3f5;
+  background: light-dark(#fff, #242a31);
+  color: var(--ink);
   padding: 14px 16px;
   border-radius: 12px;
   font:

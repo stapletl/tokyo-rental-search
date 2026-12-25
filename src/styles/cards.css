@@ -52,14 +52,7 @@ article {
   width: 100%;
   aspect-ratio: 3 / 2;
   background: #f3efe8;
-}
-:root[data-theme="dark"] .shot svg {
-  filter: brightness(0.93);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .shot svg {
-    filter: brightness(0.93);
-  }
+  filter: var(--dim);
 }
 .cost {
   display: flex;

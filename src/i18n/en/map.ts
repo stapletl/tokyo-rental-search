@@ -1,8 +1,6 @@
-import { format, plural } from "./format.ts";
+import { type Format, plural } from "./format.ts";
 
-const { count, yen } = format;
-
-export const map = {
+export const map = ({ count, exact, pin }: Format) => ({
   label: "Map of matching homes",
   skip: "Skip the map",
   open: "Open the map",
@@ -30,18 +28,18 @@ export const map = {
   credit: ["GSI Japan", ", MLIT, station_database"],
 
   pins: (n: number) => `${n} homes`,
-  pinLabel: (building: string, cost: number) => `${building}, ${yen(cost)} a month`,
-  pinsLabel: (n: number, from: number) => `${n} homes from ${yen(from)} a month`,
+  pinLabel: (building: string, cost: number) => `${building}, ${exact(cost)} a month`,
+  pinsLabel: (n: number, from: number) => `${n} homes from ${exact(from)} a month`,
   recommended: (label: string) => `${label}, includes a recommended home`,
   /** As wide as the widest pin with a price, and with a number: names on the map keep clear of these. */
-  widest: { price: "¥000k", many: "00" },
+  widest: { price: pin(999_000), many: "00" },
   here: "Here",
   to: (station: string) => `To ${station}`,
   minutes: (n: number) => `${n} min`,
   whereTo: "Travel time to where?",
   choose: "Choose a station",
   rent: "Rent per m² a month",
-  rentEnds: ["under ¥2,000", "¥4,000+"],
+  rentEnds: [`under ${exact(2000)}`, `${exact(4000)}+`],
   showArea: (homes: number) => `Show ${plural(homes, "home")} in this area`,
   noneInArea: "No matching homes in this area",
   /** `good`: all the homes on the map fit well. */
@@ -61,4 +59,4 @@ export const map = {
   ward: (ward: string) => ward.split(" ").at(-1) ?? ward,
   /** The city that a station marks the middle of, where the two have different names. */
   city: (station: string) => (station === "Omiya" ? "Saitama" : station),
-};
+});

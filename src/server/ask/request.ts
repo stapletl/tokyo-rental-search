@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Engine } from "~/domain/engine/index.ts";
 import type { AskRequest } from "~/features/assistant/protocol.ts";
+import { dollarsInYen } from "./dollars.ts";
 
 /** Far more than any real request needs, drawn area included. */
 const MOST_BYTES = 32_000;
@@ -12,7 +13,7 @@ const Schema = z.object({
   view: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable(),
 });
 
-/** The request, or null if anything in it is not what the page would send. */
+/** The request with every price in yen, or null if anything in it is not what the page would send. */
 export async function readRequest(raw: Request, engine: Engine): Promise<AskRequest | null> {
   if (Number(raw.headers.get("content-length")) > MOST_BYTES) return null;
   const body = await raw.text();
@@ -20,7 +21,7 @@ export async function readRequest(raw: Request, engine: Engine): Promise<AskRequ
   try {
     const request: AskRequest = Schema.parse(JSON.parse(body));
     if (request.shape) engine.match({ map_shape: request.shape });
-    return request;
+    return { ...request, question: dollarsInYen(request.question) };
   } catch {
     return null;
   }

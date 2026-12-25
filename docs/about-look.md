@@ -13,7 +13,7 @@ What made the sketch look generic, and must not come back: boxes in boxes, three
 - Figures are measured or in `docs/models.md`. Nothing about time or money saved.
 
 ## Top
-The start page's own: night city, centred title and lead, and the first card overlapping it by 76 px (64 on a phone), as the search box does there. `/staff` has the same. The tower stands beside the words, not behind them.
+The start page's own: the city, by day in the light theme and by night in the dark one, centred title and lead, and the first card overlapping it by 76 px (64 on a phone), as the search box does there. `/staff` has the same. The tower stands beside the words, not behind them.
 
 ## Colour
 - **Orange means two things:** the button that plays, as the search button on `/`, and what was forgotten ("my cat", the dashed empty place, "a cat?", "241 don't allow cats"). Links in text have the site's link colour.

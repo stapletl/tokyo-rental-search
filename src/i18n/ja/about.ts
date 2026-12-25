@@ -1,6 +1,6 @@
 import type { about as english } from "../en/about.ts";
 
-export const about: typeof english = {
+export const about: typeof english = ({ price }) => ({
   heading: "検索を押すと、何が起きるか",
   lead: "架空の物件1,500件から探す、独自に制作した試作品です。文章を選ぶと、検索の流れが見られます。",
 
@@ -15,20 +15,20 @@ export const about: typeof english = {
       cat: [
         ["猫と暮らせる", "pet"],
         ["静かな部屋、", "prefer"],
-        ["月25万円以下、", "max_monthly"],
+        [`月${price(250_000)}以下、`, "max_monthly"],
         ["渋谷まで40分以内", "commute_to"],
       ],
       house: [
         ["駐車場付きで", "parking"],
         ["寝室が3部屋ある一戸建て、", "min_bedrooms", "home_types"],
-        ["25万円以下、", "max_monthly"],
+        [`${price(250_000)}以下、`, "max_monthly"],
         ["東京駅まで1時間以内", "commute_to"],
       ],
       yokohama: [
         ["横浜の", "areas"],
         ["水辺に近くて", "prefer"],
         ["寝室が1部屋以上ある物件、", "min_bedrooms"],
-        ["18万円まで", "max_monthly"],
+        [`${price(180_000)}まで`, "max_monthly"],
       ],
     },
     forgotten: { words: "猫", missing: "猫は？" },
@@ -70,9 +70,9 @@ export const about: typeof english = {
     },
     counted: {
       all: "すべて架空",
-      cat: ["25万円・40分", "静かさを重視", "すべて猫可"],
-      house: ["25万円・60分", "寝室3部屋", "すべて駐車場付き一戸建て"],
-      yokohama: ["寝室1部屋・18万円", "すべて横浜市", "すべて水辺の近く"],
+      cat: [`${price(250_000)}・40分`, "静かさを重視", "すべて猫可"],
+      house: [`${price(250_000)}・60分`, "寝室3部屋", "すべて駐車場付き一戸建て"],
+      yokohama: [`寝室1部屋・${price(180_000)}`, "すべて横浜市", "すべて水辺の近く"],
       wrong: (n) => `うち${n}件は猫不可`,
     },
     play: "再生",
@@ -141,4 +141,4 @@ export const about: typeof english = {
       ["未確認", "日本語は母語話者の確認を受けておらず、サイトを評価したのはAIが演じる利用者だけです。"],
     ],
   },
-};
+});

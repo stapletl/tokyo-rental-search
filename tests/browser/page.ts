@@ -47,8 +47,8 @@ export async function open(page: Page, address = "/") {
   await page.goto(address);
   await ready(page);
 }
-export async function ready(page: Page) {
-  await page.waitForFunction(() => Object.keys(document.querySelector("#q") ?? {}).some((k) => k.startsWith("__reactProps")));
+export async function ready(page: Page, of = "#q") {
+  await page.waitForFunction((of) => Object.keys(document.querySelector(of) ?? {}).some((k) => k.startsWith("__reactProps")), of);
 }
 export const mapReady = (page: Page) => page.locator("#map.ready").waitFor();
 export const searchFor = (args: SearchArgs) => `/search?${new URLSearchParams(Object.entries(args).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]))}`;
@@ -72,6 +72,12 @@ export const FAKE_MODEL = `http://127.0.0.1:${PORTS.fakeModel}/`;
 export async function asked(words: string): Promise<{ messages: { role: string; content: unknown }[] }[]> {
   const all = (await (await fetch(FAKE_MODEL)).json()) as { asked: { messages: { role: string; content: unknown }[] }[] };
   return all.asked.filter((body) => JSON.stringify(body.messages).includes(words));
+}
+
+/** Goes to the same page in the other language, with the link in the settings. */
+export async function switchLanguage(page: Page, size: Size = LAPTOP) {
+  await press(page.locator("#gear"), size);
+  await press(page.locator("#lang"), size);
 }
 
 export async function openMap(page: Page, size: Size) {
@@ -115,6 +121,19 @@ export const leftoverEnglish = (page: Page) =>
       if (!e.matches("textarea")) for (const node of e.childNodes) if (node.nodeType === Node.TEXT_NODE) see(node.textContent);
       for (const name of ["aria-label", "title", "placeholder", "alt"]) see(e.getAttribute(name));
       for (const part of ["::before", "::after"]) see(getComputedStyle(e, part).content.match(/^"(.*)"$/)?.[1] ?? "");
+    }
+    return [...found];
+  });
+
+/** Every text on the page with an amount in yen in it, but for the settings, which name both currencies, and the search as the engine takes it. */
+export const leftoverYen = (page: Page) =>
+  page.evaluate(() => {
+    const found = new Set<string>();
+    const see = (text: string | null | undefined) => /[¥円]/.test(text ?? "") && found.add((text ?? "").trim());
+    for (const e of [...document.body.querySelectorAll("*")].filter((e) => !e.closest("script, style, pre, #settings"))) {
+      for (const node of e.childNodes) if (node.nodeType === Node.TEXT_NODE) see(node.textContent);
+      for (const name of ["aria-label", "title"]) see(e.getAttribute(name));
+      see((e as HTMLTextAreaElement).value?.toString());
     }
     return [...found];
   });

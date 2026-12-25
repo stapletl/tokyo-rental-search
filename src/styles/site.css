@@ -24,7 +24,7 @@ nav a[aria-current="page"] {
     display: none;
   }
 }
-/* The first card hangs over the night city, as the search box does on the start page. */
+/* The first card hangs over the city, as the search box does on the start page. */
 .site {
   --over: 76px;
 }

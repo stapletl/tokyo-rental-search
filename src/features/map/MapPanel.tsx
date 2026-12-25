@@ -113,8 +113,8 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         engine,
         opt: options,
         esc,
-        lang,
-        mini: (home: Listing) => miniCard(catalogue, now().results, home, lang),
+        lang: now().lang,
+        mini: (home: Listing) => miniCard(catalogue, now().results, home, now().lang),
         placeless: withoutPlace,
         on: {
           open: (id: string) => now().openHome(id),
@@ -144,7 +144,7 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
       throw error;
     });
     return starting.current;
-  }, [catalogue, lang]);
+  }, [catalogue]);
 
   /** Does something with the map as soon as it is there, and says so if it never will be. */
   const withMap = useCallback(
@@ -191,6 +191,8 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
     handle.update(placesOf(results, state.pinned), moved.current !== state.moves, state.stay);
     moved.current = state.moves;
   }, [handle, results, state.pinned, state.moves, state.stay]);
+
+  useEffect(() => handle?.say(lang), [handle, lang]);
 
   const close = () => handle?.setFull(false);
   useCloseOnBack(full, close);

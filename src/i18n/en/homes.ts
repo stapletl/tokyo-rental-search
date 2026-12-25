@@ -2,9 +2,9 @@ import type { HomeType, Layout, Listing, MoveIn } from "~/domain/engine/index.ts
 import { sayReason } from "~/domain/engine/index.ts";
 import type { Way } from "~/features/search/results.ts";
 import type { Names } from "../index.ts";
-import { capital, format, plural } from "./format.ts";
+import { capital, type Format, format, plural } from "./format.ts";
 
-const { duration, price, size, yen } = format;
+const { duration, size } = format;
 
 /** Features whose name in the data is not what the page says. */
 const FEATURES: Record<string, string> = { "home office nook": "room for a desk", "bike parking": "bicycle parking" };
@@ -49,7 +49,9 @@ function way({ to, how, minutes, or }: Way, names: Names, short = false): string
   return or && !short ? `${first}, ${or.minutes} min ${or.how === "walk" ? "on foot" : "by bike"}` : first;
 }
 
-export const homes = {
+export const features = (list: string[]) => capital(list.map((f) => FEATURES[f] ?? f).join(", "));
+
+export const homes = ({ exact, price }: Format) => ({
   fit: (percent: number) => `${percent}% fit`,
   reason: (reason: Parameters<typeof sayReason>[0], _names: Names) => sayReason(reason),
   way,
@@ -65,18 +67,18 @@ export const homes = {
   /** After a monthly price, where there is room and where there isn't. */
   month: { wide: " a month", thin: "/mo" },
   aMonth: (cost: number) => `${price(cost)} a month`,
-  toMoveIn: (cost: number) => `${yen(cost)} to move in`,
+  toMoveIn: (cost: number) => `${exact(cost)} to move in`,
   terms(key: number, deposit: number): string {
     if (key) return deposit ? "Includes deposit and key money" : "Includes key money, no deposit";
     return deposit ? "No key money" : "No deposit or key money";
   },
-  rent: (rent: number, fee: number) => `Rent ${yen(rent)} plus ${yen(fee)} management fee.`,
+  rent: (rent: number, fee: number) => `Rent ${exact(rent)} plus ${exact(fee)} management fee.`,
   pets,
   furnished: "Furnished",
   parking,
-  parkingFee: (fee: number, full: boolean) => `Parking +${yen(fee)}${full ? "/month" : ""}`,
+  parkingFee: (fee: number, full: boolean) => `Parking +${exact(fee)}${full ? "/month" : ""}`,
   about,
-  features: (list: string[]) => capital(list.map((f) => FEATURES[f] ?? f).join(", ")),
+  features,
   feature: (name: string) => capital(FEATURES[name] ?? name),
   lines: (station: string, lines: string[]) => `${lines.length === 1 ? "One line" : `${lines.length} lines`} at ${station}: ${lines.join(", ")}`,
   /** Sentences one after the other. */
@@ -185,4 +187,4 @@ export const homes = {
     walkTo: (place: string) => `Walk to ${place}`,
     cycleTo: (place: string) => `Cycle to ${place}`,
   },
-};
+});

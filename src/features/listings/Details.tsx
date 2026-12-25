@@ -91,11 +91,11 @@ function MoveInCost({ total, parts }: MoveIn) {
               {homes.moveIn[part][0]}
               <small>{homes.moveIn[part][1]}</small>
             </dt>
-            <dd>{format.yen(amount)}</dd>
+            <dd>{format.exact(amount)}</dd>
           </Fragment>
         ))}
         <dt className="tot">{homes.total}</dt>
-        <dd className="tot">{format.yen(total)}</dd>
+        <dd className="tot">{format.exact(total)}</dd>
       </dl>
     </>
   );

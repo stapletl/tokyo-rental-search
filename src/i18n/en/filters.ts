@@ -1,10 +1,8 @@
 import type { HomeType, Layout, SearchArgs, Sort, Wish } from "~/domain/engine/index.ts";
 import type { FieldKey, TickKey } from "~/features/search/filters.ts";
 import type { Names } from "../index.ts";
-import { format, ordinal, plural } from "./format.ts";
-import { homes } from "./homes.ts";
-
-const { price, size } = format;
+import { type Format, format, ordinal, plural } from "./format.ts";
+import { features } from "./homes.ts";
 
 const wishes: Record<Wish, string> = {
   quiet: "Quiet",
@@ -60,7 +58,7 @@ const anyOf = (list: string[]) => (list.length > 3 ? `${list[0]} and ${list.leng
 
 /** Each filter as a chip. Null for those that are part of another one's chip. */
 export type Chips = { [K in keyof SearchArgs]-?: ((value: NonNullable<SearchArgs[K]>, args: SearchArgs, names: Names) => string) | null };
-const chips: Chips = {
+const chips = ({ price, size }: Format): Chips => ({
   close_to: (v) =>
     `Within ${Object.entries(v)
       .map(([k, m]) => `${m} min of ${thing(k)}`)
@@ -91,7 +89,7 @@ const chips: Chips = {
   no_deposit: () => "No deposit",
   pet: (v) => (v === "cat" ? "Cat allowed" : "Small dog allowed"),
   furnished: (v) => (v ? "Furnished" : "Unfurnished"),
-  features: homes.features,
+  features,
   built_since: (v) => `Built since ${v}`,
   layouts: (v) => anyOf(v),
   max_floor: (v) => (v === 1 ? "1st floor only" : `${ordinal(v)} floor or lower`),
@@ -99,7 +97,7 @@ const chips: Chips = {
   max_commute_minutes: null,
   sort: null,
   limit: null,
-};
+});
 
 const sorts: Record<Sort, string> = {
   best_fit: "Best fit",
@@ -138,7 +136,7 @@ const ticks: Record<TickKey, string> = {
   "features:bike parking": "Bicycle parking",
 };
 
-export const filters = {
+export const filters = (format: Format) => ({
   title: "Filters",
   /** On the button, with the number of filters in use next to it. */
   button: "Filters",
@@ -157,7 +155,7 @@ export const filters = {
   homeTypes,
   homeTypeChoices,
   layoutChoices,
-  chips,
+  chips: chips(format),
   commuteLimit: (n: number) => `${n} min commute limit`,
   bedrooms,
   anyOf,
@@ -178,4 +176,4 @@ export const filters = {
   walkChoice: (n: number) => `${n} minutes or less`,
   anyStation: "Any station",
   unknownStation: (typed: string, some: boolean) => `We don't know a station called “${typed}”. ${some ? "Did you mean one of these?" : "Pick one from the list as you type."}`,
-};
+});

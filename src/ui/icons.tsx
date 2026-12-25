@@ -42,6 +42,13 @@ export const FiltersIcon = icon(
     <circle cx="8" cy="17" r="2.5" />
   </>,
 );
+export const GearIcon = icon(
+  <>
+    <path d="M10.1 5.2L10.4 2.5L13.6 2.5L13.9 5.2L15.5 5.8L17.5 4.2L19.8 6.5L18.2 8.5L18.8 10.1L21.5 10.4L21.5 13.6L18.8 13.9L18.2 15.5L19.8 17.5L17.5 19.8L15.5 18.2L13.9 18.8L13.6 21.5L10.4 21.5L10.1 18.8L8.5 18.2L6.5 19.8L4.2 17.5L5.8 15.5L5.2 13.9L2.5 13.6L2.5 10.4L5.2 10.1L5.8 8.5L4.2 6.5L6.5 4.2L8.5 5.8z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </>,
+  { strokeWidth: 2 },
+);
 export const SortIcon = icon(<path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5" />);
 export const ChevronIcon = icon(<path d="M6 9l6 6 6-6" />, { strokeWidth: 2.6 });
 export const PreviousIcon = icon(<path d="M15 5l-7 7 7 7" />, { strokeWidth: 2.4 });

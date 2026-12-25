@@ -1,4 +1,4 @@
-/* The two headers: the big one with the skyline, and the slim row after a search */
+/* The two headers: the big one over the city, and the slim row after a search */
 nav {
   background: var(--card);
   padding: 14px max(3vw, 16px);
@@ -253,9 +253,87 @@ nav a::after {
   position: absolute;
   inset: -6px 0;
 }
-nav #lang {
+#gear {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
   background: none;
-  padding: 0 8px;
+  color: var(--soft);
+  anchor-name: --gear;
+}
+#gear::after {
+  content: "";
+  position: absolute;
+  inset: -6px -5px;
+}
+#gear:is(:hover, [aria-expanded="true"], :has(+ :popover-open)) {
+  color: var(--ink);
+  background: var(--bg);
+}
+/* Under the wheel, also in browsers that can't place it by the wheel itself. It scrolls away with the page. */
+#settings {
+  position: absolute;
+  inset: 61px max(3vw, 16px, (100vw - 1440px) / 2) auto auto;
+  margin: 0;
+  width: min(330px, 100vw - 32px);
+  padding: 8px 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 32px #0000002e;
+}
+@supports (top: anchor(bottom)) {
+  #settings {
+    position-anchor: --gear;
+    top: calc(anchor(bottom) + 10px);
+    right: anchor(right);
+  }
+}
+.setting {
+  display: grid;
+  /* All names take the same room, so that the choices line up on a narrow phone too */
+  grid-template-columns: minmax(70px, auto) minmax(0, 210px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.setting > div {
+  display: grid;
+  grid: auto / auto-flow 1fr;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--bg);
+}
+.setting > div > * {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.setting > div > :hover {
+  color: var(--ink);
+}
+/* Black for what is chosen, as on the filters */
+.setting > div > :is([aria-pressed="true"], [aria-current="true"]) {
+  background: var(--ink);
+  color: var(--card);
+}
+#settings .s {
+  padding: 4px 0 8px;
 }
 /* The links are wider in Japanese and leave room for the name alone. */
 @media (max-width: 480px) {
@@ -277,9 +355,6 @@ nav #lang {
   nav a {
     padding: 0 10px;
   }
-  nav #lang {
-    padding: 0 4px;
-  }
 }
 @media (max-width: 380px) {
   nav .in {
@@ -299,9 +374,6 @@ nav #lang {
     font-size: 13px;
     padding: 0 8px;
   }
-  nav #lang {
-    padding: 0 2px;
-  }
 }
 /* No room for it on the smallest screens */
 @media (max-width: 355px) {
@@ -314,25 +386,23 @@ nav #lang {
 }
 .top {
   position: relative;
-  color: #fff;
-  background: #30363e;
+  color: light-dark(var(--ink), #fff);
+  background: light-dark(#c3e0ee, #30363e);
   padding-block: clamp(30px, 4.6vw, 60px) clamp(26px, 3.4vw, 44px);
   overflow: hidden;
 }
 .sky {
-  object-fit: cover;
-  object-position: 50% 100%;
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  background: var(--city) 50% 100% / cover no-repeat;
 }
+/* The night is drawn bright and darkened here. The day has its final colours. */
 .top::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #0d1217;
-  opacity: 0.48;
+  background: light-dark(transparent, rgb(13 18 23 / 0.48));
 }
 .top .in {
   position: relative;
@@ -359,7 +429,7 @@ nav #lang {
   box-shadow: 0 8px 30px #0000003d;
 }
 #ask:focus-within {
-  outline: 3px solid #ffffff66;
+  outline: 3px solid light-dark(#2b7de9, #ffffff66);
 }
 #q {
   border: 0;
@@ -412,20 +482,20 @@ nav #lang {
 }
 .eg button {
   flex: none;
-  border: 1px solid #ffffff8c;
-  background: #14181d8c;
-  color: #fff;
+  border: 1px solid light-dark(#14181d40, #ffffff8c);
+  background: light-dark(#ffffffd9, #14181d8c);
+  color: inherit;
   padding: 5px 15px;
   font-weight: 500;
   font-size: 15px;
   min-height: 40px;
 }
 .eg button:hover {
-  background: #ffffff26;
+  background: light-dark(#fff, #ffffff26);
 }
 .top .note {
   font-size: 14px;
-  color: #ffffffd9;
+  color: light-dark(var(--ink), #ffffffd9);
 }
 /* Rows that scroll sideways on a phone run to the edge of the screen and fade there, so it is plain that they go on. */
 @media (max-width: 700px) {

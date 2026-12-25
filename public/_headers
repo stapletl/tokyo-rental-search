@@ -5,5 +5,5 @@
   Cache-Control: public, max-age=604800
 /logo.webp
   Cache-Control: public, max-age=604800
-/skyline.svg
+/skyline-*
   Cache-Control: public, max-age=604800

@@ -5,6 +5,7 @@ import { MAKER } from "~/features/site/Maker.tsx";
 import { wordsIn } from "~/i18n/index.ts";
 import { LOCALES, pageAt, pagePath, SITE, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
+import { SET_THEME } from "~/ui/theme.ts";
 import "~/styles/index.css";
 
 export const Route = createRootRoute({
@@ -16,6 +17,7 @@ export const Route = createRootRoute({
       { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
+    scripts: [{ children: SET_THEME }],
   }),
   component: Root,
   notFoundComponent: NotFound,
@@ -40,7 +42,8 @@ function Root() {
   const { page, site } = wordsIn(locale);
   const { title, description } = name ? site[name] : page;
   return (
-    <html lang={locale}>
+    // The script in the head may have put the chosen theme on it, which the server knows nothing of.
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <title>{title}</title>
         <meta name="description" content={description} />

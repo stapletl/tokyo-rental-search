@@ -1,5 +1,6 @@
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import type { Name, Request } from "~/features/about/moments.ts";
+import type { Format } from "./format.ts";
 
 /** The words of a request, cut where a wish ends, and the filters that each piece becomes. */
 type Wishes = Record<Request, [words: string, ...filters: (keyof SearchArgs)[]][]>;
@@ -7,7 +8,7 @@ type Wishes = Record<Request, [words: string, ...filters: (keyof SearchArgs)[]][
 type Stop = [where: string, shortWhere: string, what: string, shortWhat: string];
 
 /** The About page. Its diagram is in features/about. Keep it short: what few readers need goes in `print`, which is folded away. */
-export const about = {
+export const about = ({ price }: Format) => ({
   heading: "What happens when you press search",
   lead: "An independent prototype with 1,500 example homes. Pick a request and watch.",
 
@@ -24,20 +25,20 @@ export const about = {
       cat: [
         ["A quiet place", "prefer"],
         ["for me and my cat,", "pet"],
-        ["under ¥250,000 a month,", "max_monthly"],
+        [`under ${price(250_000)} a month,`, "max_monthly"],
         ["within 40 minutes of Shibuya", "commute_to"],
       ],
       house: [
         ["A house with parking", "home_types", "parking"],
         ["and three bedrooms,", "min_bedrooms"],
-        ["under ¥250,000,", "max_monthly"],
+        [`under ${price(250_000)},`, "max_monthly"],
         ["within an hour of Tokyo Station", "commute_to"],
       ],
       yokohama: [
         ["A one-bedroom or bigger", "min_bedrooms"],
         ["in Yokohama", "areas"],
         ["near the water,", "prefer"],
-        ["up to ¥180,000", "max_monthly"],
+        [`up to ${price(180_000)}`, "max_monthly"],
       ],
     } as Wishes,
     /** What the AI forgets in the story, as it stands in the request, and what the check says about it. */
@@ -87,9 +88,9 @@ export const about = {
     /** Under the number of homes: at first, what has just taken homes out, and at last what is true of all of them. */
     counted: {
       all: "all examples",
-      cat: ["¥250,000, 40 minutes", "for a quiet place", "all allow cats"],
-      house: ["¥250,000, an hour", "3 bedrooms", "all houses with parking"],
-      yokohama: ["1 bedroom, ¥180,000", "all in Yokohama", "all near the water"],
+      cat: [`${price(250_000)}, 40 minutes`, "for a quiet place", "all allow cats"],
+      house: [`${price(250_000)}, an hour`, "3 bedrooms", "all houses with parking"],
+      yokohama: [`1 bedroom, ${price(180_000)}`, "all in Yokohama", "all near the water"],
       wrong: (n: number) => `${n} don’t allow cats`,
     },
     play: "Play",
@@ -162,4 +163,4 @@ export const about = {
       ["Not checked yet", "No native speaker has read the Japanese, and only AI personas have reviewed the site."],
     ],
   },
-};
+});

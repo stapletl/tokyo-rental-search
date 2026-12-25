@@ -1,20 +1,27 @@
+import { useMemo } from "react";
 import { MAKER, MakerLinks } from "~/features/site/Maker.tsx";
 import { SitePage } from "~/features/site/SitePage.tsx";
 import { about as english } from "~/i18n/en/about.ts";
+import { wordsIn } from "~/i18n/index.ts";
 import { about as japanese } from "~/i18n/ja/about.ts";
+import { useCurrency } from "~/i18n/useCurrency.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 import { Homes } from "./Homes.tsx";
 import { Making } from "./Making.tsx";
 import { Trace } from "./Trace.tsx";
 
-export type AboutWords = typeof english;
+export type AboutWords = ReturnType<typeof english>;
 
 export function AboutPage() {
   const locale = useLocale();
-  const { heading, lead, search, choices, homes, making, maker, print } = locale === "ja" ? japanese : english;
+  const currency = useCurrency();
+  const { heading, lead, search, choices, homes, making, maker, print } = useMemo(
+    () => (locale === "ja" ? japanese : english)(wordsIn(locale, currency).format),
+    [locale, currency],
+  );
   return (
     <SitePage name="about" heading={heading} lead={lead}>
-      <Trace words={search} locale={locale} />
+      <Trace words={search} locale={locale} currency={currency} />
       <section aria-label={choices.label}>
         <ul className="choices">
           {choices.list.map(([name, why, result]) => (

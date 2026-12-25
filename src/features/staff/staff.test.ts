@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { TOOLS } from "~/domain/engine/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import { staff as english } from "~/i18n/en/staff.ts";
+import { wordsIn } from "~/i18n/index.ts";
 import { staff as japanese } from "~/i18n/ja/staff.ts";
 import { runSearch } from "./desk.ts";
 import { EMMA } from "./emma.ts";
 import type { Item, Scene } from "./scenes.ts";
 
+const inEnglish = english(wordsIn("en").format);
+const inJapanese = japanese(wordsIn("ja").format);
 const PAGES = [
-  ["en", english],
-  ["ja", japanese],
+  ["en", inEnglish],
+  ["ja", inJapanese],
 ] as const;
 
 describe("the staff page", () => {
@@ -37,8 +40,8 @@ describe("the staff page", () => {
 
   it("uses the same tools in both languages, and calls only a real one real", () => {
     const shape = (scenes: Scene[]) => scenes.map(({ calls, approve }) => [...calls.map(([tool, , system]) => `${tool} ${system}`), `${approve.tool} ${approve.system}`]);
-    expect(shape(japanese.scenes)).toEqual(shape(english.scenes));
+    expect(shape(inJapanese.scenes)).toEqual(shape(inEnglish.scenes));
     const real = TOOLS.map(({ name }) => name as string);
-    for (const { calls } of english.scenes) for (const [tool, , system] of calls) expect([tool, system === "homes"]).toEqual([tool, real.includes(tool)]);
+    for (const { calls } of inEnglish.scenes) for (const [tool, , system] of calls) expect([tool, system === "homes"]).toEqual([tool, real.includes(tool)]);
   });
 });

@@ -1,17 +1,16 @@
 import { useRouterState } from "@tanstack/react-router";
-import { rememberLocale } from "~/i18n/choice.ts";
 import { wordsIn } from "~/i18n/index.ts";
-import { inOtherLanguage, localeOf, otherLocale, PAGES, pageAt, pagePath } from "~/i18n/locale.ts";
+import { localeOf, PAGES, pageAt, pagePath } from "~/i18n/locale.ts";
+import { Settings } from "./Settings.tsx";
 
 /**
- * The links at the top of every page. They load the next page afresh: the map and the 3D view, which React does not
+ * The links at the top of every page, and the settings. The links load the next page afresh: the map and the 3D view, which React does not
  * draw, get their words once, when they start.
  */
 export function SiteLinks() {
-  const { pathname, searchStr } = useRouterState({ select: (s) => s.location });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const locale = localeOf(pathname);
-  const other = otherLocale(locale);
-  const { page, site } = wordsIn(locale);
+  const { site } = wordsIn(locale);
   return (
     <div className="links">
       {PAGES.map((name) => (
@@ -19,9 +18,7 @@ export function SiteLinks() {
           {site[name].link}
         </a>
       ))}
-      <a id="lang" href={inOtherLanguage(pathname) + searchStr} lang={other} hrefLang={other} onClick={() => rememberLocale(other)}>
-        {page.switchTo}
-      </a>
+      <Settings />
     </div>
   );
 }

@@ -31,6 +31,7 @@ Do not build these without a yes.
 
 ## Decided
 
+- **Prices can be shown in dollars** (December 2026), at a fixed rate with its date in the settings. Live rates would need another service, and none of the homes are real anyway. Filters and links stay in yen.
 - **The model doesn't think first** (December 2026). A search takes about 1 second instead of 6 to 8 and is as often right, thanks to examples in the prompt and checks on the filters: see [models.md](models.md).
 - **Every typed search starts fresh** (December 2026). The model used to get the filters on the page, for "same but cheaper", and sometimes kept them in a new search. An area drawn on the map is kept only if the request mentions it.
 - **The AI only turns a request into filters** (December 2026). Its comments and top picks added little and were slow. The page says in its own words that the request was turned into filters.

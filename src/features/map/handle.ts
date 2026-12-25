@@ -30,6 +30,8 @@ export interface MapControls {
 export interface MapHandle extends MapControls {
   /** `move`: go to the results. `stay`: unless the person moved the map and some are already in view. */
   update(places: Places, move: boolean, stay: boolean): void;
+  /** Shows amounts in the currency of these words from now on. */
+  say(lang: Lang): void;
 }
 
 export interface MapEvents {

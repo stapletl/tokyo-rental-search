@@ -36,7 +36,7 @@ export function Header() {
         </div>
       </nav>
       <header className="band top">
-        <img className="sky" src="/skyline.svg" alt="" aria-hidden="true" />
+        <div className="sky" />
         <div className="in">
           <h1>{page.heading}</h1>
           <p>{page.lead}</p>

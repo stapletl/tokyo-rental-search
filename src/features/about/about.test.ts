@@ -35,13 +35,17 @@ describe("the diagram on the About page", () => {
   });
 
   it.each([
-    ["en", english, " "],
-    ["ja", japanese, ""],
-  ] as const)("cuts up the example searches as they are in %s", async (locale, { search }, space) => {
+    ["en", "yen", english, " "],
+    ["en", "usd", english, " "],
+    ["ja", "yen", japanese, ""],
+    ["ja", "usd", japanese, ""],
+  ] as const)("cuts up the example searches as they are in %s and %s", async (locale, currency, about, space) => {
     const { engine } = await loadCatalogue();
+    const { page, format } = wordsIn(locale, currency);
+    const { search } = about(format);
     for (const [name, { example, steps }] of requests) {
       const wishes = search.wishes[name];
-      expect(wishes.map(([words]) => words).join(space)).toBe(wordsIn(locale).page.examples[example].question);
+      expect(wishes.map(([words]) => words).join(space)).toBe(page.examples[example].question);
       expect(wishes.flatMap(([, ...filters]) => filters).sort()).toEqual(steps.flat().sort());
     }
     expect(search.wishes.cat.find(([, filter]) => filter === FORGOTTEN)?.[0]).toContain(search.forgotten.words);
@@ -73,7 +77,7 @@ describe("the diagram on the About page", () => {
 describe("how the home on the About page is made", () => {
   const home = (listings as unknown as Listing[]).find(({ id }) => id === HOME) as Listing;
   const plan = createPlan(home, (rooms as unknown as RoomRecords)[HOME]);
-  const words = [english, japanese].map(({ making }) => making.parts.map(([, how]) => how));
+  const words = [english(wordsIn("en").format), japanese(wordsIn("ja").format)].map(({ making }) => making.parts.map(([, how]) => how));
 
   it("is a template made larger, to the size that the words give", () => {
     expect(plan.scale[0] * plan.scale[1]).toBeGreaterThan(1.1);

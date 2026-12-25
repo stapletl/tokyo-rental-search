@@ -26,7 +26,7 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 | `src/domain/engine/` | Search, scoring, rail routing and the tool definitions (`TOOLS`). No dependencies; runs in the browser, the Worker and Node |
 | `src/domain/plans/` | Floor plan templates, the SVG plan and the model behind the 3D view |
 | `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `data`. Beside the search: `staff`, `about`, and `site`, which is what all pages share |
-| `src/i18n/` | The words in `en/` and `ja/`, names for stations and buildings, and the addresses of each language |
+| `src/i18n/` | The words in `en/` and `ja/`, names for stations and buildings, the addresses of each language, and the currency |
 | `src/server/ask/` | The Worker's side: prompt, tool, loop, model, input checks, limits |
 | `src/routes/` | `/`, `/staff` and `/about` (made at build time), `/search` (made by the Worker), all four again under `/ja`, and `/api/ask` |
 | `src/ui/`, `src/styles/` | Shared pieces, and plain CSS by feature. The order in `index.css` matters |
@@ -74,7 +74,7 @@ They draw in 3D without a graphics card here too, which is slow. So the page's t
 ## How a search works
 
 1. `useAssistant` posts the request, the map view and any area drawn on the map to `/api/ask` (`src/features/assistant/protocol.ts`).
-2. The Worker checks it, counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
+2. The Worker checks it, turns prices typed in dollars into yen (`dollars.ts`), counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
 3. The reply is the filters, or a code for what went wrong, which the page words.
 4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
@@ -108,6 +108,16 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - **The language link loads the page afresh**, because the map and 3D get their words once, when they start.
 - `/` sends browsers set to Japanese to `/ja` with a script in the head (`src/i18n/choice.ts`). It can't be the Worker, because the start page is a file. A choice made with the link is remembered.
 - A new building name in `scripts/listings/generate.js` needs its katakana in `src/i18n/ja/names.ts`. `i18n.test.ts` checks that all are there.
+
+## The settings
+
+The wheel at the top of every page (`Settings.tsx`) has the language, the currency and the theme. The last two are kept in the browser (`keptChoice` in `src/ui/choice.ts`) and change the page at once, map included. "Auto" is the theme of the system, which is also what a new visitor gets, so it is not kept.
+
+- **Every amount is in yen until it is shown**: in the data, the filters, the address, the tools and what the model reads. Only `format.price`, `format.exact` and `format.pin` make dollars. So never write an amount into a string, also not in an example or a story: words with one in them are functions of the formatter. `settings.spec.ts` looks for yen left on the pages.
+- **The rate is fixed** (`src/i18n/currency.ts`), and the menu gives its date. Change both together.
+- **Take colours from the style sheets' `light-dark()`**, or from `themeNow` in `src/ui/theme.ts`. `prefers-color-scheme` alone misses a theme that was chosen, except inside an SVG file, which goes by the page around it. That was only checked in Chromium.
+- **The city behind the headings is two files**, `public/skyline-day.svg` and `skyline-night.svg`: the same shapes in other colours. After changing a shape in one, change the other. `--city` in `base.css` picks one, because the words on it are dark by day and white by night, so the two must never get out of step.
+- The pages are made in yen, so with dollars chosen the prices change once the page runs. The theme is there from the start, thanks to a script in the head.
 
 ## Things that bite
 

@@ -7,7 +7,7 @@ import { Logo } from "./Logo.tsx";
 import { Byline } from "./Maker.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
-/** What the pages beside the search share: the header, the heading over the night city, as on the start page, and the footer. */
+/** What the pages beside the search share: the header, the heading over the city, as on the start page, and the footer. */
 export function SitePage({ name, heading, lead, children }: { name: PageName; heading: string; lead: string; children: ReactNode }) {
   const locale = useLocale();
   const { page, site } = wordsIn(locale);
@@ -29,7 +29,7 @@ export function SitePage({ name, heading, lead, children }: { name: PageName; he
         </div>
       </nav>
       <header className="band top">
-        <img className="sky" src="/skyline.svg" alt="" aria-hidden="true" />
+        <div className="sky" />
         <div className="in">
           <h1>{heading}</h1>
           <p>{lead}</p>

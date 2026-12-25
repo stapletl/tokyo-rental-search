@@ -1,7 +1,5 @@
+import type { Format } from "../en/format.ts";
 import type { Words } from "../index.ts";
-import { format } from "./format.ts";
-
-const { count, price } = format;
 
 const CITIES: Record<string, string> = {
   Tokyo: "東京",
@@ -18,7 +16,7 @@ const CITIES: Record<string, string> = {
   Kasukabe: "春日部",
 };
 
-export const map: Words["map"] = {
+export const map = ({ count, exact, pin, price }: Format): Words["map"] => ({
   label: "条件に合う物件の地図",
   skip: "地図を飛ばす",
   open: "地図を開く",
@@ -48,14 +46,14 @@ export const map: Words["map"] = {
   pinLabel: (building, cost) => `${building}、月額${price(cost)}`,
   pinsLabel: (n, from) => `${n}件、月額${price(from)}から`,
   recommended: (label) => `${label}、おすすめの物件を含む`,
-  widest: { price: "00.0万", many: "00" },
+  widest: { price: pin(999_000), many: "00" },
   here: "ここ",
   to: (station) => `${station}まで`,
   minutes: (n) => `${n}分`,
   whereTo: "どこまでの移動時間ですか？",
   choose: "駅を選ぶ",
   rent: "1㎡あたりの月額",
-  rentEnds: ["2,000円未満", "4,000円以上"],
+  rentEnds: [`${exact(2000)}未満`, `${exact(4000)}以上`],
   showArea: (homes) => `この範囲の${count(homes)}件を表示`,
   noneInArea: "この範囲に条件に合う物件はありません",
   inView: (here, all, good) => `${good ? "ぴったり" : ""}${count(all)}件中${count(here)}件を表示中`,
@@ -72,4 +70,4 @@ export const map: Words["map"] = {
   closeStation: "駅の情報を閉じる",
   ward: (ward) => ward.replace(/^.+市(?=.+区$)/, ""),
   city: (station) => CITIES[station] ?? station,
-};
+});

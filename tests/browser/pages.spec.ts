@@ -1,5 +1,5 @@
 // The pages beside the search: the staff page and the About page.
-import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, searchFor, test } from "./page.ts";
+import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, searchFor, switchLanguage, test } from "./page.ts";
 
 // Chat apps read the page as it is sent and run no scripts.
 for (const [address, title, picture] of [
@@ -125,7 +125,7 @@ for (const size of [LAPTOP, PHONE])
         expect(await leftoverEnglish(page)).toEqual([]);
       }
       await noSidewaysScroll(page);
-      await press(page.locator("#lang"), size);
+      await switchLanguage(page, size);
       await expect(page).toHaveURL(/\/staff$/);
       await expect(page.locator("h1")).toHaveText(/^From inquiry to application/);
     });
