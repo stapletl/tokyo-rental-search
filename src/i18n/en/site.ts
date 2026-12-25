@@ -29,6 +29,8 @@ export const site = {
   /** Before the maker's name, under the name of the site and in the footer. */
   by: "by ",
   builtBy: "Built by ",
+  /** The link beside LinkedIn and GitHub */
+  portfolio: "Portfolio",
   aboutLong: "About this demo",
   staffLong: "How a real estate agency could use AI",
 };

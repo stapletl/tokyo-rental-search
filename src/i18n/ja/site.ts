@@ -27,6 +27,7 @@ export const site: Words["site"] = {
   footer: "サンプルデータを使ったデモです。物件はすべて架空です。",
   by: "制作：",
   builtBy: "制作：",
+  portfolio: "ポートフォリオ",
   aboutLong: "このデモについて",
   staffLong: "不動産会社でのAIの使い方",
 };

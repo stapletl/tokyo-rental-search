@@ -2,9 +2,10 @@ import { wordsIn } from "~/i18n/index.ts";
 import { pagePath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 
-/** Who built the site. The name and the links are the same in both languages. */
+/** Who built the site. All but the word for the portfolio is the same in both languages. */
 export const MAKER = {
   name: "Logan Stapleton",
+  portfolio: "https://loganstapleton.dev/",
   links: [
     ["LinkedIn", "https://www.linkedin.com/in/stapletonlogan/"],
     ["GitHub", "https://github.com/stapletl"],
@@ -22,9 +23,11 @@ export function Byline() {
   );
 }
 
-export const MakerLinks = () =>
-  MAKER.links.map(([name, href]) => (
-    <a key={name} href={href} rel="me">
+export function MakerLinks() {
+  const { portfolio } = wordsIn(useLocale()).site;
+  return [[portfolio, MAKER.portfolio] as const, ...MAKER.links].map(([name, href]) => (
+    <a key={href} href={href} rel="me">
       {name}
     </a>
   ));
+}
