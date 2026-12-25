@@ -1,52 +1,127 @@
-/** The About page. Its diagrams are in features/about. Keep it short: what few readers need goes in `print`, which is folded away. */
+import type { SearchArgs } from "~/domain/engine/index.ts";
+import type { Name, Request } from "~/features/about/moments.ts";
+
+/** The words of a request, cut where a wish ends, and the filters that each piece becomes. */
+type Wishes = Record<Request, [words: string, ...filters: (keyof SearchArgs)[]][]>;
+/** Where a stop on the line is and what happens there, each with a short form for a phone. */
+type Stop = [where: string, shortWhere: string, what: string, shortWhat: string];
+
+/** The About page. Its diagram is in features/about. Keep it short: what few readers need goes in `print`, which is folded away. */
 export const about = {
-  heading: "About this demo",
-  lead: "Describe a home in your own words, and this independent prototype searches 1,500 made-up ones.",
+  heading: "What happens when you press search",
+  lead: "An independent prototype with 1,500 made-\u2060up homes. Pick a request and watch.",
 
   search: {
-    title: "What happens when you search",
-    places: { browser: "Browser", server: "Server", ai: "AI" },
-    steps: ["You type a request", "Checks limits", "Turns words into filters", "Checks filters", "Search engine finds homes", "Draws homes and map"],
-    again: "Wrong? Try again",
-    caption: "Usually one or two seconds.",
-  },
-
-  setup: {
-    title: "What runs where",
-    sides: ["This site", "AI apps"],
-    zones: { browser: "Browser", server: "Server", ai: "AI model", app: "AI app", mcp: "MCP server" },
-    boxes: { engine: "Search engine", model: "Picks filters", assistant: "Chat assistant" },
-    hops: {
-      words: ["Your words", "Filters"],
-      tools: ["Tool calls", "Homes"],
+    label: "A search, step by step",
+    requests: "Requests",
+    where: "Where you type",
+    views: { site: "This site", apps: "AI apps" },
+    /** The names in the requests, which the page needs without a search engine to look them up. */
+    stations: { Shibuya: "Shibuya", Tokyo: "Tokyo", Yokohama: "Yokohama" } as Record<string, string>,
+    areas: { Yokohama: "Yokohama" } as Record<string, string>,
+    /** Together these are `page.examples`, which a test checks. */
+    wishes: {
+      cat: [
+        ["A quiet place", "prefer"],
+        ["for me and my cat,", "pet"],
+        ["under ¥250,000 a month,", "max_monthly"],
+        ["within 40 minutes of Shibuya", "commute_to"],
+      ],
+      house: [
+        ["A house with parking", "home_types", "parking"],
+        ["and three bedrooms,", "min_bedrooms"],
+        ["under ¥250,000,", "max_monthly"],
+        ["within an hour of Tokyo Station", "commute_to"],
+      ],
+      yokohama: [
+        ["A one-bedroom or bigger", "min_bedrooms"],
+        ["in Yokohama", "areas"],
+        ["near the water,", "prefer"],
+        ["up to ¥180,000", "max_monthly"],
+      ],
+    } as Wishes,
+    /** What the AI forgets in the story, as it stands in the request, and what the check says about it. */
+    forgotten: { words: "my cat,", missing: "a cat?" },
+    stops: {
+      site: [
+        ["Browser", "Browser", "You type", "Type"],
+        ["Server", "Server", "Limits", "Limits"],
+        ["AI model", "AI", "Turns words into filters", "Filters"],
+        ["Server", "Server", "Checks them", "Check"],
+        ["Browser", "Browser", "Finds the homes", "Homes"],
+      ] as Stop[],
+      apps: [
+        ["AI app", "AI app", "You type", "Type"],
+        ["AI app", "AI app", "Its own AI picks the filters", "Filters"],
+        ["MCP server", "MCP", "Finds the homes", "Homes"],
+      ] as Stop[],
     },
-    caption: "One search engine, in three places.",
+    off: ["Switched off", "Off"],
+    ticks: { first: "Checked", second: "2nd try" },
+    /** What is said while it plays: only what the picture can’t show. More could not be read in time. */
+    cues: {
+      all: { ai: "It never sees the homes." },
+      cat: { check: "“The request also says: a cat.”", again: "The AI is asked again.", filled: "The AI is asked again." },
+      apps: { ai: "The app brings its own AI." },
+    } as Record<"all" | "cat" | "apps", Partial<Record<Name, string>>>,
+    /** What is said about a moment that someone opens, and what a screen reader hears. */
+    says: {
+      type: "You type a request. So far it’s only in your browser.",
+      limits: "Our server checks today’s limits, then asks the AI.",
+      ai: "The AI picks the filters. It never sees the homes.",
+      check: "Our server looks for what you plainly said. Nothing is missing.",
+      slip: "Our server looks for what you plainly said. A cat is missing.",
+      again: "So it asks the AI again: “The request also says: a cat.”",
+      recheck: "Our server looks once more. Nothing is missing.",
+      homes: "Each filter takes homes out.",
+      fits: "Filters take homes out. A wish keeps the good fits.",
+      end: "A tick means the check covers the whole wish.",
+      caught: "The AI forgot the cat, but the check noticed.",
+      missed: "The AI forgot the cat, and nobody noticed.",
+      apps: {
+        type: "You type in an AI app that is connected to our MCP server.",
+        ai: "The app’s own AI picks the filters.",
+        end: "The homes go back to the app. Its AI does see them.",
+      },
+    },
+    /** Under the number of homes: at first, what has just taken homes out, and at last what is true of all of them. */
+    counted: {
+      all: "all made up",
+      cat: ["¥250,000, 40 minutes", "for a quiet place", "all take cats"],
+      house: ["¥250,000, an hour", "3 bedrooms", "all houses with parking"],
+      yokohama: ["1 bedroom, ¥180,000", "all in Yokohama", "all near the water"],
+      wrong: (n: number) => `${n} don’t take cats`,
+    },
+    play: "Play",
+    stop: "Stop",
+    withoutCheck: "Try it without the check",
+    withCheck: "Turn the check back on",
+    note: "Slowed down from a second or two. The filters and the AI’s slip are set by hand, but the counts are real.",
+    noteApps: "Same search engine, but not our AI. The filters are set by hand here too.",
+    next: "See how an agency could work this way",
   },
 
-  quality: {
-    title: "How well it works",
-    figures: [
-      ["115 of 115", "test requests right, in both runs"],
-      ["1.1 s", "usual AI answer time"],
-      ["$0.0003", "per search, roughly"],
+  /** Three choices, the reason for each, and what comes of it. The search was timed in Chromium on a laptop: the
+   *  first takes about 20 ms, and later ones less than 1. */
+  choices: {
+    label: "Three choices",
+    list: [
+      ["The AI only writes filters", "It can’t make up homes or prices.", "It sees none of the 1,500 homes"],
+      ["The AI doesn’t think first", "Code checks its answer instead.", "1.1 s to answer, five times faster"],
+      ["Search runs in the browser", "Filters need no server. Real listings would.", "About 20 ms to search all 1,500"],
     ],
-    note: "Our own tests: expect real requests to do worse.",
+    note: "Our own tests: 115 of 115 requests right, in both runs. Expect real ones to do worse.",
   },
 
   homes: {
     title: "Where the homes come from",
-    parts: { map: "Real public data", homes: "1,500 made-up homes", plan: "Floor plans", photo: "3D photos" },
-    real: "Leases, population, rail",
-    caption: "No listing, address or photo is real.",
-  },
-
-  choices: {
-    title: "Three choices",
-    list: [
-      ["The AI only writes filters", "It can't make up homes or prices."],
-      ["The AI doesn't think first", "Code checks its answer instead: five times faster."],
-      ["Search runs in the browser", "Filters need no server. Real listings would."],
+    parts: [
+      ["Real public data", "Leases, population, rail"],
+      ["1,500 homes", "Made up, like this one"],
+      ["Its floor plan", "Drawn by code"],
+      ["Its 3D photo", "Built from the plan"],
     ],
+    note: "No listing, address or photo is real.",
   },
 
   print: {
@@ -57,13 +132,13 @@ export const about = {
       ["Guesses", "The shares of houses and parking, and which areas count as lively or leafy, were set by hand."],
       ["Fit score", "An average of what you asked for, pulled toward the weakest point."],
       ["Travel times", "Estimates from distances and train speeds, not timetables."],
-      ["Tests", "62 of the 115 requests were never used to write the AI's instructions."],
+      ["Tests", "62 of the 115 requests were never used to write the AI’s instructions."],
+      ["The check", "It only knows plain words, such as prices, minutes, pets and parking. The rest is up to the AI."],
       ["Limits", "300 typed searches a day for everyone, about $0.09 in all. Examples and filters always work."],
-      ["Server", "One Cloudflare Worker, with no database and no sign-in. It does not log what you type."],
+      ["Server", "One Cloudflare Worker and a counter for the daily limit. No sign-in. It does not log what you type."],
       ["MCP", "A standard way for AI apps to use other software. There, the AI does see the homes."],
       ["Not tried yet", "Real phones, Safari and screen readers."],
       ["Not checked yet", "No native speaker has read the Japanese, and only AI personas have reviewed the site."],
     ],
   },
-  next: "See what an agency could do with it",
 };

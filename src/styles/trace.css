@@ -1,0 +1,773 @@
+/* The diagram on the About page: a request in pieces, the filter for each, and the check. A line of stops above it runs into the map. */
+.site {
+  .trace {
+    position: relative;
+    display: grid;
+    /* The words go below the first two stops. */
+    grid-template-columns: 24px 256px 72px 216px 131px minmax(0, 1fr);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    --grey: light-dark(#c4cbd3, #4a535d);
+    /* While it plays, things wait until the line is there. moments.ts has the same times. */
+    --there: 0s;
+  }
+  .trace.playing {
+    --there: 0.24s;
+  }
+  .trace.playing[data-moment="type"] {
+    --there: 0s;
+  }
+  .trace.playing[data-moment="again"] {
+    --there: 0.4s;
+  }
+  .trace.playing[data-view="apps"][data-moment="end"] {
+    --there: 0.4s;
+  }
+  .trace :where(ol, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Which request, and where it is typed */
+  .picks {
+    grid-area: 1 / 2 / 2 / 6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px 0 0;
+  }
+  .requests {
+    display: flex;
+    gap: 8px;
+  }
+  .views {
+    display: flex;
+    gap: 24px;
+  }
+  .views button {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-block: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--soft);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .views :is(:hover, [aria-pressed="true"]) {
+    color: var(--ink);
+  }
+  .views [aria-pressed="true"] {
+    border-bottom-color: var(--ink);
+  }
+
+  /* The line of stops. Its columns are those of the table below. */
+  .route {
+    grid-area: 2 / 2 / 3 / 7;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: subgrid;
+    padding: 24px 0 16px;
+    /* It lies over the map, which has nothing to press. */
+    line-height: 24px;
+  }
+  .route li {
+    position: relative;
+  }
+  .route [data-stop="2"] {
+    grid-column: 3;
+  }
+  .route [data-stop="4"] {
+    grid-column: 5;
+  }
+  .route button {
+    display: grid;
+    grid-template-rows: 20px 24px 24px;
+    justify-items: start;
+    align-items: center;
+    /* So that the ring around it takes in the label, and stays clear of the next one */
+    width: 100%;
+    margin-inline-start: -8px;
+    min-height: 0;
+    padding: 0 0 0 8px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    text-align: start;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .route button:disabled {
+    cursor: default;
+    color: var(--soft);
+  }
+  .route .short {
+    display: none;
+  }
+  .route small {
+    /* The label grows around the word, which stays where it is. */
+    margin-inline: -8px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--soft);
+    transition:
+      background-color 0.16s var(--there),
+      color 0.16s var(--there);
+  }
+  .route button:enabled:hover small {
+    background: light-dark(#eef1f4, #2a3037);
+    color: var(--ink);
+  }
+  .route .now button small,
+  .route .now button:hover small {
+    background: var(--ink);
+    color: var(--card);
+  }
+  .route i {
+    position: relative;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--soft);
+    border-radius: 50%;
+    background: var(--card);
+    transition:
+      background-color 0.16s var(--there),
+      border-color 0.16s var(--there);
+  }
+  .route :is(.past, .now) i,
+  .trace[data-moment="again"] [data-stop="3"] i {
+    border-color: var(--ink);
+  }
+  .route .now i {
+    background: var(--ink);
+  }
+  .route .off i {
+    visibility: hidden;
+  }
+  /* The way to the next stop, which fills up with ink */
+  .route li::before,
+  .route li::after {
+    content: "";
+    position: absolute;
+    inset: 31px -6px auto 6px;
+    height: 2px;
+    background: var(--grey);
+    pointer-events: none;
+  }
+  /* No gap where the stop is switched off */
+  .route .off::before,
+  .route .off::after {
+    left: 0;
+  }
+  .route .off.past::before {
+    background: var(--ink);
+  }
+  .route li::after {
+    background: var(--ink);
+    scale: 0 1;
+    transform-origin: 0 50%;
+    transition: scale 0.24s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .route .past::after {
+    scale: 1 1;
+  }
+  .route [data-stop="4"]::before,
+  .route [data-stop="4"]::after {
+    display: none;
+  }
+  /* A new start is there at once. */
+  .trace[data-moment="type"] .route :is(small, i),
+  .trace[data-moment="type"] .route li::after {
+    transition: none;
+  }
+  .trace[data-view="apps"] .route [data-stop="0"] {
+    grid-column: 1 / 3;
+  }
+  .trace[data-view="apps"] .route [data-stop="2"] {
+    grid-column: 3 / 5;
+  }
+  /* The way back: the AI is asked again, or an app gets the homes. */
+  .trace:is([data-moment="again"], [data-view="apps"][data-moment="end"]) [data-stop="2"]::after {
+    top: 26px;
+    left: 14px;
+    height: 12px;
+    scale: 1 1;
+    mask: var(--arrow-left);
+    transition: none;
+  }
+
+  /* How many homes: the last stop, on the map */
+  .count {
+    display: grid;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .count b {
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .count .wrong {
+    color: var(--hot);
+  }
+  .count .wrong::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--soft);
+    vertical-align: 3px;
+  }
+  .ground > .count,
+  .route [data-stop="4"] button {
+    /* Wide enough for all that it says, so that it never changes */
+    min-width: 192px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 6px #00000029;
+  }
+  .ground > .count:lang(ja),
+  .route [data-stop="4"] button:lang(ja) {
+    min-width: 202px;
+  }
+
+  /* The request, one wish to a row */
+  .wishes {
+    grid-area: 3 / 2 / 4 / 6;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .wishes li {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    height: 48px;
+    border-top: 1px solid var(--line);
+    --turn: 0s;
+  }
+  .wishes li:nth-child(2) {
+    --turn: 0.12s;
+  }
+  .wishes li:nth-child(3) {
+    --turn: 0.24s;
+  }
+  .wishes li:nth-child(4) {
+    --turn: 0.36s;
+  }
+  .wishes li > :first-child {
+    grid-column: 1 / 3;
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .wishes mark {
+    margin-inline: -4px;
+    padding: 2px 4px;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    white-space: nowrap;
+  }
+  .wishes .missing mark {
+    background: var(--tint);
+    color: var(--hot);
+  }
+  .slots {
+    display: flex;
+    gap: 8px;
+  }
+  .slots > span {
+    position: relative;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .slots > span > span {
+    display: block;
+    padding: 2px 11px;
+    border-radius: 99px;
+    background: light-dark(#eef1f4, #2a3037);
+    visibility: hidden;
+  }
+  .slots > .written > span {
+    visibility: visible;
+  }
+  /* The empty place where the forgotten filter should be */
+  .missing .slots > span::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--hot);
+    border-radius: 99px;
+  }
+  .ok {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .ok b {
+    font-weight: 500;
+    color: var(--hot);
+  }
+  .ok > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ok svg {
+    flex: none;
+    width: 18px;
+    margin-inline-start: -3px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Play, and what is happening */
+  .say {
+    grid-area: 4 / 2 / 5 / 6;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px 15px 0;
+    border-top: 1px solid var(--line);
+  }
+  .go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fire);
+    color: #fff;
+  }
+  .go:hover {
+    background: #e65000;
+  }
+  .go i {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .say p {
+    flex: 1;
+    text-wrap: balance;
+  }
+  .say .pill {
+    flex: none;
+  }
+
+  /* The map, all of it placed in units of the picture: `--scale` of them make a pixel. */
+  .ground {
+    grid-area: 1 / 6 / 5 / 7;
+    position: relative;
+    overflow: hidden;
+    border-inline-start: 1px solid var(--line);
+    background: light-dark(#f4f2ed, #1c2126);
+  }
+  .plane {
+    position: absolute;
+    /* The homes are in the middle of what the count leaves free. */
+    --down: 60px;
+    --cx: var(--x);
+    --cy: var(--y);
+    --scale: var(--by);
+    left: calc(50% + (1850 - var(--cx)) / var(--scale) * 1px);
+    top: calc(50% + var(--down) + (1650 - var(--cy)) / var(--scale) * 1px);
+    width: calc(2500px / var(--scale));
+    height: calc(1600px / var(--scale));
+  }
+  .plane > :is(img, svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .plane path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--dot);
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke-width 0.2s;
+  }
+  .plane .edge {
+    stroke: var(--card);
+    stroke-width: calc(var(--dot) * 1.43);
+  }
+  .plane g {
+    transition: opacity 0.2s;
+  }
+  .plane .gone {
+    opacity: 0;
+  }
+  .plane .wrong path {
+    stroke: var(--soft);
+    stroke-width: 4px;
+  }
+  .plane .wrong .edge {
+    stroke: var(--card);
+    stroke-width: 5.8px;
+  }
+  /* As the search's own map names a station */
+  .station {
+    position: absolute;
+    translate: -50% -50%;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--card);
+    border-radius: 3px;
+    background: var(--ink);
+  }
+  .station span {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    translate: -50%;
+    height: 26px;
+    padding: 0 10px;
+    border: 1.5px solid var(--card);
+    border-radius: 7px;
+    background: var(--ink);
+    color: var(--card);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 23px;
+    white-space: nowrap;
+  }
+
+  /* On the side where it covers the fewest homes */
+  .station.left span {
+    left: auto;
+    right: calc(100% + 4px);
+    bottom: 50%;
+    translate: 0 50%;
+  }
+
+  /* While it plays: the tags one after the other, then the ticks, and then what is missing */
+  .playing[data-moment="ai"] .written > span {
+    animation: appear 0.16s calc(0.64s + var(--turn)) both;
+  }
+  .playing[data-moment="check"] .ok > span {
+    animation: appear 0.16s calc(0.36s + var(--turn)) both;
+  }
+  .playing[data-moment="check"] .missing .ok b,
+  .playing[data-moment="check"] .missing .slots > span::before {
+    animation: appear 0.16s 0.9s both;
+  }
+  .playing[data-moment="check"] .missing mark {
+    animation: mark 0.16s 0.9s both;
+  }
+  .playing[data-moment="check"] .say p {
+    animation: appear 0.16s 0.9s both;
+  }
+  .playing[data-moment="ai"] .say p {
+    animation: appear 0.16s 0.24s both;
+  }
+  .playing:is([data-moment="again"], [data-view="apps"][data-moment="end"]) .route [data-stop="2"]::after {
+    animation: back 0.4s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .playing[data-moment="again"] .missing .written > span {
+    animation: appear 0.16s 0.7s both;
+  }
+  .playing[data-moment="filled"] .route [data-stop="2"]::after {
+    animation: run 0.24s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .playing[data-moment="recheck"] .missing .ok > span {
+    animation: appear 0.16s both;
+  }
+
+  /* On a wide screen the last stop is on the map, and the line runs into it. */
+  @media (min-width: 1120px) {
+    .route [data-stop="3"]::before,
+    .route [data-stop="3"]::after,
+    .trace[data-view="apps"] .route [data-stop="2"]::before,
+    .trace[data-view="apps"] .route [data-stop="2"]::after {
+      right: -24px;
+    }
+    .route [data-stop="4"] button {
+      display: block;
+      width: max-content;
+      margin: -14px 0 -16px 24px;
+      padding: 11px 16px;
+    }
+    .route [data-stop="4"] small {
+      display: inline-block;
+    }
+    .route [data-stop="4"] i {
+      position: absolute;
+      left: 18px;
+      top: 26px;
+    }
+    .route [data-stop="4"] > button > .wide,
+    .ground > .count {
+      display: none;
+    }
+  }
+
+  /* Below that it is on the line like the others, the map comes under the table, and the count is on the map. */
+  @media (max-width: 1119px) {
+    .trace {
+      grid-template-columns: 24px minmax(0, 1fr) 72px 216px 107px 76px;
+    }
+    .picks {
+      grid-column-end: 7;
+    }
+    .wishes,
+    .say {
+      grid-column-end: 7;
+      margin-inline-end: 24px;
+    }
+    .say {
+      padding-inline-end: 0;
+    }
+    .route .count,
+    .route [data-stop="4"] .wide {
+      display: none;
+    }
+    .route [data-stop="4"] .short {
+      display: inline;
+    }
+    .route [data-stop="4"] button,
+    .route [data-stop="4"] button:lang(ja) {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      box-shadow: none;
+    }
+    .ground {
+      grid-area: 5 / 1 / 6 / 7;
+      height: 340px;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+    .ground > .count {
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      padding: 11px 16px;
+    }
+    .plane {
+      --down: 14px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .trace {
+      grid-template-columns: 16px minmax(0, 1fr) 16px;
+    }
+    .picks {
+      grid-area: 1 / 1 / 2 / 4;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 8px;
+      padding: 4px 16px 0;
+    }
+    /* It runs to the edge and fades there, as the other rows that scroll. */
+    .requests {
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: -16px;
+      padding-inline: 16px;
+      scroll-padding-inline: 16px;
+      mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    }
+    .route {
+      grid-area: 2 / 2 / 3 / 3;
+      grid-template-columns: 57fr 48fr 52fr 47fr 56px;
+      padding: 16px 0 8px;
+    }
+    .route:lang(ja) {
+      grid-template-columns: 62fr 60fr 34fr 60fr 56px;
+    }
+    .route .wide {
+      display: none;
+    }
+    .route .short {
+      display: inline;
+    }
+    .route button {
+      width: calc(100% - 8px);
+      margin-inline-start: 0;
+      padding-inline-start: 0;
+    }
+    .route small {
+      margin-inline: -4px;
+      padding-inline: 4px;
+    }
+    .trace[data-view="apps"] .route {
+      grid-template-columns: 1fr 0 1fr 0 56px;
+    }
+    /* The filter goes below its words, and the tick to the end of the row. */
+    .wishes {
+      grid-area: 3 / 2 / 4 / 3;
+      grid-template-columns: minmax(0, 1fr) auto;
+      margin: 0;
+    }
+    .ok {
+      justify-self: end;
+    }
+    .ok > span {
+      flex-direction: row-reverse;
+    }
+    .ok svg {
+      margin-inline: 0 -3px;
+    }
+    .wishes li {
+      grid-template-rows: 20px 24px;
+      align-content: center;
+      gap: 4px 8px;
+      height: 60px;
+    }
+    .wishes li > :first-child {
+      grid-column: 1 / 3;
+      font-size: 15px;
+      line-height: 20px;
+    }
+    .say {
+      grid-area: 4 / 2 / 5 / 3;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 0 11px;
+    }
+    .say .pill {
+      position: absolute;
+      z-index: 1;
+      right: 12px;
+      bottom: 12px;
+      box-shadow: 0 1px 6px #00000029;
+    }
+    .ground {
+      grid-column-end: 4;
+      height: clamp(168px, calc(100svh - 448px), 256px);
+    }
+    .ground > .count {
+      left: 12px;
+      top: 12px;
+      min-width: 184px;
+      padding: 7px 12px;
+    }
+    .ground > .count:lang(ja) {
+      min-width: 194px;
+    }
+    .count b {
+      font-size: 21px;
+      line-height: 28px;
+    }
+    .plane {
+      --down: 4px;
+      --cx: var(--narrow-x);
+      --cy: var(--narrow-y);
+      --scale: var(--narrow-by);
+    }
+    .station span {
+      left: calc(100% + 4px);
+      bottom: 50%;
+      translate: 0 50%;
+    }
+  }
+
+  /* The page is made with the finished picture. If it is about to play, that stays hidden until the scripts are there, but not for long. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .trace:not(.live) :is(.slots span, .ok, .say p, .say .pill, .count, .plane svg),
+    .trace:not(.live) .route li::after {
+      animation: wait 2.5s;
+    }
+    /* Tells usePlay whether it is still hidden. */
+    .trace:not(.live) .wishes {
+      animation: still 2.5s;
+    }
+  }
+  @media (forced-colors: active) {
+    .wishes li:not(.missing) mark {
+      color: CanvasText;
+    }
+    .views button {
+      padding-inline: 6px;
+      border-color: Canvas;
+    }
+    .views [aria-pressed="true"] {
+      border-bottom-color: CanvasText;
+    }
+    .route li::before {
+      background: GrayText;
+    }
+    .route li::after,
+    .route .off.past::before,
+    .route .now i,
+    .go i {
+      background: CanvasText;
+    }
+    .route .now button small {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .count .wrong::before {
+      forced-color-adjust: none;
+    }
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mark {
+  from {
+    background: none;
+    color: inherit;
+  }
+}
+@keyframes run {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wait {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes still {
+  from,
+  to {
+    --hidden: yes;
+  }
+}
