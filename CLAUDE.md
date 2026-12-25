@@ -1,22 +1,24 @@
 # Tokyo Rental Search
 
-A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.workers.dev; how to deploy it is in `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
+A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.workers.dev, and Cloudflare deploys whatever is merged to `main`. What limits the cost is in `docs/models.md`, whose data it is in `docs/data-license.md`, and open decisions and ideas are in `docs/backlog.md`.
 
 It began as a claude.ai artifact. That version is kept under the git tag `artifact-final` and is no longer maintained.
 
 ## Rules
 
-- **None of the 1,500 homes are real.** Call them "example homes" or "examples, not real listings", never "made up": the owner decided this. In Japanese they are 架空. Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any real estate agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos. So the staff page speaks of "a real estate agency" (不動産会社) and names none. The owner prefers this to "rental agency", though the homes themselves are rentals.
+These are settled. Ask before you change one.
+
+- **None of the 1,500 homes are real.** Call them "example homes" or "examples, not real listings", never "made up". In Japanese they are 架空. Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any real estate agency without its written permission. The staff page speaks of "a real estate agency" (不動産会社), not "rental agency", and names none.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
-- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. The staff page too: the owner wants its chat window to look like the Claude app, but not to name it. So no brand name and no logo there, and "Illustration" stays.
-- **The model only turns a request into filters.** The owner decided this. Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
-- **Every typed search starts fresh.** The owner decided this. The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
+- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. That goes for the chat window on the staff page too: no brand name and no logo, and "Illustration" stays.
+- **The model only turns a request into filters.** Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
+- **Every typed search starts fresh.** The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
-- **Every page says who built it:** a byline under the site's name, which leads to "Who built this" on the About page, and a line in the footer with LinkedIn and GitHub. The owner asked for this to be easy to find. The name and links are in `src/features/site/Maker.tsx`, and the logo beside them, `public/logo.webp`, is drawn by `scripts/icon/draw.mts`. The header is full on a phone, so check it in both languages, down to 320 px, after changing a word in it. Don't link to this repository while it is private.
+- **Every page says who built it:** a byline under the site's name, which leads to "Who built this" on the About page, and a line in the footer with LinkedIn and GitHub. It has to be easy to find. The name and links are in `src/features/site/Maker.tsx`, and the logo beside them, `public/logo.webp`, is drawn by `scripts/icon/draw.mts`. The header is full on a phone, so check it in both languages, down to 320 px, after changing a word in it.
 - **US spelling** in what the page says, plural verbs after "none of" and "no" ("none of the homes are", "no homes have"), and one builder: "I" and "my" on the About page, not "our".
-- Keep the credits in the footer of every page (`Credits.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
-- **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
+- Keep the credits in the footer of every page (`Credits.tsx`, both languages) and in `mcp/README.md`. The station data counts as CC BY-SA 4.0, and the MIT license covers the code only: see `docs/data-license.md`.
+- **Buttons on cards must line up** whatever the content length. `cards.spec.ts` checks it.
 - **An area drawn on the map** (`map_shape`) is never shown to the model, nor that there is one. It says `in_drawn_area` if the request mentions it, and the Worker fills in the shape. The same goes for where the map is looking, with `in_map_view`. Told of either, it used them unasked. A shared link does hold the corners.
 
 ## Layout
@@ -56,19 +58,19 @@ npm run build && npm run preview
 
 Browser tests make their own build and use their own ports, so they can run beside `npm run dev`. No test calls a real model. `tests/support/fakeModel.ts` stands in for Cloudflare's AI binding: words in the request pick what goes wrong ("service down"), and filters written into it as JSON are the ones it searches with.
 
-**The browser and 3D tests run only on your own computer, never on GitHub.** The owner decided this, so don't add them to `.github/workflows/check.yml`, which runs the build, types, lint and `npm test`. Run `npm run check` before opening a pull request. On GitHub's 2 slow cores without a graphics card they passed or failed by how fast that day's machine was.
+**The browser and 3D tests run only on your own computer, never on GitHub.** Don't add them to `.github/workflows/check.yml`, which runs the build, types, lint and `npm test`. Run `npm run check` before opening a pull request. On GitHub's 2 slow cores without a graphics card they passed or failed by how fast that day's machine was.
 
 They draw in 3D without a graphics card here too, which is slow. So the page's tests get a stand-in for `view3d.js` unless they say `draws3D`, and a build with `--mode test` averages fewer pictures (`SAMPLES` in `view3d.js`).
 
 ## Side by side
 
-**Each piece of work gets its own git worktree and its own port.** The owner decided this, to try several at once.
+**Each piece of work gets its own git worktree and its own port**, so that several can be tried at once.
 
 - **A new chat with something new to do makes a worktree before it changes a file**, unless it already is in one. The main copy stays on `main`. A chat that only answers questions needs none.
 - **Asked for something that has nothing to do with this chat's work, offer a new chat** in a worktree of its own, and don't mix it in here.
 - If the new worktree has no `node_modules`, run `npm install` in it.
 - `ports.ts` has the ports. The main copy uses 8787, with 8126 and 8127 for tests. A worktree has three of its own, worked out from its path, so they stay the same. Don't write a port anywhere else, and don't stop another copy's server to get its port.
-- **The preview in the Claude app picks the port itself**: 8787 or the next free one, whichever copy it is for. So give the owner the whole address and say which branch it shows. When the owner reports a problem, look at the port first, because it may be another worktree's. This prints the folder behind it:
+- **The preview in the Claude app picks the port itself**: 8787 or the next free one, whichever copy it is for. So give the whole address and say which branch it shows. When someone reports a problem, look at the port first, because it may be another worktree's. This prints the folder behind it:
   `lsof -a -d cwd -Fn -p "$(lsof -tiTCP:8787 -sTCP:LISTEN)"`
 
 ## How a search works
@@ -86,13 +88,13 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 
 ## The staff and About pages
 
-- **Less is more on both.** The owner asked for pictures and diagrams that carry the idea, and no walls of text. Every line also has to be translated. Before adding one, take one out.
+- **Less is more on both.** Pictures and diagrams carry the idea, with no walls of text. Every line also has to be translated. Before adding one, take one out.
 - **The staff page (`/staff`) shows an idea:** an agency whose staff use only a chat app, connected to the agency's systems over MCP. One client's story in three chats, written by hand in `src/i18n/*/staff.ts` (`scenes`). No model runs.
 - **Only the home search in it is real.** `desk.ts` runs an MCP client and our server in the browser and searches for the client in the story (`emma.ts`). Nothing else may be marked "Real". The story names the homes that the search finds, so change both together: a test compares them.
 - Every chat ends with one action that a person allows or denies. Don't let the AI send by itself, decide on an applicant or explain a contract: by law the last needs a licensed specialist. Don't claim time or money saved, as nothing was measured.
 - **The About page is one diagram that plays** (`Trace.tsx`): a search as a table, with a line of stops that runs into the map. `moments.ts` has the story and its timing, `usePlay.ts` starts it, and the page as built is its last picture, which is also what you get without scripts or motion.
 - **Its filters and the AI's slip are set by hand, its counts are real**, and the page says so. Every number and dot is what the engine finds (`found.ts`), and a tick stands only where the real check covers the whole wish (`overlooked.ts`). A test holds both to it. The filters are those of the start page's examples. "Quiet" and "near the water" are wishes there, as the model's prompt says, so from that step on the count is of good fits.
-- **`docs/about-look.md` has the rules for its look**, and why the first sketch looked like "AI slop" to the owner. Read it before you change how the page looks.
+- **`docs/about-look.md` has the rules for its look**, and what made the first sketch look generic. Read it before you change how the page looks.
 - **Its pictures and counts don't update themselves.** After `npm run generate` or a change to the search, run `node scripts/about/pictures.mts`. After `npm run generate` or a change to the plans or the 3D view, also run `node scripts/about/model.mts`, which needs a graphics card. `photo.webp` beside them is a picture of the 3D view, saved by hand.
 - **"From rectangles to a 3D home" is about one real case** (`Making.tsx`): in that home the solver did move the washing machine out of the way of a door (`washer.ts`). A test checks this, the size, the height and the triangles, so another home needs other words.
 - When you change how the app is set up or how the data is made, change the About page too.
@@ -130,13 +132,15 @@ The wheel at the top of every page (`Settings.tsx`) has the language, the curren
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
 - **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
 - **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.
-- **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included.
+- **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included, so `build.js` and `spots.js` in `scripts/map/` only show how it was made.
 - **Browsers keep `public/map/` for a week** (`public/_headers`). Rename a file if a change must show at once.
-- **Link previews show a picture with words in it**, `public/share-*.jpg`, one for each language. After changing the start page's heading or `share` in `src/i18n/*/page.ts`, run `node scripts/icon/share.mts`. The tags are in `src/routes/__root.tsx`. A shared search has the text of the start page: the owner decided this.
+- **Link previews show a picture with words in it**, `public/share-*.jpg`, one for each language. After changing the start page's heading or `share` in `src/i18n/*/page.ts`, run `node scripts/icon/share.mts`. The tags are in `src/routes/__root.tsx`. A shared search has the text of the start page, on purpose.
+- **The README's pictures**, in `docs/pictures/`, are screenshots saved by hand. Take them again when the page looks different.
 - **Golden tests** compare the engine, plans and 3D models with the original's output. Record them again (`tests/golden/record.ts`) only for a change that is meant.
 - **The Worker hears that a visitor has gone only when it sends them something.** So `/api/ask` sends a space every second while the model works. Without it, Stop leaves the model running for 10 seconds or more.
 - **Cloudflare's models have no local copy.** The binding only works in `dev:ai` mode (`remoteBindings` in `vite.config.ts`). With it on everywhere, even a build would need a login.
 - **`overrides` in `package.json`** is there because `agents` asks for one exact version of the MCP SDK, for a part we don't use.
+- **The site's address is `SITE` in `src/i18n/locale.ts`**, for search engines and link previews. Change it there if the site moves.
 - Types for the Worker come from the build, so run `npm run build` once before `npm run typecheck` in a fresh copy.
 
 ## Not tested

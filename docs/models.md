@@ -76,6 +76,20 @@ Prices are from December 2026, with nothing cached. The first two use the token 
 - **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 380 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
 - **The others** are paid from credits bought in advance in the dashboard, plus a 5% fee.
 
+## What limits the cost
+
+| Guard | Where |
+| --- | --- |
+| Only this site's own page may ask. This stops other websites, not scripts | `fromThisSite` in `src/server/ask/handler.ts` |
+| 10 typed requests a minute for each visitor | `ASK_LIMIT` in `cloudflare.config.ts` |
+| 300 typed requests a day for everyone together. After that, examples and filters still work | `ASKS_PER_DAY`, counted by the `DailyLimit` Durable Object |
+| 3 rounds, and 4,000 tokens in each. A usual request takes one | `src/server/ask/loop.ts` |
+| Sizes, filters and home ids are checked | `src/server/ask/request.ts` |
+
+300 usual requests a day cost about $0.09 with Gemma 4 26B, which the free allowance of $0.11 covers, and $0.26 with GPT-OSS 120B. For a model paid with credits, leave automatic top-up off, so that the balance is a limit too.
+
+The Worker itself needs the paid Workers plan. The free one allows 10 ms of CPU per request, and the first search in a new Worker instance takes about 150 ms.
+
 ## What is kept
 
 Requests are sent with Cloudflare's logging off (`collectLog: false` in `src/server/ask/model.ts`). For models paid with credits, Cloudflare still logs token counts and cost, but not the text. The Worker's own logs hold token counts and error codes, never what people typed.

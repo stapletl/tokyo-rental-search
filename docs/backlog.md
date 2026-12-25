@@ -1,23 +1,24 @@
 # Decisions and backlog
 
-From a review by 10 UI/UX reviewers and 10 personas, all AI agents in a simulated browser. "Raised by" is how many of the 20 reported it.
+Most of these come from a review by 20 AI agents in a simulated browser, as designers and as people looking for a home.
 
-## Waiting for the owner
+## Open decisions
 
-Do not build these without a yes.
+Ask before you build one of these.
 
-| Decision | Raised by | Recommendation | Other options |
-| --- | --- | --- | --- |
-| Follow-up box. A typed search starts fresh, so a change to the last one has to be made with the filters | 6 | An "Ask for a change" field above the results, the only one that sends the filters on the page | Search field in the bar that stays on screen |
-| Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the details of each home |
-| Card spacing. Level buttons leave blank space in some cards | 2 | Keep the buttons level, as the owner asked | Let cards end where their content ends |
+| Decision | Recommendation | Other options |
+| --- | --- | --- |
+| Follow-up box. A typed search starts fresh, so a change to the last one has to be made with the filters | An "Ask for a change" field above the results, the only one that sends the filters on the page | Search field in the bar that stays on screen |
+| Drawbacks. Pages list good points only | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the details of each home |
 
 ## Backlog
 
 | Improvement | Why | Priority |
 | --- | --- | --- |
 | Draw underground lines differently from surface lines | Quiet homes above a subway look noisy on the map | High |
-| Show sizes in 3D, such as wall lengths | One persona could not tell whether a 160 cm desk fits | High |
+| Show sizes in 3D, such as wall lengths | It is hard to tell whether a 160 cm desk fits | High |
+| Add a bot check to typed searches | The daily limit keeps the cost low, but one script could use it up for everyone | High |
+| Serve the MCP server over HTTP, with a sign-in | Chat apps usually call a server from the cloud, not from a laptop | Medium |
 | Search along a train line | Tracing a line by hand does not work | Medium |
 | Mark parks on the map | Parks can be chosen, but none are drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
