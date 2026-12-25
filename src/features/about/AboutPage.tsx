@@ -3,13 +3,14 @@ import { about as english } from "~/i18n/en/about.ts";
 import { about as japanese } from "~/i18n/ja/about.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 import { Homes } from "./Homes.tsx";
+import { Making } from "./Making.tsx";
 import { Trace } from "./Trace.tsx";
 
 export type AboutWords = typeof english;
 
 export function AboutPage() {
   const locale = useLocale();
-  const { heading, lead, search, choices, homes, print } = locale === "ja" ? japanese : english;
+  const { heading, lead, search, choices, homes, making, print } = locale === "ja" ? japanese : english;
   return (
     <SitePage name="about" heading={heading} lead={lead}>
       <Trace words={search} locale={locale} />
@@ -29,6 +30,11 @@ export function AboutPage() {
         <h2>{homes.title}</h2>
         <Homes words={homes} locale={locale} />
         <p className="s">{homes.note}</p>
+      </section>
+      <section>
+        <h2>{making.title}</h2>
+        <Making {...making} />
+        <p className="s">{making.note}</p>
       </section>
       <details className="print">
         <summary>{print.title}</summary>

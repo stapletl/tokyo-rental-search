@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
+import type { Listing } from "~/domain/engine/index.ts";
+import { createPlan, modelOf, type RoomRecords } from "~/domain/plans/index.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import { EXAMPLES } from "~/features/search/examples.ts";
+import { buildHome, WALL } from "~/features/viewer3d/model/index.ts";
 import { about as english } from "~/i18n/en/about.ts";
 import { wordsIn } from "~/i18n/index.ts";
 import { about as japanese } from "~/i18n/ja/about.ts";
 import { overlooked } from "~/server/ask/overlooked.ts";
-import { argsOf, FORGOTTEN, found, REQUESTS } from "./found.ts";
+import listings from "../../../data/listings.json" with { type: "json" };
+import rooms from "../../../data/rooms.json" with { type: "json" };
+import { argsOf, FORGOTTEN, found, HOME, REQUESTS } from "./found.ts";
 import saved from "./pictures/found.json";
+import { washerOf } from "./washer.ts";
 
 const requests = Object.entries(REQUESTS) as [keyof typeof REQUESTS, (typeof REQUESTS)["cat"]][];
 
@@ -61,5 +67,29 @@ describe("the diagram on the About page", () => {
       );
       expect(noticed.sort()).toEqual([...request.plain].sort());
     }
+  });
+});
+
+describe("how the home on the About page is made", () => {
+  const home = (listings as unknown as Listing[]).find(({ id }) => id === HOME) as Listing;
+  const plan = createPlan(home, (rooms as unknown as RoomRecords)[HOME]);
+  const words = [english, japanese].map(({ making }) => making.parts.map(([, how]) => how));
+
+  it("is a template made larger, to the size that the words give", () => {
+    expect(plan.scale[0] * plan.scale[1]).toBeGreaterThan(1.1);
+    for (const [template] of words) expect(template).toContain(`${Math.round(home.size_m2)}`);
+  });
+
+  it("has a washing machine that moved out of the way of a door. If not, change the picture and the words", () => {
+    expect(washerOf(plan)).not.toBeNull();
+  });
+
+  it("has walls as high and as many triangles as the words say", () => {
+    const [{ solid }] = buildHome(modelOf(plan)).floors;
+    const triangles = Math.round(solid.idx.length / 3 / 10_000);
+    const [en, ja] = words;
+    for (const how of [en, ja]) expect(how[3]).toContain(`${WALL}`);
+    expect(en[4]).toContain(`${triangles}0,000`);
+    expect(ja[4]).toContain(`${triangles}万`);
   });
 });

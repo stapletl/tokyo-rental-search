@@ -30,6 +30,12 @@ The start page's own: night city, centred title and lead, and the first card ove
 - Below 1,120 px the map goes under the table. Below 760 px each filter goes under its words. The map then has a view of its own (`LOOKS` in `Trace.tsx`), so that the count and the button cover few homes.
 - Every row and the count have their final size from the start, so nothing moves its neighbours.
 
+## The two strips of pictures
+- "Where the homes come from" and "From rectangles to a 3D home" are one card each, with lines between the pictures. Each picture has a name and a few words, and shows what the words can't.
+- The second has the plan in its first row and the 3D model in its second. The plan and the bare house both have the balcony at the bottom, so that the rooms can be found again. The last two are taken from the same spot, so that only the surfaces change.
+- It never shows the finished plan or the whole furnished home, as the first strip has both.
+- Everything is on the same light paper. In the drawings, dashes mean "not here": the size it will have, the place where something stood.
+
 ## Motion
 - It starts by itself, once, when half of the table can be seen. About 10 seconds for the cat, 6 for the others.
 - On a phone the homes wait until the map can be seen. The table is done by then and stays so.

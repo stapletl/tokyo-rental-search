@@ -18,12 +18,13 @@ const rng = (s) => () => {
 const uniq = (a) => [...new Set(a.map((v) => +v.toFixed(3)))].sort((x, y) => x - y);
 const hit = (a, b, pad = 0) => a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad;
 
-export function buildHome(m) {
+/** `onPart` hears where in a floor's triangles each part of it starts. The About page's pictures use it to show the house without its furniture. */
+export function buildHome(m, onPart) {
   const st = F.STYLES[(m.seed >>> 7) % F.STYLES.length];
-  return { id: m.id, north: m.north, house: m.house, style: st.name, floors: m.floors.map((f, i) => floorOf(m, f, i, st)) };
+  return { id: m.id, north: m.north, house: m.house, style: st.name, floors: m.floors.map((f, i) => floorOf(m, f, i, st, onPart)) };
 }
 
-function floorOf(m, f, level, st) {
+function floorOf(m, f, level, st, onPart) {
   const B = new Mesh(),
     G = new Mesh(),
     P = new Mesh(),
@@ -980,6 +981,7 @@ function floorOf(m, f, level, st) {
   }
 
   // ---- furniture from the plan ----
+  onPart?.("furniture", level, B.idx.length);
   const inRoom = (r, i) => {
     const nx = Math.ceil((r[2] - r[0]) / 0.25) + 1,
       nz = Math.ceil((r[3] - r[1]) / 0.25) + 1;
@@ -1784,6 +1786,7 @@ function floorOf(m, f, level, st) {
   });
 
   // ---- outside: balcony, parking, a strip of garden ----
+  onPart?.("balcony", level, B.idx.length);
   const near = (x, z) => at(x, z) >= 0;
   let box = [1e9, 1e9, -1e9, -1e9];
   const reach = (r) => {
@@ -1830,6 +1833,7 @@ function floorOf(m, f, level, st) {
         }
       }
     }
+    onPart?.("outdoor things", level, B.idx.length);
     const wallSide = segs.filter((s) => s.ext && !s.diag),
       spotOut = (w0) => {
         for (const s of wallSide) {

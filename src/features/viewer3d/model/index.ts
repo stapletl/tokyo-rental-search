@@ -16,4 +16,5 @@ export interface HomeModel {
   floors: any[];
 }
 
-export const buildHome: (plan: PlanModel) => HomeModel = untyped;
+export type Part = "furniture" | "balcony" | "outdoor things";
+export const buildHome: (plan: PlanModel, onPart?: (part: Part, level: number, from: number) => void) => HomeModel = untyped;
