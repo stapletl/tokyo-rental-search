@@ -124,6 +124,20 @@ export const about = {
     note: "No listing, address or photo is real.",
   },
 
+  /** How the plan of that home is made, then its 3D model. A test checks the numbers and the washing machine. */
+  making: {
+    title: "From rectangles to a 3D home",
+    parts: [
+      ["Rooms", "A template, stretched to 83\u00a0m²"],
+      ["Walls and doors", "Walls stand where rooms meet"],
+      ["Furniture", "The washing machine blocked a door, so it moved"],
+      ["Walls go up", "The same plan, 2.4\u00a0m high"],
+      ["Furniture in 3D", "About 180,000 triangles, all from code"],
+      ["Light and surfaces", "Sun, shade and wood grain, all calculated"],
+    ],
+    note: "No 3D files and no AI pictures. The furniture is placed ahead of time, and your browser builds the rest.",
+  },
+
   print: {
     title: "The small print",
     list: [

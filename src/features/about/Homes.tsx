@@ -8,6 +8,7 @@ import ground from "./pictures/ground.svg";
 import dots from "./pictures/homes.svg";
 import photo from "./pictures/photo.webp";
 import plan from "./pictures/plan.svg";
+import { picture, Strip } from "./Strip.tsx";
 
 /** The part of the map beside the plan and the photo. `homes.svg` has a dot for each home in it. */
 const PART = { left: 2440, top: 1980, width: 1080, height: 810 };
@@ -19,7 +20,6 @@ const map = (
     <image href={ground} x={GROUND.left} y={GROUND.top} width={GROUND.width} height={GROUND.height} />
   </svg>
 );
-const picture = (src: string, paper = "") => <img className={paper} src={src} alt="" width={720} height={540} loading="lazy" />;
 
 /** From real data to one made-up home, as the site itself draws it: its place, its plan without the words, and a picture of its 3D model. */
 export function Homes({ words: { parts }, locale }: { words: AboutWords["homes"]; locale: Locale }) {
@@ -36,17 +36,5 @@ export function Homes({ words: { parts }, locale }: { words: AboutWords["homes"]
     picture(plan, "paper"),
     picture(photo, "paper"),
   ];
-  return (
-    <ol className="origin">
-      {parts.map(([name, how], i) => (
-        <li key={name}>
-          <div>{pictures[i]}</div>
-          <p>
-            <b>{name}</b>
-            {how}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
+  return <Strip parts={parts} pictures={pictures} />;
 }
