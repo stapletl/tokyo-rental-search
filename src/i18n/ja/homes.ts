@@ -1,10 +1,11 @@
 import type { Reason } from "~/domain/engine/index.ts";
+import type { Format } from "../en/format.ts";
 import type { Names, Words } from "../index.ts";
-import { filters } from "./filters.ts";
+import { wishes } from "./filters.ts";
 import { eki, format } from "./format.ts";
 import { FEATURES } from "./names.ts";
 
-const { duration, price, size, yen } = format;
+const { duration, size } = format;
 const feature = (name: string) => FEATURES[name] ?? name;
 const NOISE = { road: "幹線道路のそば", rail: "線路のそば", crowd: "にぎやかなエリア" };
 
@@ -14,7 +15,7 @@ const shortStop = (name: string, names: Names) => eki(names.station(name).replac
 function reason(r: Reason, names: Names): string {
   switch (r.kind) {
     case "near":
-      return `${shortStop(r.station, names)}（${r.wishes.map((w) => filters.wishes[w]).join("・")}）まで${r.on_foot ? "徒歩" : "電車で"}${r.minutes}分`;
+      return `${shortStop(r.station, names)}（${r.wishes.map((w) => wishes[w]).join("・")}）まで${r.on_foot ? "徒歩" : "電車で"}${r.minutes}分`;
     case "quiet": {
       const facts = [r.rail_m === null ? "" : `線路から${r.rail_m}m`, r.road_m === null ? "" : `幹線道路から${r.road_m}m`].filter(Boolean);
       return `静かな立地（${facts.join("、") || "近くに幹線道路なし"}）`;
@@ -50,7 +51,7 @@ function reason(r: Reason, names: Names): string {
 
 const HOW = { trip: "電車で", walk: "徒歩", bike: "自転車で" };
 
-export const homes: Words["homes"] = {
+export const homes = ({ exact, price }: Format): Words["homes"] => ({
   fit: (percent) => `マッチ度${percent}%`,
   reason,
   way({ to, how, minutes, or }, names, short) {
@@ -67,12 +68,12 @@ export const homes: Words["homes"] = {
   address: (area, minutes, station) => [`${area} `, eki(station), ` 徒歩${minutes}分`],
   month: { wide: "／月（管理費込）", thin: "／月" },
   aMonth: (cost) => `月額${price(cost)}`,
-  toMoveIn: (cost) => `初期費用 ${yen(cost)}`,
+  toMoveIn: (cost) => `初期費用 ${exact(cost)}`,
   terms(key, deposit) {
     if (key) return deposit ? "敷金・礼金を含む" : "礼金を含む・敷金なし";
     return deposit ? "礼金なし" : "敷金・礼金なし";
   },
-  rent: (rent, fee) => `賃料${yen(rent)}、管理費${yen(fee)}`,
+  rent: (rent, fee) => `賃料${exact(rent)}、管理費${exact(fee)}`,
   pets: {
     none: { card: "", full: "", compare: "不可" },
     "small dog or cat": { card: "ペット可", full: "小型犬・猫可", compare: "小型犬・猫" },
@@ -87,7 +88,7 @@ export const homes: Words["homes"] = {
     "carport included": "カーポート付き",
     "built-in garage": "ガレージ付き",
   },
-  parkingFee: (fee, full) => `駐車場 ${full ? "月額" : "+"}${yen(fee)}`,
+  parkingFee: (fee, full) => `駐車場 ${full ? "月額" : "+"}${exact(fee)}`,
   about: { concrete: "マンション（鉄筋コンクリートなど）", wood: "アパート（木造・軽量鉄骨）", house: "一戸建て" },
   features: (list) => list.map(feature).join("、"),
   feature,
@@ -202,4 +203,4 @@ export const homes: Words["homes"] = {
     walkTo: (place) => `${place}まで徒歩`,
     cycleTo: (place) => `${place}まで自転車`,
   },
-};
+});

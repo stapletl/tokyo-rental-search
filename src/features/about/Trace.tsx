@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import type { Currency } from "~/i18n/currency.ts";
 import { names as english } from "~/i18n/en/index.ts";
 import { type Lang, wordsIn } from "~/i18n/index.ts";
 import { namesFrom } from "~/i18n/ja/index.ts";
@@ -31,13 +32,13 @@ const LOOKS: Record<Request, { wide: Look; narrow: Look }> = {
 const STOPS: Record<View, number[]> = { site: [0, 1, 2, 3, 4], apps: [0, 2, 4] };
 
 /** The words and names without a search engine to look them up, for the few names in the requests. */
-function langFor(locale: Locale, { stations, areas }: Words): Lang {
+function langFor(locale: Locale, currency: Currency, { stations, areas }: Words): Lang {
   const japanese = () => namesFrom({ station: (name) => stations[name], area: (name) => areas[name], line: (name) => name });
-  return { locale, words: wordsIn(locale), names: locale === "ja" ? japanese() : english };
+  return { locale, currency, words: wordsIn(locale, currency), names: locale === "ja" ? japanese() : english };
 }
 
 /** A search as a table: the request in pieces, the filter for each, and the check. A line of stops runs above it into the map. */
-export function Trace({ words, locale }: { words: Words; locale: Locale }) {
+export function Trace({ words, locale, currency }: { words: Words; locale: Locale; currency: Currency }) {
   const [scene, setScene] = useState<Scene>({ request: "cat", view: "site", checked: true });
   const { request, view, checked } = scene;
   const moments = useMemo(() => momentsOf(scene), [scene]);
@@ -50,7 +51,7 @@ export function Trace({ words, locale }: { words: Words; locale: Locale }) {
   const now = held && view === "site" ? moments[last] : moment;
   const done = now.name === "end";
 
-  const lang = useMemo(() => langFor(locale, words), [locale, words]);
+  const lang = useMemo(() => langFor(locale, currency, words), [locale, currency, words]);
   const args = EXAMPLES[REQUESTS[request].example];
   const label = (key: ChipKey) => filterLabel(key, args, lang);
   const { page } = lang.words;

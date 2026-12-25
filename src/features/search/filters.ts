@@ -1,5 +1,6 @@
 // Which filters are in use, and what can be set by hand. What they are called is in src/i18n.
 import type { HomeType, Layout, SearchArgs, Sort, Wish } from "~/domain/engine/index.ts";
+import { type Currency, toYen } from "~/i18n/currency.ts";
 import type { Lang } from "~/i18n/index.ts";
 
 /** A key of the search arguments, or one feature of its own as "features:elevator". */
@@ -134,22 +135,28 @@ export const FIELDS: FieldKey[] = [
 const HOME_TYPES: HomeType[] = ["concrete", "wood", "house"];
 const LAYOUTS: Layout[] = ["1R", "1K", "1DK", "1LDK", "2LDK", "3LDK", "4LDK"];
 const BEDS = ["0-0", "1-1", "2-2", "1-", "2-", "3-"];
+/** Round amounts in each currency, in yen, as the filters are. */
+const thousands = (amounts: number[]) => amounts.map((n) => n * 1000);
+const AMOUNTS: Record<"max_monthly" | "max_move_in_cost", Record<Currency, number[]>> = {
+  max_monthly: {
+    yen: thousands([50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 250, 300, 350, 400, 500]),
+    usd: [300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2500, 3000].map(toYen),
+  },
+  max_move_in_cost: {
+    yen: thousands([200, 300, 400, 500, 750, 1000]),
+    usd: [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000].map(toYen),
+  },
+};
 
 /** What a field offers. None for the areas, which come from the data, and for the two that are typed. */
-export function choicesFor(key: FieldKey, { words: { filters, format } }: Lang): Choice[] | undefined {
+export function choicesFor(key: FieldKey, { currency, words: { filters, format } }: Lang): Choice[] | undefined {
   const numbers = (values: number[], label: (n: number) => string) => values.map((n): Choice => [String(n), label(n)]);
-  const thousands = (values: number[]) =>
-    numbers(
-      values.map((n) => n * 1000),
-      format.price,
-    );
   switch (key) {
     case "home_types":
       return HOME_TYPES.map((t) => [t, filters.homeTypeChoices[t]]);
     case "max_monthly":
-      return thousands([50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 250, 300, 350, 400, 500]);
     case "max_move_in_cost":
-      return thousands([200, 300, 400, 500, 750, 1000]);
+      return numbers(AMOUNTS[key][currency], format.price);
     case "beds":
       return BEDS.map((k) => [k, filters.beds[k]]);
     case "layouts":

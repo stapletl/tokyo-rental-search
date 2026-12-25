@@ -2,10 +2,11 @@
 // packed files in map/, turned into vector tiles right here in the page.
 import * as GL from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { onThemeChange, themeNow } from "../../ui/theme.ts";
 import { clusters } from "./clusters.ts";
 import { toDegrees, toWorld, WORLD } from "./geometry.ts";
 import { loadGround } from "./ground.ts";
-import { lookNow, onLookChange } from "./look.ts";
+import { LOOK } from "./look.ts";
 import { collection, fixedOverlays, placeShapes, pointAt, reachOf } from "./overlays.ts";
 import { FONT, IDEOGRAPHS, mapStyle, namedStations, priceTints, travelTint } from "./style.js";
 
@@ -16,11 +17,11 @@ const GROUND = [
   [137.95, 34.45],
   [141.55, 36.85],
 ];
-let look = lookNow();
+let look = LOOK[themeNow()];
 
 export async function createMap(root, { data, engine, opt, esc, lang, mini, placeless, on }) {
-  const { map: words, format } = lang.words,
-    { names } = lang;
+  const { names } = lang;
+  let { map: words, format } = lang.words;
   const $ = (q) => root.querySelector(q),
     at = new Map(data.stations.map((s) => [s.name, s])),
     homeOf = new Map(data.listings.map((l) => [l.id, l]));
@@ -49,6 +50,7 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
   const [ground] = await Promise.all([loadGround(), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
   GL.addProtocol("ground", async ({ url }) => ({ data: await ground.tile(url) }));
   const fixed = fixedOverlays(ground, data, opt, lang);
+  look = LOOK[themeNow()]; // it may have changed while the ground was loading
 
   let map;
   try {
@@ -671,8 +673,8 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
     else if (popup?.isOpen()) popup.remove();
     else if (full) setFull(false);
   });
-  onLookChange(() => {
-    look = lookNow();
+  onThemeChange(() => {
+    look = LOOK[themeNow()];
     restyle();
   });
 
@@ -708,6 +710,17 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
       for (const p of pins.values()) p.e.classList.toggle("peek", !!id && !full && p.c.homes.some((l) => l.id === id));
     },
     view: () => (usable() ? boxOf(visible()) : null),
+    /** The words again, with every amount in another currency. The language stays, as a page in the other one is loaded afresh. */
+    say(next) {
+      if (next.words.format === format) return;
+      ({ map: words, format } = next.words);
+      for (const p of pins.values()) p.m.remove();
+      pins.clear();
+      guard.of = null;
+      stripIds = "";
+      key();
+      after();
+    },
     setShade,
     setFull,
     isFull: () => full,

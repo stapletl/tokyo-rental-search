@@ -14,6 +14,7 @@ import { useViewerControls } from "~/features/viewer3d/useViewerControls.ts";
 import { ViewerContext } from "~/features/viewer3d/ViewerContext.tsx";
 import { type Lang, languageFor } from "~/i18n/index.ts";
 import type { Locale } from "~/i18n/locale.ts";
+import { useCurrency } from "~/i18n/useCurrency.ts";
 import { announce } from "~/ui/announce.ts";
 import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
@@ -37,7 +38,8 @@ type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null
 /** `start`: the filters in the address, or null on the start page. `shared`: the homes of a copied shortlist. */
 export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null; shared: string[] }) {
   const { engine } = catalogue;
-  const lang: Lang = useMemo(() => languageFor(locale, engine), [locale, engine]);
+  const currency = useCurrency();
+  const lang: Lang = useMemo(() => languageFor(locale, engine, currency), [locale, engine, currency]);
   const { page, homes, filters, format } = lang.words;
   const [state, dispatch] = useReducer(reduce, null, () => firstState(start && usable(engine, start), page.examples[0].question));
   const { args, limit, everything, pinned, hero, waiting, scroll, undo } = state;
@@ -74,12 +76,14 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
     before.current = on ? args : null;
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each change. New words come with another currency, and these are the same in all
   useEffect(() => {
     if (undo) return toast(filters.undo[undo.why], { label: filters.undo.button, run: () => dispatch({ type: "undo" }) });
-  }, [undo, filters]);
+  }, [undo]);
 
   const heading = [results.heading.text, results.heading.of].filter(Boolean).join(" ");
-  useEffect(() => announce(format.sentence(heading)), [heading, format]);
+  const { sentence } = format;
+  useEffect(() => announce(sentence(heading)), [heading, sentence]);
 
   const search: Search = {
     catalogue,

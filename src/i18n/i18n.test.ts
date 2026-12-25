@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Catalogue, loadCatalogue } from "~/features/data/catalogue.ts";
 import { EXAMPLES } from "~/features/search/examples.ts";
+import { choicesFor, valueLabel } from "~/features/search/filters.ts";
 import { similarStations } from "~/features/search/stations.ts";
 import { Credits as english } from "./en/Credits.tsx";
 import { type Lang, languageFor } from "./index.ts";
@@ -47,7 +48,7 @@ describe("Japanese names", () => {
 describe("figures", () => {
   it("are written the way each language does it", () => {
     expect([152_000, 150_000, 1_000_000, 90_000].map(ja.words.format.price)).toEqual(["15.2万円", "15万円", "100万円", "9万円"]);
-    expect(ja.words.format.yen(291_400)).toBe("291,400円");
+    expect(ja.words.format.exact(291_400)).toBe("291,400円");
     expect(ja.words.format.date("2027-01-15")).toBe("2027年1月15日");
     expect(ja.words.format.duration(75)).toBe("1時間15分");
     expect([en.words.format.price(152_000), en.words.format.date("2027-01-15"), en.words.format.duration(75)]).toEqual(["¥152,000", "15 January 2027", "1 h 15 min"]);
@@ -55,6 +56,45 @@ describe("figures", () => {
   it("lose nothing where they are shortened", () => {
     for (const { rent, management_fee } of catalogue.listings)
       expect(Number.parseFloat(ja.words.format.price(rent + management_fee)) * 10_000).toBeCloseTo(rent + management_fee, 3);
+  });
+});
+
+describe("dollars", () => {
+  const usd = () => (["en", "ja"] as const).map((locale) => languageFor(locale, catalogue.engine, "usd"));
+  it("are written the way each language does it", () => {
+    expect(usd().map(({ words: { format } }) => [format.price(200_000), format.exact(1_000_000), format.pin(200_000)])).toEqual([
+      ["$1,235", "$6,173", "$1,235"],
+      ["1,235ドル", "6,173ドル", "$1,235"],
+    ]);
+  });
+  it("leave no yen in any words that take an amount", () => {
+    const home = catalogue.listings[0];
+    for (const { words } of usd()) {
+      const { chips } = words.filters;
+      const said = [
+        chips.max_monthly?.(150_000, {}, en.names),
+        chips.min_monthly?.(150_000, {}, en.names),
+        chips.max_move_in_cost?.(150_000, {}, en.names),
+        words.homes.aMonth(150_000),
+        words.homes.toMoveIn(150_000),
+        words.homes.rent(150_000, 5000),
+        words.homes.parkingFee(20_000, true),
+        words.homes.shortlist.home(home.building, home.layout, 150_000, home.station),
+        words.map.pinLabel(home.building, 150_000),
+        words.map.pinsLabel(2, 150_000),
+        ...words.map.rentEnds,
+        ...words.page.examples.map(({ question }) => question),
+      ];
+      for (const text of said) expect(text).not.toMatch(/¥|円/);
+    }
+  });
+  it("can be chosen in round amounts, which stay round", () => {
+    for (const lang of usd())
+      for (const key of ["max_monthly", "max_move_in_cost"] as const)
+        for (const [value, label] of choicesFor(key, lang) ?? []) {
+          expect(label).toMatch(/00(ドル)?$/);
+          expect(valueLabel(key, { [key]: Number(value) }, lang)).toBe(label);
+        }
   });
 });
 

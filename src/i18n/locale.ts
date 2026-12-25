@@ -1,6 +1,8 @@
 // The language is part of the address: English at / and /search, Japanese at /ja and /ja/search.
 export const LOCALES = ["en", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
+/** What each is called, in the language itself. */
+export const LANGUAGES: Record<Locale, string> = { en: "English", ja: "日本語" };
 
 /** Where the site is. Search engines and chat apps need the whole address of a page or picture. */
 export const SITE = "https://tokyo-rental-search.loganstapleton.workers.dev";
@@ -16,7 +18,6 @@ export const pagePath = (page: PageName, locale: Locale) => `${locale === "ja" ?
 /** Which of them this is, or null for the search. */
 export const pageAt = (pathname: string): PageName | null => PAGES.find((page) => pathname.replace(/^\/ja(?=\/)/, "").replace(/\/$/, "") === `/${page}`) ?? null;
 
-export const otherLocale = (locale: Locale): Locale => (locale === "ja" ? "en" : "ja");
 /** The same page in the other language. */
 export const inOtherLanguage = (pathname: string) => {
   const path = pathname.replace(/^\/ja(?=\/|$)/, "") || "/";

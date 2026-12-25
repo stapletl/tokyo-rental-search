@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { formatIn as english } from "../../src/i18n/en/format.ts";
 import { page as en } from "../../src/i18n/en/page.ts";
+import { formatIn as japanese } from "../../src/i18n/ja/format.ts";
 import { page as ja } from "../../src/i18n/ja/page.ts";
 
 const [WIDTH, HEIGHT] = [1200, 630];
@@ -33,7 +35,7 @@ svg { width: 68px; height: 68px; padding: 17px; border-radius: 18px; background:
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
-for (const [locale, { heading, share }] of Object.entries({ en, ja })) {
+for (const [locale, { heading, share }] of Object.entries({ en: en(english("yen")), ja: ja(japanese("yen")) })) {
   await page.setContent(
     `<!doctype html><html lang="${locale}"><style>${style}</style><canvas width="${WIDTH}" height="${HEIGHT}"></canvas><h1>${heading}</h1><p>${share.request}<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg></p></html>`,
   );

@@ -1,3 +1,4 @@
+import type { Format } from "../en/format.ts";
 import { staff as english, type StaffWords } from "../en/staff.ts";
 
 const systems: StaffWords["systems"] = {
@@ -9,15 +10,13 @@ const systems: StaffWords["systems"] = {
   calendar: "カレンダー",
 };
 
-/** The messages stay as they are sent: to Emma in English, and to the management company in Japanese. */
-const [enquiry, viewings, application] = english.scenes.map(({ letter }) => letter);
-
-const scenes: StaffWords["scenes"] = [
+/** `letters`: the messages of the English page. They stay as they are sent: to Emma in English, and to the management company in Japanese. */
+const scenes = ({ price }: Format, [enquiry, viewings, application]: StaffWords["scenes"][number]["letter"][]): StaffWords["scenes"] => [
   {
     day: "月曜日",
     name: "問い合わせに返信",
     ask: "エマさんに合う物件を探して、返信の下書きを作ってください。",
-    email: "3月に猫と引っ越します。渋谷まで35分以内、月20万円までの静かな1LDKはありますか？",
+    email: `3月に猫と引っ越します。渋谷まで35分以内、月${price(200_000)}までの静かな1LDKはありますか？`,
     calls: [
       ["get_message", "エマさんのメールを確認", "email"],
       ["search_listings", "物件を検索", "homes"],
@@ -67,7 +66,7 @@ const scenes: StaffWords["scenes"] = [
   },
 ];
 
-export const staff: StaffWords = {
+export const staff = (format: Format): StaffWords => ({
   heading: "問い合わせから入居申込まで、チャット画面ひとつで",
   lead: "調べものと下書きはAI、確認と判断は人が行います。",
   day: {
@@ -91,11 +90,14 @@ export const staff: StaffWords = {
     dashed: "点線：アイデア（未実装）",
     note: "構想段階のイメージで、人物は架空です。このページでAIは動いておらず、実際に動くのは物件検索だけです。",
   },
-  scenes,
+  scenes: scenes(
+    format,
+    english(format).scenes.map(({ letter }) => letter),
+  ),
   systems,
   points: [
     { glyph: "yes", title: "承認なしには送信しない", text: "AIは送信の前に必ず確認します。だれが何をできるかは、会社のサーバーが確認します。" },
     { glyph: "person", title: "決めるのは人", text: "契約前の重要事項説明は、法律により宅地建物取引士が行います。" },
     { glyph: "steps", title: "小さく始める", text: "まずは物件検索から。パスポートなどの書類は、AIの契約と個人情報保護法を確認してから扱います。" },
   ],
-};
+});

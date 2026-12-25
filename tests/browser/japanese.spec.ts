@@ -16,6 +16,7 @@ import {
   PHONE,
   press,
   ready,
+  switchLanguage,
   test,
 } from "./page.ts";
 
@@ -73,7 +74,7 @@ for (const size of [LAPTOP, PHONE])
       const homes = () => cards(page).evaluateAll((all) => all.map((c) => (c as HTMLElement).dataset.home));
       const before = await homes();
       for (const i of [0, 1]) await press(cards(page).nth(i).locator("[data-pin]"), size);
-      await press(page.locator("#lang"), size);
+      await switchLanguage(page, size);
       await page.waitForURL(/\/search\?/);
       await ready(page);
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -132,14 +133,14 @@ test.describe("a browser set to Japanese", () => {
     await page.goto("/");
     await page.waitForURL(/\/ja$/);
     await ready(page);
-    await page.locator("#lang").click();
+    await switchLanguage(page);
     await page.waitForURL((url) => url.pathname === "/");
     await ready(page);
     await expect(page.locator("h1")).toHaveText("Describe the Tokyo home you want");
     await page.goto("/");
     await ready(page);
     expect(new URL(page.url()).pathname).toBe("/");
-    await page.locator("#lang").click();
+    await switchLanguage(page);
     await page.waitForURL(/\/ja$/);
   });
   test("keeps the language of a link that someone shared", async ({ page }) => {

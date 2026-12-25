@@ -43,12 +43,6 @@ export const LOOK = {
 };
 export type Look = (typeof LOOK)["light"];
 
-const DARK = "(prefers-color-scheme: dark)";
-export const lookNow = (): Look => LOOK[matchMedia(DARK).matches ? "dark" : "light"];
-export function onLookChange(changed: () => void) {
-  matchMedia(DARK).addEventListener("change", changed);
-}
-
 const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 /** `share` of one colour over another. */
 export const blend = (top: string, under: string, share: number) =>

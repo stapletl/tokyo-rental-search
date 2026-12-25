@@ -1,12 +1,24 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { CURRENCIES } from "~/i18n/currency.ts";
+import { type Lang, wordsIn } from "~/i18n/index.ts";
 import { SearchIcon } from "~/ui/icons.tsx";
 import { useSearch } from "./SearchContext.tsx";
+
+/** What stands in the box. The price in an example is in the currency of now, whichever it was picked in. What people type stays as it is. */
+function shownAs(text: string, { locale, words }: Lang): string {
+  for (const currency of CURRENCIES) {
+    const i = wordsIn(locale, currency).page.examples.findIndex(({ question }) => question === text);
+    if (i >= 0) return words.page.examples[i].question;
+  }
+  return text;
+}
 
 /** The search box and its examples. In the slim header the examples wait under the box until something is typed. */
 export function Finder() {
   const { state, dispatch, ask, lang } = useSearch();
   const { page } = lang.words;
-  const [text, setText] = useState(state.question);
+  const [typed, setText] = useState(state.question);
+  const text = shownAs(typed, lang);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setText(state.question), [state.question]);
@@ -38,7 +50,7 @@ export function Finder() {
             setOpen(true);
             // The box starts with an example in it: select it on the first tap, so typing replaces it.
             const field = e.currentTarget;
-            if (text === state.question || page.examples.some((x) => x.question === text)) setTimeout(() => document.activeElement === field && field.select());
+            if (typed === state.question || page.examples.some((x) => x.question === text)) setTimeout(() => document.activeElement === field && field.select());
           }}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
