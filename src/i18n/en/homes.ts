@@ -6,7 +6,8 @@ import { capital, format, plural } from "./format.ts";
 
 const { duration, price, size, yen } = format;
 
-const FEATURES: Record<string, string> = { "home office nook": "room for a desk" };
+/** Features whose name in the data is not what the page says. */
+const FEATURES: Record<string, string> = { "home office nook": "room for a desk", "bike parking": "bicycle parking", "fibre internet": "fiber internet" };
 const pets: Record<Listing["pets"], { card: string; full: string; compare: string }> = {
   none: { card: "", full: "", compare: "No" },
   "small dog or cat": { card: "Small pet OK", full: "Small dog or cat OK", compare: "Small dog or cat" },
@@ -105,7 +106,7 @@ export const homes = {
   moveInCost: "Move-in cost",
   moveIn,
   total: "Total",
-  floorsInside: (n: number) => `${n} floors`,
+  floorsInside: (n: number, _house: boolean) => `${n} floors`,
   theHome: "The home",
   floors: "Floors",
   floorsIn: (n: number) => `${n}`,

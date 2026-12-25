@@ -11,7 +11,7 @@ export const FEATURE_WORDS: Record<string, RegExp> = {
   "floor heating": /floor heating|床暖房/i,
   "bike parking": /(bike|bicycle) parking|駐輪場/i,
   "corner unit": /corner (unit|flat|room|apartment)|角部屋/i,
-  "walk-in closet": /walk-in (closet|wardrobe)|ウォークインクローゼット/i,
+  "walk-in closet": /walk-in (closet|wardrobe)|ウォークインクロー?ゼット/i,
   "home office nook": /home office nook|書斎/i,
   "fibre internet": /\bfib(re|er)\b|光回線/i,
   "south-facing": /south[- ]facing|南向き/i,

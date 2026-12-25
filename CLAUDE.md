@@ -103,7 +103,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 ## Two languages
 
 - `useSearch().lang` has the `words`, the `names` and the `locale`. Plain functions take `lang` or `words` as an argument.
-- **English names are the keys everywhere**: in the data, the filters, the address, the tools and the map. Turn them into Japanese only where they are shown, with `names`. Never compare a name that is shown.
+- **English names are the keys everywhere**: in the data, the filters, the address, the tools and the map. Turn them into Japanese only where they are shown, with `names`. Never compare a name that is shown. A few features read differently in English too: the key "fibre internet" is shown as "fiber internet" (`FEATURES` in `src/i18n/en/homes.ts`).
 - The names of stations, areas and lines are `jp` in `data/region.json`. The engine also reads them back, and the MCP server takes them too, though it replies in English.
 - **The language link loads the page afresh**, because the map and 3D get their words once, when they start.
 - `/` sends browsers set to Japanese to `/ja` with a script in the head (`src/i18n/choice.ts`). It can't be the Worker, because the start page is a file. A choice made with the link is remembered.

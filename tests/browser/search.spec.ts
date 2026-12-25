@@ -93,7 +93,7 @@ test.describe("filters", () => {
     await expect(count(page)).toHaveText(matching((l) => l.features.includes("elevator") && l.features.includes("bike parking") && l.floor <= 3 && l.layout === "1LDK"));
     await expect(page.locator("#also")).toBeHidden();
     await page.keyboard.press("Escape");
-    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK", "3rd floor or lower", "Bike parking", "Elevator"]);
+    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK", "3rd floor or lower", "Bicycle parking", "Elevator"]);
     await expect(page.locator(".ctl .n")).toHaveText("4");
     await chips(page).filter({ hasText: "Elevator" }).click();
     await expect(count(page)).toHaveText(matching((l) => l.features.includes("bike parking") && l.floor <= 3 && l.layout === "1LDK"));

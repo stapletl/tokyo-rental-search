@@ -13,7 +13,7 @@ export const FEATURES: Record<string, string> = {
   "floor heating": "床暖房",
   "bike parking": "駐輪場",
   "corner unit": "角部屋",
-  "walk-in closet": "ウォークインクローゼット",
+  "walk-in closet": "ウォークインクロゼット",
   "home office nook": "書斎スペース",
   "fibre internet": "光ファイバー",
   "south-facing": "南向き",
