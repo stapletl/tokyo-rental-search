@@ -1,6 +1,6 @@
 # The look of the About page
 
-The rules behind `/about`, and why. Four AI design critics (colour, type, motion, the whole) settled them in December 2026, after the owner said a first sketch "makes me think AI slop", and then attacked the built page. Read this before you change how the page looks.
+The rules behind `/about`, and why. Four AI design critics (colour, type, motion, the whole) settled them in December 2026, after a first sketch looked generic, and then attacked the built page. Read this before you change how the page looks.
 
 ## The idea
 **The request is the diagram.** One row for each wish: your words, the AI's filter, the check. A forgotten cat is an empty place in a row, and wrong homes on the map. A line with five stops runs above the rows and into the site's own map.

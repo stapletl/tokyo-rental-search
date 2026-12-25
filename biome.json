@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!data", "!scripts/listings/data/spots.json", "!public", "!**/*.md", "!tests/golden/*.json", "!mcp/data", "!src/routeTree.gen.ts", "!.claude"]
+    "includes": ["**", "!data", "!scripts/listings/data/spots.json", "!public", "!**/*.md", "!tests/golden/*.json", "!src/routeTree.gen.ts", "!.claude"]
   },
   "formatter": {
     "indentStyle": "space",

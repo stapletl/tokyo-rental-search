@@ -1,11 +1,12 @@
-// Turns the raw downloads into the page's map files: demo-page/map/base.json and one street file per zoom 12 tile.
+// Turns the raw downloads (see lib.js) into the page's map files: public/map/base.json and one street file per zoom 12 tile.
+// It empties that folder first, so run preview.mts afterwards to draw preview.svg again.
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import pc from "polygon-clipping";
 import { AREAS } from "../listings/data/areas.js";
 import { LINES } from "../listings/data/rail.js";
-import { join, pack, readTile, road, thin, toLL, toXY, WIDTH } from "./lib.js";
+import { here, join, pack, RAW, readTile, road, thin, toLL, toXY, WIDTH } from "./lib.js";
 
-const out = "../../public/map/";
+const out = here("../../public/map/");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const J = (f) => JSON.parse(readFileSync(f, "utf8")),
@@ -29,8 +30,8 @@ const line = (o) => JSON.stringify(o);
 // ---- street files ----
 const streams = new Map(); // small rivers by zoom 14 tile, for the street files
 const big = {};
-for (const [f, z, x, y] of list("../src/rv.ok"))
-  for (const { p, line: l } of readTile("../src/rvrcl/" + f, z, x, y)) {
+for (const [f, z, x, y] of list(RAW + "rv.ok"))
+  for (const { p, line: l } of readTile(RAW + "rvrcl/" + f, z, x, y)) {
     if (/地下/.test(p.type)) continue;
     if (p.rivCode in WIDTH || p.rivCtg) {
       const [lng, lat] = toLL(...l[l.length >> 1]),
@@ -44,8 +45,8 @@ for (const [f, z, x, y] of list("../src/rv.ok"))
   }
 const files = new Map();
 let verts = 0;
-for (const [f, z, x, y] of list("../src/rd.ok").filter((t) => t[1] === 14)) {
-  const g = group(readTile("../src/rdcl/" + f, z, x, y), road),
+for (const [f, z, x, y] of list(RAW + "rd.ok").filter((t) => t[1] === 14)) {
+  const g = group(readTile(RAW + "rdcl/" + f, z, x, y), road),
     rec = { x, y };
   for (const k of "mabcdp")
     if (g[k]) {
@@ -68,8 +69,8 @@ for (const [k, recs] of files) writeFileSync(`${out}s-${k}.json`, "[\n" + recs.m
 
 // ---- the overview ----
 const buckets = new Map();
-for (const [f, z, x, y] of list("../src/rd.ok").filter((t) => t[1] === 12)) {
-  const g = group(readTile("../src/rdcl/" + f, z, x, y), (p) => {
+for (const [f, z, x, y] of list(RAW + "rd.ok").filter((t) => t[1] === 12)) {
+  const g = group(readTile(RAW + "rdcl/" + f, z, x, y), (p) => {
     const k = road(p);
     return "mab".includes(k) && p.rdCtg !== "市区町村道等" ? k : null;
   });
@@ -144,11 +145,11 @@ const rings = (g) =>
               2 >
             1500,
         ); // no specks under about 5,000 m2
-const seaFile = J("../src/sea.json"),
+const seaFile = J(RAW + "sea.json"),
   sea = (seaFile.geometries ?? seaFile.features.map((f) => f.geometry))
     .flatMap((g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates))
     .map((p) => p.map((r) => r.slice(0, -1).map((q) => toXY(...q))));
-const inner = J("../src/inner.json"),
+const inner = J(RAW + "inner.json"),
   lines2 = (inner.geometries ?? inner.features.map((f) => f.geometry))
     .flatMap((g) => (g.type === "LineString" ? [g.coordinates] : g.coordinates))
     .map((l) => l.map((p) => toXY(...p)));
@@ -181,7 +182,7 @@ for (const [outer, ...holes] of sea) {
 cut(join(lines2), (b, l) => (b.borders ??= []).push(l));
 // ---- the surroundings, as far as the map can be moved: main roads, main rivers and boundaries only ----
 const near = new Set(
-  list("../src/rd.ok")
+  list(RAW + "rd.ok")
     .filter((t) => t[1] === 12)
     .map(([, , x, y]) => `${x}/${y}`),
 ); // zoom 12 tiles already covered in detail
@@ -201,8 +202,8 @@ const outside = (l) => {
   return runs;
 };
 const farRoads = { m: [], a: [], b: [] };
-for (const [f, z, x, y] of list("../src/far10.ok"))
-  for (const { p, line: l } of readTile("../src/rdcl/" + f, z, x, y)) {
+for (const [f, z, x, y] of list(RAW + "far10.ok"))
+  for (const { p, line: l } of readTile(RAW + "rdcl/" + f, z, x, y)) {
     const k = road(p);
     if (farRoads[k] && p.rdCtg !== "市区町村道等") farRoads[k].push(...outside(l));
   }
@@ -214,8 +215,8 @@ for (const k in farRoads)
     (b, l) => b[k].push(l),
   );
 const farRivers = {};
-for (const [f, z, x, y] of list("../src/farrv.ok"))
-  for (const { p, line: l } of readTile("../src/rvrcl/" + f, z, x, y))
+for (const [f, z, x, y] of list(RAW + "farrv.ok"))
+  for (const { p, line: l } of readTile(RAW + "rvrcl/" + f, z, x, y))
     if (!/地下/.test(p.type) && (p.rivCode in WIDTH || p.rivCtg === "一級河川")) {
       const [lng, lat] = toLL(...l[l.length >> 1]),
         w = WIDTH[p.rivCode],
@@ -229,7 +230,7 @@ for (const [w, ls] of Object.entries(farRivers))
       .filter((l) => l.length > 2 || Math.hypot(l[0][0] - l.at(-1)[0], l[0][1] - l.at(-1)[1]) > 120),
     (b, l) => ((b.rivers ??= {})[w] ??= []).push(l),
   );
-const fl = J("../src/farlines.json");
+const fl = J(RAW + "farlines.json");
 cut(
   join(
     (fl.geometries ?? fl.features.map((f) => f.geometry))
@@ -256,7 +257,7 @@ const SAITAMA = {
   緑区: "Midori",
   岩槻区: "Iwatsuki",
 };
-const areas = J("../src/muni2.json")
+const areas = J(RAW + "muni2.json")
   .features.filter((f) => f.geometry)
   .map((f) => {
     const j = f.properties.j;
@@ -266,9 +267,9 @@ const areas = J("../src/muni2.json")
     return { name: s ? `Saitama ${SAITAMA[s[1]]}` : a?.name, jp: j, m: rings(f.geometry) };
   })
   .filter((a) => a.name);
-const color = new Map(J("../src/line.json").map((l) => [l.code, l.color]));
+const color = new Map(J(RAW + "line.json").map((l) => [l.code, l.color]));
 const rail = Object.entries(LINES).map(([code, name]) => {
-  const d = J(`../src/poly/${code}.json`);
+  const d = J(`${RAW}poly/${code}.json`);
   return {
     name,
     color: color.get(+code) ?? "#888888",

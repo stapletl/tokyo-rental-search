@@ -10,7 +10,7 @@
     align-items: center;
   }
 
-  /* The app. The owner wants it to look like the Claude app, but not to name it. */
+  /* The chat app. It is an illustration, so it has no name and no logo. */
   .chatapp {
     --paper: light-dark(#faf9f5, #262624);
     --side: light-dark(#f3f1ea, #1f1e1d);
