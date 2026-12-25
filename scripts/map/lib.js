@@ -1,7 +1,18 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import vt from "@mapbox/vector-tile";
 import Pbf from "pbf";
+
+export const here = (path) => fileURLToPath(new URL(path, import.meta.url));
+/** The street and river tiles, boundaries and rail lines as they were downloaded, about 650 MB. They are not in this repository, so
+ *  build.js and spots.js are here to show how the files were made. Both stop here without them, before anything is overwritten. */
+export const RAW = here("./raw/");
+if (!existsSync(`${RAW}rd.ok`)) {
+  console.error(`The raw downloads are not included. They belong in ${RAW}, and their sources are in docs/data-license.md.`);
+  process.exit(1);
+}
+
 // World units: zoom 14 tiles cut in 1024, about 1.9 m in Tokyo.
 export const WORLD = 2 ** 24;
 export const toXY = (lng, lat) => [((lng + 180) / 360) * WORLD, ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * WORLD];

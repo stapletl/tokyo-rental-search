@@ -1,7 +1,7 @@
 // Picks believable spots for homes: beside a real street, on foot from the station, in the station's own ward, off rivers.
-// Writes scripts/listings/data/spots.json, { station: [[walk minutes, longitude, latitude], ...] }.
+// Needs the raw downloads (see lib.js). Writes scripts/listings/data/spots.json, { station: [[walk minutes, longitude, latitude], ...] }.
 import { readFileSync, writeFileSync } from "node:fs";
-import { readTile, road, toLL, toXY } from "./lib.js";
+import { here, RAW, readTile, road, toLL, toXY } from "./lib.js";
 
 const J = (f) => JSON.parse(readFileSync(f, "utf8")),
   list = (f) =>
@@ -9,9 +9,9 @@ const J = (f) => JSON.parse(readFileSync(f, "utf8")),
       .trim()
       .split("\n")
       .map((s) => [s, ...s.replace(".mvt", "").split("/").map(Number)]);
-const { stations } = J("../../mcp/region.json"),
+const { stations } = J(here("../../data/region.json")),
   M = 1.94; // metres per unit
-const base = J("../../public/map/base.json"),
+const base = J(here("../../public/map/base.json")),
   [OX, OY] = base.origin;
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
   IX = Object.fromEntries([...ABC].map((c, i) => [c, i]));
@@ -81,8 +81,8 @@ const rnd = () => {
 };
 // Every street segment gives points on both sides, 11 m off the centre line.
 const pts = [];
-for (const [f, z, x, y] of list("../src/rd.ok").filter((t) => t[1] === 14))
-  for (const { p, line: l } of readTile("../src/rdcl/" + f, z, x, y))
+for (const [f, z, x, y] of list(RAW + "rd.ok").filter((t) => t[1] === 14))
+  for (const { p, line: l } of readTile(RAW + "rdcl/" + f, z, x, y))
     if (["c", "d"].includes(road(p)))
       for (let i = 1; i < l.length; i++) {
         const dx = l[i][0] - l[i - 1][0],
@@ -139,7 +139,7 @@ stations.forEach((s, i) => {
   out[s.name] = picks.map((q) => [q.min, ...toLL(q.x, q.y).map((v) => +v.toFixed(5))]);
 });
 writeFileSync(
-  "../listings/data/spots.json",
+  here("../listings/data/spots.json"),
   "{\n" +
     Object.entries(out)
       .map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`)
