@@ -1,7 +1,8 @@
 /* The pages beside the search */
+/* Black for what is chosen, as on the filters */
 nav a[aria-current="page"] {
-  background: var(--fired);
-  color: #fff;
+  background: var(--ink);
+  color: var(--card);
 }
 /* The search page has no room for both links on a small screen. The footer has them too. */
 @media (max-width: 1160px) {
@@ -17,46 +18,66 @@ nav a[aria-current="page"] {
 .site #brand {
   color: inherit;
 }
-.site nav {
-  border-bottom: 1px solid var(--line);
-}
-/* The language stays beside the name of the site, and the pages go below. */
+/* Only the other page, so that all fits on one row as on the start page. The heading says where you are. */
 @media (max-width: 560px) {
-  .site nav .in {
-    flex-wrap: wrap;
-    justify-content: start;
-    gap: 6px;
+  .site nav a[aria-current="page"] {
+    display: none;
   }
-  .site #brand {
-    flex: 1 0 calc(100% - 90px);
-  }
-  .site .links {
-    display: contents;
-  }
-  .site .links .staff,
-  .site .links .about {
-    order: 1;
-  }
+}
+/* The first card hangs over the night city, as the search box does on the start page. */
+.site {
+  --over: 76px;
+}
+.site .top {
+  padding-block: 40px calc(var(--over) + 32px);
+}
+.site .top .in {
+  max-width: 1160px;
+  gap: 8px;
 }
 .site main {
-  padding-block: clamp(28px, 5vw, 56px) 40px;
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-1 * var(--over));
+  padding-block: 0 40px;
+}
+/* So that the tower stands beside the words and not behind them */
+@media (min-width: 761px) {
+  .site .sky {
+    width: calc(100% + 380px);
+  }
+}
+.site :is(main, .how) > .in {
+  max-width: 1160px;
 }
 .site main > .in {
-  max-width: 1160px;
   display: grid;
-  gap: clamp(36px, 5vw, 56px);
+  gap: 64px;
 }
-.site main header p {
-  margin-top: 14px;
-  font-size: 19px;
-  max-width: 62ch;
-  text-wrap: pretty;
+@media (max-width: 760px) {
+  .site {
+    --over: 64px;
+  }
+  .site .top {
+    padding-block: 24px calc(var(--over) + 24px);
+  }
+  .site main > .in {
+    gap: 40px;
+  }
 }
 .site section {
   display: grid;
   gap: 12px;
   align-content: start;
   scroll-margin-top: 20px;
+}
+.site main :is(p, li, dd, figcaption):lang(ja) {
+  word-break: auto-phrase;
+}
+@media (max-width: 360px) {
+  .site h1:lang(ja) {
+    font-size: 8.9vw;
+  }
 }
 .site section > p {
   max-width: 76ch;

@@ -60,6 +60,7 @@ export const filters: Words["filters"] = {
   button: "絞り込み",
   clearAll: "すべて解除",
   clearFilters: "条件をすべて解除",
+  undo: { cleared: "解除しました。", replaced: "前の場所の条件を、新しい範囲に置き換えました。", button: "元に戻す" },
   active: "設定中の条件。選ぶと解除します",
   remove: (label) => `条件を解除：${label}`,
   more: (n) => `ほか${n}件`,

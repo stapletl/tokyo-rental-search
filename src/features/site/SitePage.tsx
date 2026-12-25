@@ -5,7 +5,7 @@ import { useLocale } from "~/i18n/useLocale.ts";
 import { Footer } from "./Footer.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
-/** What the pages beside the search share: the header, the heading and the footer. */
+/** What the pages beside the search share: the header, the heading over the night city, as on the start page, and the footer. */
 export function SitePage({ name, heading, lead, children }: { name: PageName; heading: string; lead: string; children: ReactNode }) {
   const locale = useLocale();
   const { page, site } = wordsIn(locale);
@@ -22,14 +22,15 @@ export function SitePage({ name, heading, lead, children }: { name: PageName; he
           <SiteLinks />
         </div>
       </nav>
-      <main className="band" id="content">
+      <header className="band top">
+        <img className="sky" src="/skyline.svg" alt="" aria-hidden="true" />
         <div className="in">
-          <header>
-            <h1>{heading}</h1>
-            <p>{lead}</p>
-          </header>
-          {children}
+          <h1>{heading}</h1>
+          <p>{lead}</p>
         </div>
+      </header>
+      <main className="band" id="content">
+        <div className="in">{children}</div>
       </main>
       <Footer />
     </div>

@@ -23,10 +23,61 @@ for (const size of [LAPTOP, PHONE])
       await noSidewaysScroll(page);
     });
 
+    test("the About page plays a search: the check catches what the AI forgot, and without it wrong homes stay", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/about");
+      const trace = page.locator(".trace");
+      const count = trace.locator(".count:visible");
+      await expect(count).toContainText("1,500 homes");
+      // It starts by itself, and on a phone the homes wait until the map can be seen.
+      await expect(trace.locator(".missing .ok")).toHaveText("a cat?", { timeout: 10_000 });
+      await trace.locator(".ground").evaluate((e) => e.scrollIntoView({ block: "end" }));
+      await expect(count).toContainText("48 good fits", { timeout: 15_000 });
+      await expect(trace.locator(".say p")).toHaveText("The AI forgot the cat, but the check noticed.");
+
+      await press(trace.locator(".say .pill"), size);
+      await expect(count).toContainText("289 good fits");
+      await expect(count).toContainText("241 don’t take cats");
+      await expect(trace.locator("[data-stop='3'] button")).toBeDisabled();
+      await noSidewaysScroll(page);
+
+      // Another request brings the check back. Any moment can be opened from the line.
+      await press(trace.locator(".requests button").nth(1), size);
+      await expect(trace.locator(".wishes")).toContainText("A house with parking");
+      await press(trace.locator("[data-stop='4'] button"), size);
+      await expect(count).toContainText("16 homes");
+      await press(trace.locator("[data-stop='2'] button"), size);
+      await expect(trace.locator(".say p")).toHaveText("The AI picks the filters. It never sees the homes.");
+
+      await press(trace.locator(".views button").nth(1), size);
+      await expect(trace.locator(".route li")).toHaveCount(3);
+      await noSidewaysScroll(page);
+    });
+
+    test("the About page is a finished picture for those who want no motion", async ({ page }) => {
+      await page.goto("/about");
+      const trace = page.locator(".trace.live");
+      await expect(trace).toHaveAttribute("data-moment", "end");
+      await expect(trace.locator(".count:visible")).toContainText("48 good fits");
+      await press(trace.locator(".requests button").nth(2), size);
+      await expect(trace).toHaveAttribute("data-moment", "end");
+      await expect(trace.locator(".count:visible")).toContainText("8 good fits");
+    });
+
     test("both pages in Japanese have no English left, and link to each other", async ({ page }) => {
       await page.goto("/ja/about");
       await expect(page).toHaveTitle(/^このデモについて/);
-      expect(await leftoverEnglish(page)).toEqual([]);
+      // The small print was once squeezed by a rule for the cards.
+      await page.locator(".print summary").evaluate((e: HTMLElement) => e.click());
+      expect(await page.locator(".print dd").evaluateAll((all) => Math.min(...all.map((e) => e.getBoundingClientRect().width)))).toBeGreaterThan(200);
+      for (const view of [0, 1]) {
+        await press(page.locator(".views button").nth(view), size);
+        for (const request of [0, 1, 2]) {
+          await press(page.locator(".requests button").nth(request), size);
+          await press(page.locator("[data-stop='4'] button"), size);
+          expect(await leftoverEnglish(page)).toEqual([]);
+        }
+      }
       await noSidewaysScroll(page);
       await press(page.locator("footer a[href='/ja/staff']"), size);
       for (const scene of [0, 1, 2]) {

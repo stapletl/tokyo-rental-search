@@ -145,6 +145,14 @@ export const homes = {
     note: (furniture: string) => `Pictures of a 3D model made from the floor plan. ${furniture}`,
   },
 
+  /** The message that "Copy shortlist" makes. It leaves the page, so it says itself that the homes are made up. */
+  shortlist: {
+    copy: "Copy shortlist",
+    copied: "Copied. Paste it into a message.",
+    failed: "Your browser didn't allow copying.",
+    heading: (n: number) => `My shortlist of ${n} rental homes (from a demo, all of them made up):`,
+    home: (name: string, layout: string, monthly: number, station: string) => `• ${name}: ${layout}, ${price(monthly)} a month, near ${station} station`,
+  },
   compare: {
     title: "Compare homes",
     button: "Compare",

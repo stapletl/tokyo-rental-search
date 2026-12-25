@@ -112,8 +112,8 @@ test.describe("cards", () => {
       }),
     );
     expect(beside).not.toContain(false);
-    await example(page, 2);
-    await expect(chips(page).filter({ hasText: /cat/i })).toBeVisible();
+    await example(page, 3);
+    await expect(chips(page).filter({ hasText: "Parking" })).toBeVisible();
     await expect(page.locator("#list .badge")).toHaveCount(0);
   });
 

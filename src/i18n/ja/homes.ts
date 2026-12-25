@@ -164,6 +164,13 @@ export const homes: Words["homes"] = {
     note: (furniture) => `間取り図から作った3Dモデルの画像です。${furniture}`,
   },
 
+  shortlist: {
+    copy: "候補をコピー",
+    copied: "コピーしました。メッセージに貼り付けられます。",
+    failed: "ブラウザの設定により、コピーできませんでした。",
+    heading: (n) => `賃貸物件の候補${n}件（デモのため、物件はすべて架空です）`,
+    home: (name, layout, monthly, station) => `・${name}：${layout}、月額${price(monthly)}、${eki(station)}`,
+  },
   compare: {
     title: "物件を比較",
     button: "比較する",

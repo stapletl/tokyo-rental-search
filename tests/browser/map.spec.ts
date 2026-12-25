@@ -1,4 +1,4 @@
-import { ask, asked, chips, count, drawArea, example, expect, fingers, LAPTOP, mapReady, named, onDevice, open, openMap, PHONE, READ, type Size, test } from "./page.ts";
+import { ask, asked, chips, count, drawArea, example, expect, fingers, LAPTOP, mapReady, named, onDevice, open, openMap, PHONE, READ, type Size, searchFor, test } from "./page.ts";
 
 const drawn = /Area you drew/;
 
@@ -66,6 +66,23 @@ test.describe("on a laptop", () => {
     await expect(chips(page)).toHaveText(["Cat allowed", "Up to ¥200,000/month"]);
   });
 
+  test("an area drawn over a place that was chosen, or cleared, can be undone", async ({ page }) => {
+    await open(page, searchFor({ areas: ["Yokohama"] }));
+    await mapReady(page);
+    await page.locator(".split").evaluate((e) => e.scrollIntoView());
+    await drawArea(page);
+    await expect(page.locator("#chips")).toContainText("Area you drew");
+    await page.locator("#toast button").click();
+    await expect(page.locator("#chips")).toHaveText("Yokohama");
+    await drawArea(page);
+    await page.locator("#toast button").waitFor();
+    await page.waitForTimeout(600);
+    await page.locator("#m-clear").click();
+    await expect(page.locator("#toast")).toContainText("Cleared.");
+    await page.locator("#toast button").click();
+    await expect(page.locator("#chips")).toContainText("Area you drew");
+  });
+
   test("a straight stroke is not an area", async ({ page }) => {
     await page.locator("#m-draw").click();
     const box = await page.locator("#map").boundingBox();
@@ -87,6 +104,9 @@ test.describe("on a laptop", () => {
     await page.locator("#m-clear").focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#m-clear")).toBeHidden();
+    await expect(page.locator("#toast button")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#toast")).toBeHidden();
     await expect(page.locator("#m-draw")).toBeFocused();
   });
 

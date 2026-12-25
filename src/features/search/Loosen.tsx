@@ -5,7 +5,7 @@ import { useKeptFocus } from "./useKeptFocus.ts";
 
 /** When little or nothing matches: which filter to drop, and how many homes that would bring. */
 export function Loosen() {
-  const { state, results, filter, lang } = useSearch();
+  const { state, results, filter, dispatch, lang } = useSearch();
   const { page, filters } = lang.words;
   const { loosen, passed } = results;
   const box = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function Loosen() {
                 data-clear=""
                 onClick={(e) => {
                   keepFocus(e.currentTarget);
-                  filter({});
+                  dispatch({ type: "clear" });
                 }}
               >
                 {filters.clearFilters}

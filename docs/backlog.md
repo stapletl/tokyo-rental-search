@@ -8,9 +8,7 @@ Do not build these without a yes.
 
 | Decision | Raised by | Recommendation | Other options |
 | --- | --- | --- | --- |
-| Share or save chosen homes. The search is in the address now, but the shortlist is still lost on a refresh | 8 | "Copy shortlist" in Compare | Printable page; homes saved in the browser |
 | Follow-up box. A typed search starts fresh, so a change to the last one has to be made with the filters | 6 | An "Ask for a change" field above the results, the only one that sends the filters on the page | Search field in the bar that stays on screen |
-| Undo. Clear all, or a drawn area, can wipe work without warning | 3 | A "Cleared. Undo" message | Lock the chips while searching |
 | Drawbacks. Pages list good points only | 2 | A "Worth knowing" line, such as "Built before the 1981 earthquake code" | Leave it to the details of each home |
 | Card spacing. Level buttons leave blank space in some cards | 2 | Keep the buttons level, as the owner asked | Let cards end where their content ends |
 

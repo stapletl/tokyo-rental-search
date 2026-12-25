@@ -66,7 +66,7 @@ interface ChipsProps {
 }
 /** The filters in use. Select one to remove it. */
 export function Chips({ id, className, keys, most = keys.length, clearAll, fallback }: ChipsProps) {
-  const { state, filter, openFilters } = useSearch();
+  const { state, filter, dispatch, openFilters } = useSearch();
   const { filters } = useWords();
   const box = useRef<HTMLDivElement>(null);
   const keepFocus = useKeptFocus(box, fallback);
@@ -95,7 +95,7 @@ export function Chips({ id, className, keys, most = keys.length, clearAll, fallb
           data-clear=""
           onClick={(e) => {
             keepFocus(e.currentTarget);
-            filter({});
+            dispatch({ type: "clear" });
           }}
         >
           {filters.clearAll}

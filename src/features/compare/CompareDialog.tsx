@@ -1,10 +1,14 @@
+import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useRef } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
-import { isHouse } from "~/features/listings/describe.ts";
+import { isHouse, layoutName } from "~/features/listings/describe.ts";
 import { useFloorPlan } from "~/features/listings/FloorPlan.tsx";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
+import { shortlistOf } from "~/features/search/url.ts";
+import { searchPath } from "~/i18n/locale.ts";
 import { Dialog } from "~/ui/Dialog.tsx";
 import { Drawing } from "~/ui/Drawing.tsx";
+import { toast } from "~/ui/toast.ts";
 import { compareRows } from "./rows.ts";
 
 function HomeHeading({ home, onOpen }: { home: Listing; onOpen(): void }) {
@@ -85,11 +89,39 @@ function Table({ onClose }: { onClose(): void }) {
   );
 }
 
+/** Copies the homes as a message to send to someone, with a link that opens them side by side. */
+function CopyShortlist() {
+  const { catalogue, state, lang } = useSearch();
+  const router = useRouter();
+  const { shortlist } = lang.words.homes;
+  async function copy() {
+    const homes = state.pinned.map((id) => {
+      const home = catalogue.home(id);
+      return shortlist.home(lang.names.building(home.building), layoutName(home, lang.words), home.rent + home.management_fee, lang.names.station(home.station));
+    });
+    const { href } = router.buildLocation({ to: searchPath(lang.locale), search: { ...state.args, ...shortlistOf(state.pinned) } });
+    try {
+      await navigator.clipboard.writeText([shortlist.heading(homes.length), ...homes, new URL(href, location.origin).href].join("\n"));
+      toast(shortlist.copied);
+    } catch {
+      toast(shortlist.failed);
+    }
+  }
+  return (
+    <button type="button" className="go2" id="c-copy" onClick={copy}>
+      {shortlist.copy}
+    </button>
+  );
+}
+
 export function CompareDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const { compare } = useWords().homes;
   return (
     <Dialog id="compare" title={compare.title} open={open} onClose={onClose} style={{ "--w": "760px" } as CSSProperties}>
       <Table onClose={onClose} />
+      <div className="dfoot">
+        <CopyShortlist />
+      </div>
     </Dialog>
   );
 }
