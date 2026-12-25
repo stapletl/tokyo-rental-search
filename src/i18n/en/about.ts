@@ -98,7 +98,7 @@ export const about = {
     withCheck: "Turn the check back on",
     note: "Slowed down from a second or two. The filters and the AI’s mistake are set by hand, but the counts are real.",
     noteApps: "Same search engine, but not this site’s AI. The filters are set by hand here too.",
-    next: "See how an agency could work this way",
+    next: "See how a real estate agency could work this way",
   },
 
   /** Three choices, the reason for each, and what comes of it. The search was timed in Chromium on a laptop: the
@@ -142,13 +142,13 @@ export const about = {
   maker: {
     title: "Who built this",
     role: "Software engineer",
-    why: "I built this to show how plain-language search and AI apps could work for a rental agency.",
+    why: "I built this to show how plain-language search and AI apps could work for a real estate agency.",
   },
 
   print: {
     title: "The small print",
     list: [
-      ["Sample data", "Every home is an example, not a real listing. No rental agency is involved."],
+      ["Sample data", "Every home is an example, not a real listing. No real estate agency is involved."],
       ["Rough data", "439 homes in Western Tokyo, Saitama and Chiba are based on regional totals only."],
       ["Guesses", "The shares of houses and parking, and which areas count as lively or leafy, were set by hand."],
       ["Fit score", "An average of what you asked for, pulled toward the weakest point."],

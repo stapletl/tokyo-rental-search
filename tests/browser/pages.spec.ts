@@ -7,7 +7,7 @@ for (const [address, title, picture] of [
   [searchFor({ pet: "cat" }), "Tokyo Rental Search demo", "share-en.jpg"],
   ["/about", "About the Tokyo Rental Search demo", "share-en.jpg"],
   ["/ja", "東京賃貸検索デモ", "share-ja.jpg"],
-  ["/ja/staff", "チャットアプリで仕事を進める賃貸仲介会社｜東京賃貸検索デモ", "share-ja.jpg"],
+  ["/ja/staff", "チャットアプリで仕事を進める不動産会社｜東京賃貸検索デモ", "share-ja.jpg"],
 ] as const)
   test(`a link to ${address} has a title and a picture for chat apps`, async ({ page, request }) => {
     const html = await (await request.get(address)).text();

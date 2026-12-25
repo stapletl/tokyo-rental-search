@@ -8,7 +8,7 @@ Built by **Logan Stapleton**, software engineer: [LinkedIn](https://www.linkedin
 
 **Live demo: https://tokyo-rental-search.loganstapleton.workers.dev**
 
-Two more pages: `/staff` shows an idea, a rental agency that works from one chat app, connected to its systems over MCP, and `/about` explains with diagrams how the app and its sample data are made.
+Two more pages: `/staff` shows an idea, a real estate agency that works from one chat app, connected to its systems over MCP, and `/about` explains with diagrams how the app and its sample data are made.
 
 ```
 npm install

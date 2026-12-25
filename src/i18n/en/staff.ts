@@ -84,7 +84,7 @@ const points: { glyph: GlyphName; title: string; text: string }[] = [
   { glyph: "steps", title: "Start small", text: "Begin with the home search. Passports wait until the AI contract and privacy law are checked." },
 ];
 
-/** The staff page: how an agency could work from one chat app. It names no brand. Keep it short. */
+/** The staff page: how a real estate agency could work from one chat app. It names no brand. Keep it short. */
 export const staff = {
   heading: "From inquiry to application, all in one chat window",
   lead: "The AI looks things up and writes the drafts. Staff decide.",

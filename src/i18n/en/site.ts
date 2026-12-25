@@ -3,8 +3,8 @@ export const site = {
   pages: "Pages",
   staff: {
     link: "For Agencies",
-    title: "How a rental agency could work from one chat app | Tokyo Rental Search demo",
-    description: "An idea for a rental agency: staff work from one chat app, connected to the agency's systems over MCP. The people and homes are examples, not real ones.",
+    title: "How a real estate agency could work from one chat app | Tokyo Rental Search demo",
+    description: "An idea for a real estate agency: staff work from one chat app, connected to the agency's systems over MCP. The people and homes are examples, not real ones.",
   },
   about: {
     link: "About",
@@ -18,5 +18,5 @@ export const site = {
   by: "by ",
   builtBy: "Built by ",
   aboutLong: "About this demo",
-  staffLong: "How an agency could use AI",
+  staffLong: "How a real estate agency could use AI",
 };
