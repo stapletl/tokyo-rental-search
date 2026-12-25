@@ -39,6 +39,10 @@ describe("Japanese names", () => {
     ];
     expect(names.filter((name) => LATIN_WORD.test(name))).toEqual([]);
   });
+  it("call an apartment on two levels メゾネット, but not a house", () => {
+    const { floorsInside } = ja.words.homes;
+    expect([floorsInside(2, false), floorsInside(2, true), floorsInside(3, true)]).toEqual(["メゾネット", "2階建て", "3階建て"]);
+  });
   it("put 駅 before the line in brackets", () => {
     expect(ja.names.stop("Shibuya")).toBe("渋谷駅");
     expect(ja.names.stop("Asakusa (Tsukuba Express)")).toMatch(/^浅草駅（.+）$/);

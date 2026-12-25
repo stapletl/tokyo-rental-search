@@ -13,16 +13,16 @@ export const FEATURES: Record<string, string> = {
   "floor heating": "床暖房",
   "bike parking": "駐輪場",
   "corner unit": "角部屋",
-  "walk-in closet": "ウォークインクローゼット",
+  "walk-in closet": "ウォークインクロゼット",
   "home office nook": "書斎スペース",
-  "fibre internet": "光ファイバー",
+  "fiber internet": "光ファイバー",
   "south-facing": "南向き",
   "top floor": "最上階",
   garden: "庭付き",
   "sea or river view": "海・川が見える",
 };
 
-/** The made-up buildings, from the words the generator puts together (scripts/listings/generate.js). */
+/** The example buildings, from the words the generator puts together (scripts/listings/generate.js). */
 const FIRST: Record<string, string> = {
   "Paper Lantern": "ペーパーランタン",
   "Blue Heron": "ブルーヘロン",

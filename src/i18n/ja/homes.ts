@@ -125,7 +125,8 @@ export const homes = ({ exact, price }: Format): Words["homes"] => ({
     locks_and_insurance_estimate: ["鍵交換・保険料（目安）", "鍵の交換と、火災・水漏れの保険"],
   },
   total: "合計",
-  floorsInside: (n) => `室内${n}階建て`,
+  // An apartment on two levels is a メゾネット: 階建て is said of a whole building.
+  floorsInside: (n, house) => (house ? `${n}階建て` : "メゾネット"),
   theHome: "物件の概要",
   floors: "階数",
   floorsIn: (n) => `${n}階建て`,

@@ -26,7 +26,7 @@ export const TOOLS: Tool[] = [
   {
     name: "search_listings",
     description:
-      "Search about 1,500 made-up rental listings across Greater Tokyo, from the 23 wards out to Yokohama, Kawasaki, Saitama, Chiba and the western cities. Turn firm requirements into filters and wishes into prefer; leave out anything they did not ask for. Money is in yen per month and includes the management fee. If fewer than 3 homes match, the result says which single filter to loosen and how many homes that would open up.",
+      "Search about 1,500 example rental listings, none of them real, across Greater Tokyo, from the 23 wards out to Yokohama, Kawasaki, Saitama, Chiba and the western cities. Turn firm requirements into filters and wishes into prefer; leave out anything they did not ask for. Money is in yen per month and includes the management fee. If fewer than 3 homes match, the result says which single filter to loosen and how many homes that would open up.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -75,7 +75,7 @@ export const TOOLS: Tool[] = [
         parking: { type: "boolean", description: "Has a space, included or for a fee" },
         furnished: { type: "boolean" },
         features: list(
-          "All of: balcony, auto-lock, elevator, delivery box, bath dryer, separate bath and toilet, floor heating, bike parking, corner unit, walk-in closet, home office nook, fibre internet, south-facing, top floor, garden, sea or river view",
+          "All of: balcony, auto-lock, elevator, delivery box, bath dryer, separate bath and toilet, floor heating, bike parking, corner unit, walk-in closet, home office nook, fiber internet, south-facing, top floor, garden, sea or river view",
         ),
         built_since: int("Earliest year. 1982 on follows the newer earthquake code"),
         available_by: { type: "string", description: "YYYY-MM-DD" },
@@ -90,7 +90,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "get_listing",
-    description: "Everything about one listing: fees, an itemised move-in cost, features, and travel time to the main hubs.",
+    description: "Everything about one listing: fees, an itemized move-in cost, features, and travel time to the main hubs.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -118,7 +118,7 @@ export const TOOLS: Tool[] = [
   {
     name: "list_options",
     description:
-      "The regions, wards and cities that can be searched, with how many homes each has and its typical price per square metre, plus vibes and features. Give an area to get its stations instead.",
+      "The regions, wards and cities that can be searched, with how many homes each has and its typical price per square meter, plus vibes and features. Give an area to get its stations instead.",
     inputSchema: { type: "object", additionalProperties: false, properties: { area: { type: "string", description: "A region, city or ward. Lists the stations there" } } },
   },
 ];

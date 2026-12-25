@@ -2,7 +2,7 @@
 export const CURRENCIES = ["yen", "usd"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-/** What a dollar cost on RATE_DATE. It stays the same, as the homes are made up too, and the settings menu says from when it is. */
+/** What a dollar cost on RATE_DATE. It stays the same, as none of the homes are real either, and the settings menu says from when it is. */
 export const YEN_PER_DOLLAR = 162;
 export const RATE_DATE = "2026-12-25";
 

@@ -3,6 +3,8 @@ import { wordsIn } from "~/i18n/index.ts";
 import { type PageName, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 import { Footer } from "./Footer.tsx";
+import { Logo } from "./Logo.tsx";
+import { Byline } from "./Maker.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
 /** What the pages beside the search share: the header, the heading over the city, as on the start page, and the footer. */
@@ -16,9 +18,13 @@ export function SitePage({ name, heading, lead, children }: { name: PageName; he
       </a>
       <nav aria-label={site.pages}>
         <div className="in">
-          <a id="brand" href={startPath(locale)} aria-label={page.brandLabel}>
-            {page.brand}
-          </a>
+          <div className="mark">
+            <a id="brand" href={startPath(locale)} aria-label={page.brandLabel}>
+              <Logo />
+              {page.brand}
+            </a>
+            <Byline />
+          </div>
           <SiteLinks />
         </div>
       </nav>

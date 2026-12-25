@@ -9,7 +9,7 @@ export function createRentalServer(engine: Engine): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        "Plain-language rental search over MADE-UP listings across Greater Tokyo. Always tell the person the homes are sample data. Train times and move-in costs are estimates.",
+        "Plain-language rental search over EXAMPLE listings across Greater Tokyo. Always tell the person the homes are sample data, not real listings. Train times and move-in costs are estimates.",
     },
   );
 

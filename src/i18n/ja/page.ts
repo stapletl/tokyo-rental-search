@@ -4,7 +4,7 @@ import type { Words } from "../index.ts";
 export const page = ({ count, price }: Format): Words["page"] => ({
   title: "東京賃貸検索デモ",
   description:
-    "東京で探している部屋を、ふだんの言葉で伝えるだけ。間取り図、初期費用、通勤時間と一緒に、条件に合う物件を地図で見られます。試作品のため、1,500件の物件はすべて架空です。",
+    "東京で探している部屋を、ふだんの言葉で伝えるだけ。間取り図、初期費用、通勤時間と一緒に、条件に合う物件を地図で見られます。制作はLogan Stapleton。試作品のため、1,500件の物件はすべて架空です。",
   share: { request: "猫と暮らせる静かな部屋", picture: "東京の小さなアパートと検索ボックス" },
   notFound: "ページが見つかりません",
   toSearch: "検索ページへ",

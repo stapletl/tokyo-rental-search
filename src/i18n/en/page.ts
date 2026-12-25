@@ -1,18 +1,18 @@
 import { type Format, plural } from "./format.ts";
 
 export const page = ({ count, price }: Format) => ({
-  title: "Tokyo rental search demo",
+  title: "Tokyo Rental Search demo",
   description:
-    "Describe the Tokyo home you want in your own words, and see matches on a map with floor plans, move-in costs and commute times. A prototype: all 1,500 homes are made up.",
+    "Describe the Tokyo home you want in your own words, and see matches on a map with floor plans, move-in costs and commute times. A prototype by Logan Stapleton. All 1,500 homes are examples, not real listings.",
   /** The picture that chat apps show with a link. It also has the heading. After a change, run scripts/icon/share.mts. */
-  share: { request: "A quiet place for me and my cat", picture: "A small block of Tokyo flats beside a search box" },
-  notFound: "There is nothing here",
+  share: { request: "A quiet place for me and my cat", picture: "A small Tokyo apartment building beside a search box" },
+  notFound: "Page not found",
   toSearch: "Go to the search",
-  brand: "Tokyo rental search",
-  brandLabel: "Tokyo rental search, back to the start page",
+  brand: "Tokyo Rental Search",
+  brandLabel: "Tokyo Rental Search, back to the start page",
   heading: "Describe the Tokyo home you want",
   lead: "Say it in your own words. AI turns them into filters.",
-  prototype: (homes: number) => `Independent prototype. All ${count(homes)} homes are made up. Their spread, sizes and prices follow real leasing figures.`,
+  prototype: (homes: number) => `Independent prototype. All ${count(homes)} homes are examples, not real listings. Their sizes and prices follow real leasing figures.`,
   /** Above the filters as the search engine takes them. */
   behind: "The search behind the results above",
   skip: "Skip to the homes",
@@ -37,7 +37,7 @@ export const page = ({ count, price }: Format) => ({
 
   homes: (n: number) => plural(n, "home"),
   goodFits: (n: number) => plural(n, "good fit"),
-  closest: (n: number) => plural(n, "closest home"),
+  closest: (n: number) => plural(n, "closest fit"),
   matches: (n: number) => `${plural(n, "home")} ${n === 1 ? "matches" : "match"}`,
   ofMatches: (n: number) => `of ${count(n)} matches`,
   ofHomes: (n: number) => `of ${count(n)} homes`,
@@ -51,8 +51,8 @@ export const page = ({ count, price }: Format) => ({
   showWeaker: (n: number) => `Show ${count(n)} more that fit less well`,
   showMore: (n: number, left: number) => `Show ${n} more (${count(left)} left)`,
   loosen: {
-    hopeless: "No home has all of these, and removing any one of them doesn't help.",
+    hopeless: "No homes have all of these, and removing any one of them doesn't help.",
     few: "Only a few homes match. Drop one to see more:",
-    none: "No home has all of these. Drop one to see more:",
+    none: "No homes have all of these. Drop one to see more:",
   },
 });

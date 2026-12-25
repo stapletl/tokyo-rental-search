@@ -165,7 +165,7 @@ export const UNSEEN: Case[] = [
       { commute_to: "Shinagawa", max_commute_minutes: 35, min_bedrooms: 1, max_bedrooms: 1, max_monthly: 160_000 },
     ],
   },
-  { ask: "Corner unit with fibre internet under ¥130,000", want: { features: ["corner unit", "fibre internet"], max_monthly: 130_000 } },
+  { ask: "Corner unit with fibre internet under ¥130,000", want: { features: ["corner unit", "fiber internet"], max_monthly: 130_000 } },
   { ask: "Built in 2015 or later, with an elevator, in Taito", want: { areas: ["Taito"], built_since: 2015, features: ["elevator"] } },
   { ask: "Somewhere leafy where I can walk to cafés, up to ¥170,000", want: { max_monthly: 170_000 }, wishes: ["green", "cafes"] },
   { ask: "Can move in by 10 March 2027, furnished, in Toshima", want: { areas: ["Toshima"], furnished: true, available_by: "2027-03-10" } },
@@ -211,7 +211,7 @@ export const UNSEEN: Case[] = [
   { ask: "Something with character in an old neighbourhood, near parks, under ¥140,000", want: { max_monthly: 140_000 }, wishes: ["old-town", "green"] },
   { ask: "1DK or 1LDK in Toshima, up to ¥125,000", want: { areas: ["Toshima"], layouts: ["1DK", "1LDK"], max_monthly: 125_000 } },
   { ask: "Somewhere in this area for less than ¥100,000", want: { map_area: VIEW, max_monthly: 100_000 } },
-  { ask: "No key money and fibre internet, Kawasaki", want: { areas: ["Kawasaki"], no_key_money: true, features: ["fibre internet"] } },
+  { ask: "No key money and fibre internet, Kawasaki", want: { areas: ["Kawasaki"], no_key_money: true, features: ["fiber internet"] } },
   {
     ask: "lively shopping street nearby, one bedroom, max ¥155,000",
     want: [

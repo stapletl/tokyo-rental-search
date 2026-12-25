@@ -33,7 +33,7 @@ export { isAgainst, isDrawback, sayReason, shortStation } from "./reasons.ts";
 export { TOOLS } from "./tools.ts";
 export { createTravel } from "./travel.ts";
 export type * from "./types.ts";
-export { isJapanese, plainJapanese } from "./words.ts";
+export { featureSpelled, isJapanese, plainJapanese } from "./words.ts";
 export { GOOD_FIT };
 
 export type Engine = ReturnType<typeof createEngine>;

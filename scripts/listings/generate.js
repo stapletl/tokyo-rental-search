@@ -1,4 +1,4 @@
-// Writes listings.json (about 1,500 made-up homes) and region.json (stations, areas and the rail network).
+// Writes listings.json (about 1,500 example homes) and region.json (stations, areas and the rail network).
 // Where homes go, how big they are and what they cost follow the real figures in data/areas.js.
 // The buildings, homes and individual prices are invented. Same seed, same homes.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -86,13 +86,13 @@ const FEATURES = [
   "corner unit",
   "walk-in closet",
   "home office nook",
-  "fibre internet",
+  "fiber internet",
   "south-facing",
   "top floor",
   "garden",
   "sea or river view",
 ];
-const SHARED = ["auto-lock", "delivery box", "bike parking", "fibre internet"]; // belong to the building, not the home
+const SHARED = ["auto-lock", "delivery box", "bike parking", "fiber internet"]; // belong to the building, not the home
 const FIRST =
   "Paper Lantern,Blue Heron,Second Kettle,Slow River,Tin Robot,Morning Radio,Cedar Ladder,Small Thunder,Apricot,Night Ferry,Folded Map,Quiet Bicycle,Glass Pear,North Window,Seven Umbrellas,Copper Teapot,Long Shadow,Red Postbox,Wooden Spoon,Half Moon,Lucky Button,Silver Thimble,Open Gate,Soft Rain,Tall Grass,Loose Thread,Early Swallow,Ink Bottle,Stone Lion,Warm Brick,Yellow Raincoat,Drifting Cloud,Little Harbor,Painted Crane,Rice Barrel,Third Bell,Velvet Moss,Empty Birdcage,Marble Staircase,Honest Clock,Green Pencil,Salted Plum,Whispering Pine,Broken Kite,Rolling Marble,Sunday Market,Winter Orange,Hidden Alley,Lost Mitten,Patient Snail,Bright Lacquer,Crooked Chimney,Two Sparrows,Sleepy Tram,Cotton Sail,Fern Hollow,Pocket Watch,Humming Wire,Old Compass,Maple Bridge,Twelve Steps,Faded Curtain,Wild Persimmon,Steady Anchor,Floating Leaf,Clay Whistle,Garden Snail,Cloud Ladder,Sugar Tin,Iron Lantern,Quick Fox,Ginger Cat,Mossy Step,Bamboo Flute,Black Umbrella,Tiny Orchestra,Good Neighbor,Last Train,Plum Rain,Kind Stranger,River Pebble,Spare Key,Round Window,Amber Lamp,Hollow Reed".split(
     ",",
@@ -156,7 +156,7 @@ function build(fix) {
       const shared =
         type === "house"
           ? chance(0.6)
-            ? ["fibre internet"]
+            ? ["fiber internet"]
             : []
           : SHARED.filter((f) => chance(f === "auto-lock" ? (type === "wood" ? 0.12 : age < 20 ? 0.85 : 0.35) : f === "bike parking" ? 0.6 : age < 15 ? 0.6 : 0.2));
       const building = nameFor(tower ? "concrete" : type).replace(/ Tower$/, tower || floors > 9 ? " Tower" : " Heights");
@@ -276,14 +276,14 @@ const listings = build(fix).out;
 
 const rows = (v) => "[\n" + v.map((x) => JSON.stringify(x)).join(",\n") + "\n]";
 const note =
-  "Made-up homes for a prototype. Stations and rail lines are real. How many homes each area has, their sizes and prices follow real averages; the homes, buildings and individual prices are invented. Travel times are estimates.";
+  "Example homes for a prototype. Stations and rail lines are real. How many homes each area has, their sizes and prices follow real averages; the homes, buildings and individual prices are invented. Travel times are estimates.";
 writeFileSync(new URL("../../data/listings.json", import.meta.url), rows(listings) + "\n");
 writeFileSync(
   new URL("../../data/region.json", import.meta.url),
   `{"note":${JSON.stringify(note)},\n"hubs":["Shibuya","Shinjuku","Tokyo","Roppongi","Shinagawa","Ikebukuro","Yokohama"],\n"features":${JSON.stringify(FEATURES)},\n"vibes":["cafes","family","green","international","nightlife","old-town","quiet","riverside","shopping"],\n"areas":${rows(model.areas.map(({ name, region, central }) => ({ name, region, central })))},\n"jp":${JSON.stringify({ regions: REGIONS_JP, wards: model.wards, lines: LINES_JP })},\n"stations":${rows(model.stations.map(({ central, weight, ...s }) => ({ ...s, vibes: s.vibes ?? [] })))},\n"network":${JSON.stringify(model.network)}}\n`,
 );
 
-// ---- report: made-up homes against the real averages ----
+// ---- report: these homes against the real averages ----
 const line = (label, ls, real) => {
   const v = ls.map((l) => l.rent / l.size_m2);
   console.log(

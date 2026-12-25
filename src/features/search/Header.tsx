@@ -1,3 +1,5 @@
+import { Logo } from "~/features/site/Logo.tsx";
+import { Byline } from "~/features/site/Maker.tsx";
 import { SiteLinks } from "~/features/site/SiteLinks.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
 import { Finder } from "./Finder.tsx";
@@ -14,17 +16,21 @@ export function Header() {
     <>
       <nav>
         <div className="in">
-          <button
-            type="button"
-            id="brand"
-            aria-label={page.brandLabel}
-            onClick={() => {
-              dispatch({ type: "home page" });
-              scrollTo({ top: 0, behavior: scrollBehavior() });
-            }}
-          >
-            {page.brand}
-          </button>
+          <div className="mark">
+            <button
+              type="button"
+              id="brand"
+              aria-label={page.brandLabel}
+              onClick={() => {
+                dispatch({ type: "home page" });
+                scrollTo({ top: 0, behavior: scrollBehavior() });
+              }}
+            >
+              <Logo />
+              {page.brand}
+            </button>
+            <Byline />
+          </div>
           {!state.hero && <Finder />}
           <SiteLinks />
         </div>

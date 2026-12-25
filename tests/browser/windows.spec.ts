@@ -54,7 +54,7 @@ for (const size of [LAPTOP, PHONE])
       for (const text of [
         "Paid once to the agent",
         "A one-off payment to the owner",
-        "Returned when you leave",
+        "Returned when you move out",
         "Getting to Shinjuku",
         "By train",
         "On foot",
@@ -154,7 +154,7 @@ test.describe("windows", () => {
     await page.locator("#c-copy").click();
     await expect(page.locator("#toast")).toContainText("Copied");
     const lines = (await page.evaluate(() => navigator.clipboard.readText())).split("\n");
-    expect(lines[0]).toContain("made up");
+    expect(lines[0]).toContain("not real listings");
     expect(lines.slice(1, -1).map((line) => line.replace(/^• (.*?):.*/, "$1"))).toEqual(names);
 
     const other = await browser.newPage();

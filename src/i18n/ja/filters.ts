@@ -86,7 +86,7 @@ export const filters = ({ date, price, size }: Format): Words["filters"] => ({
     near: (v) => `${v.place ?? "指定地点"}から${v.km ?? 1}km以内`,
     areas: (v, _, names) => anyOf(v.map(names.area)),
     home_types: (v) => v.map((x) => homeTypes[x]).join("・"),
-    two_floors: (v) => (v ? "室内2階建て" : "室内に階段なし"),
+    two_floors: (v) => (v ? "2階建て・メゾネット" : "室内に階段なし"),
     parking: () => "駐車場あり",
     stations: (v, _, names) =>
       v.length > 3 ? `${eki(names.station(v[0]))}〜${eki(names.station(v.at(-1) ?? ""))}など${v.length}駅` : `${v.map((s) => eki(names.station(s))).join("・")}周辺`,
@@ -139,7 +139,7 @@ export const filters = ({ date, price, size }: Format): Words["filters"] => ({
     no_deposit: "敷金なし",
     parking: "駐車場あり",
     furnished: "家具付き",
-    two_floors: "室内2階建て",
+    two_floors: "2階建て・メゾネット",
     "features:elevator": "エレベーター",
     "features:bike parking": "駐輪場",
   },

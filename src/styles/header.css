@@ -17,8 +17,9 @@ nav {
   border: 0;
   background: none;
   padding: 0;
-  min-height: 34px;
+  min-height: 0;
   font-size: 18px;
+  line-height: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -28,7 +29,46 @@ nav {
 #brand::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  inset: -8px 0 0;
+}
+/* The logo, and beside it the name of the site over who built it */
+.mark {
+  --logo: 40px;
+  --beside: 10px;
+  display: grid;
+  justify-items: start;
+  padding-left: calc(var(--logo) + var(--beside));
+}
+.logo {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * (var(--logo) + var(--beside)));
+  width: var(--logo);
+  height: var(--logo);
+  /* The middle of both lines: the second is 18 pixels high. */
+  translate: 0 calc(9px - 50%);
+  border-radius: 24%;
+}
+nav .by {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+nav .by::after {
+  inset: 0 0 -8px;
+}
+nav .by b {
+  color: var(--ink);
+  font-weight: 600;
+}
+nav .by:hover b {
+  text-decoration: underline;
 }
 #finder {
   display: grid;
@@ -158,9 +198,6 @@ nav #eg button:hover {
     grid-template-columns: 1fr auto;
     gap: 6px 10px;
   }
-  #brand {
-    justify-self: start;
-  }
   nav #finder {
     order: 3;
     grid-column: 1 / -1;
@@ -240,7 +277,7 @@ nav a::after {
 /* Under the wheel, also in browsers that can't place it by the wheel itself. It scrolls away with the page. */
 #settings {
   position: absolute;
-  inset: 58px max(3vw, 16px, (100vw - 1440px) / 2) auto auto;
+  inset: 61px max(3vw, 16px, (100vw - 1440px) / 2) auto auto;
   margin: 0;
   width: min(330px, 100vw - 32px);
   padding: 8px 16px;
@@ -298,7 +335,17 @@ nav a::after {
 #settings .s {
   padding: 4px 0 8px;
 }
-@media (max-width: 400px) {
+/* The links are wider in Japanese and leave room for the name alone. */
+@media (max-width: 480px) {
+  nav .by:lang(ja) span {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .mark {
+    --logo: 32px;
+    --beside: 8px;
+  }
   #brand {
     font-size: 16px;
   }
@@ -309,9 +356,16 @@ nav a::after {
     padding: 0 10px;
   }
 }
-@media (max-width: 340px) {
+@media (max-width: 380px) {
   nav .in {
     gap: 6px;
+  }
+  .mark {
+    --logo: 28px;
+    --beside: 6px;
+  }
+  nav .by {
+    font-size: 12px;
   }
   #brand {
     font-size: 15px;
@@ -319,6 +373,15 @@ nav a::after {
   nav a {
     font-size: 13px;
     padding: 0 8px;
+  }
+}
+/* No room for it on the smallest screens */
+@media (max-width: 355px) {
+  .mark {
+    padding-left: 0;
+  }
+  .logo {
+    display: none;
   }
 }
 .top {

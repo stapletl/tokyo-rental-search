@@ -263,6 +263,16 @@ test("layout, floor, and walking and cycling times", async () => {
   }
 });
 
+test("it writes US spelling, and still takes the old name of a feature", async () => {
+  const old = await call("search_listings", { features: ["Fibre internet"], limit: 20 });
+  assert.equal(old.total_matches, listings.filter((l) => l.features.includes("fiber internet")).length);
+  assert.ok(old.total_matches > 100);
+  const { tools } = await client.listTools();
+  const said = JSON.stringify([tools, client.getInstructions(), old, await call("get_listing", { id: old.results[0].id }), await call("list_options")]);
+  assert.match(said, /fiber internet/);
+  assert.doesNotMatch(said, /fibre|metre|itemis|modell|authoris|colour|centre|neighbour/i);
+});
+
 test("bad input gets a useful message", async () => {
   assert.match((await call("search_listings", { areas: ["Osaka"] })).error, /Regions: .*Yokohama/);
   assert.match((await call("search_listings", { commute_to: "Shibuyaa" })).error, /Did you mean: .*Shibuya/);

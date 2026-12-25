@@ -2,7 +2,7 @@ import type { Names } from "./names.ts";
 import { pick } from "./names.ts";
 import { TOOLS } from "./tools.ts";
 import type { Dataset, SearchArgs, ToolName } from "./types.ts";
-import { fail, HOME_WISHES, isJapanese, PLACE_NOUN } from "./words.ts";
+import { fail, featureSpelled, HOME_WISHES, isJapanese, PLACE_NOUN } from "./words.ts";
 
 interface Property {
   type: string;
@@ -58,7 +58,7 @@ export function createCheck({ vibes, features }: Dataset, names: Names) {
     if (args.stations) args.stations = args.stations.map(names.station);
     if (args.vibes) args.vibes = args.vibes.map((s) => pick(s, vibes, "vibe"));
     if (args.layouts) args.layouts = args.layouts.map((s) => pick(s, names.layouts, "layout"));
-    if (args.features) args.features = args.features.map((s) => pick(s, features, "feature"));
+    if (args.features) args.features = args.features.map((s) => pick(featureSpelled(s), features, "feature"));
     if (args.commute_to) args.commute_to = names.station(args.commute_to);
     return out as T;
   };

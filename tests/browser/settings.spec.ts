@@ -189,7 +189,7 @@ test.describe("on a laptop", () => {
           // Dark words on a light ground, or the other way round.
           for (const [words, ground] of [
             [".top h1", ".top"],
-            ["#how .lead", "#how"],
+            ["#how .lead >> nth=0", "#how"],
           ] as const) {
             const contrast = (await brightness(page, ground)) - (await brightness(page, words, "color"));
             expect(theme === "light" ? contrast : -contrast).toBeGreaterThan(400);
