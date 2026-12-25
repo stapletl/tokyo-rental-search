@@ -1,12 +1,12 @@
 # Tokyo Rental Search
 
-[![Cloudflare Deploy](https://img.shields.io/website?url=https%3A%2F%2Ftokyo-rental-search.loganstapleton.workers.dev&style=flat&logo=cloudflare&logoColor=959da5&label=Cloudflare&labelColor=2f363d&up_message=deployed&up_color=2ebc4f&down_message=down)](https://tokyo-rental-search.loganstapleton.workers.dev) [![Check](https://github.com/stapletl/tokyo-rental-search/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/stapletl/tokyo-rental-search/actions/workflows/check.yml?query=branch%3Amain) [![License](https://img.shields.io/badge/License-MIT-0366d6?style=flat&labelColor=2f363d)](./LICENSE)
+[![Cloudflare Deploy](https://img.shields.io/website?url=https%3A%2F%2Ftokyo-rental-search.loganstapleton.dev&style=flat&logo=cloudflare&logoColor=959da5&label=Cloudflare&labelColor=2f363d&up_message=deployed&up_color=2ebc4f&down_message=down)](https://tokyo-rental-search.loganstapleton.dev) [![Check](https://github.com/stapletl/tokyo-rental-search/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/stapletl/tokyo-rental-search/actions/workflows/check.yml?query=branch%3Amain) [![License](https://img.shields.io/badge/License-MIT-0366d6?style=flat&labelColor=2f363d)](./LICENSE)
 
 Describe the Tokyo home you want in your own words, and see what fits on a map, with floor plans and 3D models.
 
-**[Try the live demo](https://tokyo-rental-search.loganstapleton.workers.dev)** or [日本語版](https://tokyo-rental-search.loganstapleton.workers.dev/ja)
+**[Try the live demo](https://tokyo-rental-search.loganstapleton.dev)** or [日本語版](https://tokyo-rental-search.loganstapleton.dev/ja)
 
-[![A search for a quiet place that allows a cat, within 40 minutes of Shibuya: homes with floor plans beside a map](docs/pictures/search.webp)](https://tokyo-rental-search.loganstapleton.workers.dev)
+[![A search for a quiet place that allows a cat, within 40 minutes of Shibuya: homes with floor plans beside a map](docs/pictures/search.webp)](https://tokyo-rental-search.loganstapleton.dev)
 
 An independent prototype. All 1,500 homes are examples, not real listings. Built by **Logan Stapleton**, software engineer: [LinkedIn](https://www.linkedin.com/in/stapletonlogan/), [GitHub](https://github.com/stapletl).
 
@@ -29,11 +29,11 @@ An independent prototype. All 1,500 homes are examples, not real listings. Built
 2. **Code checks its work.** If you mention a cat and the filters don't, the AI is asked again.
 3. **Your browser does the search,** in about 20 ms for all 1,500 homes. Setting a filter by hand needs no AI at all.
 
-It is React on TanStack Start, on one Cloudflare Worker, with MapLibre for the map and three.js for 3D. The [About page](https://tokyo-rental-search.loganstapleton.workers.dev/about) plays this diagram step by step.
+It is React on TanStack Start, on one Cloudflare Worker, with MapLibre for the map and three.js for 3D. The [About page](https://tokyo-rental-search.loganstapleton.dev/about) plays this diagram step by step.
 
 ## For AI apps
 
-The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.workers.dev/staff) shows where that could lead: a real estate agency that works from one chat app. It is an idea, and only its home search is real.
+The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency that works from one chat app. It is an idea, and only its home search is real.
 
 ![An illustration of a chat app that finds three homes for a client, drafts a reply, and asks before it is sent](docs/pictures/agency.webp)
 

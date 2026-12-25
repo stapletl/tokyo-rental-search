@@ -5,7 +5,7 @@ export type Locale = (typeof LOCALES)[number];
 export const LANGUAGES: Record<Locale, string> = { en: "English", ja: "日本語" };
 
 /** Where the site is. Search engines and chat apps need the whole address of a page or picture. */
-export const SITE = "https://tokyo-rental-search.loganstapleton.workers.dev";
+export const SITE = "https://tokyo-rental-search.loganstapleton.dev";
 
 export const localeOf = (pathname: string): Locale => (/^\/ja(\/|$)/.test(pathname) ? "ja" : "en");
 export const startPath = (locale: Locale) => (locale === "ja" ? "/ja" : "/");

@@ -1,6 +1,6 @@
 # Tokyo Rental Search
 
-A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.workers.dev, and Cloudflare deploys whatever is merged to `main`. What limits the cost is in `docs/models.md`, whose data it is in `docs/data-license.md`, and open decisions and ideas are in `docs/backlog.md`.
+A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.dev, and Cloudflare deploys whatever is merged to `main`. What limits the cost is in `docs/models.md`, whose data it is in `docs/data-license.md`, and open decisions and ideas are in `docs/backlog.md`.
 
 It began as a claude.ai artifact. That version is kept under the git tag `artifact-final` and is no longer maintained.
 
