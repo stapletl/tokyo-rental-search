@@ -16,7 +16,7 @@ What made the sketch look generic, and must not come back: boxes in boxes, three
 The start page's own: night city, centred title and lead, and the first card overlapping it by 76 px (64 on a phone), as the search box does there. `/staff` has the same. The tower stands beside the words, not behind them.
 
 ## Colour
-- **Orange means two things:** the button that plays, as the search button on `/`, and what was forgotten ("my cat", the dashed empty place, "a cat?", "241 don't take cats"). Links in text have the site's link colour.
+- **Orange means two things:** the button that plays, as the search button on `/`, and what was forgotten ("my cat", the dashed empty place, "a cat?", "241 don't allow cats"). Links in text have the site's link colour.
 - **Chosen is ink:** the request, the stop where the search is now, the current page in the header.
 - **Homes are ink dots**, as on `/`. Orange pins mean "best fits" there, so wrong homes are not orange but small and grey. Size tells them apart, also without colour.
 - Everything else is `--ink`, `--soft`, `--line`, `--card` and `--bg`, and the grey of the tags on the cards. Rail lines are faint enough that the homes stand out.
@@ -26,7 +26,7 @@ The start page's own: night city, centred title and lead, and the first card ove
 - 50/55 title, 25/32 section titles and the count, 17/24 the typed words and the names of the choices, 15/24 the rest, 14/20 places, tags and notes. On a phone 32/36, 21/28 and 15/20. Nothing shows a state by weight or size.
 - Gaps are 4, 8, 12, 16, 24, 40 and 64. Corners are 16 for cards, 12 for the button and the count, 99 for pills and tags, 7 for labels on the map.
 - Lines between things, not boxes around them. The one box in the card is the count, which floats on the map like the map's own labels.
-- The columns of the three choices stand below those of the table.
+- The columns of the three choices stand below those of the table. "Who built this" has the same three.
 - Below 1,120 px the map goes under the table. Below 760 px each filter goes under its words. The map then has a view of its own (`LOOKS` in `Trace.tsx`), so that the count and the button cover few homes.
 - Every row and the count have their final size from the start, so nothing moves its neighbours.
 

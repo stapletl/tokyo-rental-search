@@ -21,7 +21,7 @@ const map = (
   </svg>
 );
 
-/** From real data to one made-up home, as the site itself draws it: its place, its plan without the words, and a picture of its 3D model. */
+/** From real data to one example home, as the site itself draws it: its place, its plan without the words, and a picture of its 3D model. */
 export function Homes({ words: { parts }, locale }: { words: AboutWords["homes"]; locale: Locale }) {
   const pictures: ReactNode[] = [
     map,

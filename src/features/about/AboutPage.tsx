@@ -1,3 +1,4 @@
+import { MAKER, MakerLinks } from "~/features/site/Maker.tsx";
 import { SitePage } from "~/features/site/SitePage.tsx";
 import { about as english } from "~/i18n/en/about.ts";
 import { about as japanese } from "~/i18n/ja/about.ts";
@@ -10,7 +11,7 @@ export type AboutWords = typeof english;
 
 export function AboutPage() {
   const locale = useLocale();
-  const { heading, lead, search, choices, homes, making, print } = locale === "ja" ? japanese : english;
+  const { heading, lead, search, choices, homes, making, maker, print } = locale === "ja" ? japanese : english;
   return (
     <SitePage name="about" heading={heading} lead={lead}>
       <Trace words={search} locale={locale} />
@@ -35,6 +36,19 @@ export function AboutPage() {
         <h2>{making.title}</h2>
         <Making {...making} />
         <p className="s">{making.note}</p>
+      </section>
+      <section id="maker">
+        <h2>{maker.title}</h2>
+        <div className="maker">
+          <p>
+            <b lang="en">{MAKER.name}</b>
+            {maker.role}
+          </p>
+          <p>{maker.why}</p>
+          <p className="links-to">
+            <MakerLinks />
+          </p>
+        </div>
       </section>
       <details className="print">
         <summary>{print.title}</summary>

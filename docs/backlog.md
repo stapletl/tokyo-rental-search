@@ -19,7 +19,7 @@ Do not build these without a yes.
 | Draw underground lines differently from surface lines | Quiet homes above a subway look noisy on the map | High |
 | Show sizes in 3D, such as wall lengths | One persona could not tell whether a 160 cm desk fits | High |
 | Search along a train line | Tracing a line by hand does not work | Medium |
-| Mark parks on the map | Parks can be chosen, but none is drawn or named | Medium |
+| Mark parks on the map | Parks can be chosen, but none are drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
 | Split a trip into walk, train and changes | A relocation agent needs it for clients | Medium |
 | Have a native speaker read the Japanese | It was written by an AI. Words to look at first: マッチ度, ぴったり, 重視すること and the building names | High |
@@ -34,7 +34,7 @@ Do not build these without a yes.
 - **The model doesn't think first** (December 2026). A search takes about 1 second instead of 6 to 8 and is as often right, thanks to examples in the prompt and checks on the filters: see [models.md](models.md).
 - **Every typed search starts fresh** (December 2026). The model used to get the filters on the page, for "same but cheaper", and sometimes kept them in a new search. An area drawn on the map is kept only if the request mentions it.
 - **The AI only turns a request into filters** (December 2026). Its comments and top picks added little and were slow. The page says in its own words that the request was turned into filters.
-- **The page is in English and Japanese** (December 2026). Browsers set to Japanese start in Japanese, the made-up buildings have katakana names, and the MCP server replies in English.
+- **The page is in English and Japanese** (December 2026). Browsers set to Japanese start in Japanese, the example buildings have katakana names, and the MCP server replies in English.
 - **A link reopens the search** (December 2026). The filters live in the address, an area drawn on the map included.
 - **The claude.ai artifact version is retired** (December 2026). It is kept under the git tag `artifact-final`.
 - **Typed requests go through Cloudflare, with any model** (December 2026). It started with GLM 4.7 Flash and moved to Gemma 4 26B the same month: see [models.md](models.md).

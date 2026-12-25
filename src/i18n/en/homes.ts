@@ -27,7 +27,7 @@ const about: Record<HomeType, string> = {
 };
 const moveIn: Record<keyof MoveIn["parts"], [name: string, note: string]> = {
   first_month: ["First month", "Rent and management fee"],
-  deposit: ["Deposit (refundable)", "Returned when you leave, less cleaning and repairs"],
+  deposit: ["Deposit (refundable)", "Returned when you move out, minus cleaning and repairs"],
   key_money: ["Key money (not returned)", "A one-off payment to the owner"],
   agency_fee_with_tax: ["Agency fee with tax", "Paid once to the agent who arranges the lease"],
   guarantor_estimate: ["Guarantor (estimate)", "A company that covers the rent if you can't"],
@@ -145,12 +145,12 @@ export const homes = {
     note: (furniture: string) => `Pictures of a 3D model made from the floor plan. ${furniture}`,
   },
 
-  /** The message that "Copy shortlist" makes. It leaves the page, so it says itself that the homes are made up. */
+  /** The message that "Copy shortlist" makes. It leaves the page, so it says itself that the homes are not real. */
   shortlist: {
     copy: "Copy shortlist",
     copied: "Copied. Paste it into a message.",
     failed: "Your browser didn't allow copying.",
-    heading: (n: number) => `My shortlist of ${n} rental homes (from a demo, all of them made up):`,
+    heading: (n: number) => `My shortlist of ${n} rental homes (from a demo: examples, not real listings):`,
     home: (name: string, layout: string, monthly: number, station: string) => `• ${name}: ${layout}, ${price(monthly)} a month, near ${station} station`,
   },
   compare: {
@@ -163,8 +163,8 @@ export const homes = {
     pickOne: "Pick one more",
     homes: (n: number) => `${n} homes`,
     announce: (n: number) => (!n ? "Nothing to compare." : n < 2 ? "Pick one more home to compare." : `${n} homes to compare.`),
-    full: (most: number) => `You can compare ${most} homes. Take one out first.`,
-    note: "A tick marks the best in each row. The real monthly cost spreads the fees you don't get back over two years. It assumes the deposit is returned in full and there are no renewal fees.",
+    full: (most: number) => `You can compare up to ${most} homes. Remove one first.`,
+    note: "A check mark shows the best in each row. The real monthly cost spreads the fees you don't get back over two years. It assumes the deposit is returned in full and there are no renewal fees.",
     where: "Where",
     place: (area: string, station: string) => `${area}, ${station}`,
     fit: "Fit",

@@ -1,4 +1,4 @@
-# Tokyo rental search
+# Tokyo Rental Search
 
 A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.workers.dev; how to deploy it is in `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
 
@@ -6,13 +6,15 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 
 ## Rules
 
-- **All 1,500 homes are made up.** Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos. So the staff page speaks of "a rental agency" and names none.
+- **None of the 1,500 homes are real.** Call them "example homes" or "examples, not real listings", never "made up": the owner decided this. In Japanese they are 架空. Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any rental agency without its written permission. E-Housing (e-housing.jp), whose look inspired the page, requires that even for private demos. So the staff page speaks of "a rental agency" and names none.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
 - **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. The staff page too: the owner wants its chat window to look like the Claude app, but not to name it. So no brand name and no logo there, and "Illustration" stays.
 - **The model only turns a request into filters.** The owner decided this. Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
 - **Every typed search starts fresh.** The owner decided this. The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
+- **Every page says who built it:** a byline under the site's name, which leads to "Who built this" on the About page, and a line in the footer with LinkedIn and GitHub. The owner asked for this to be easy to find. The name and links are in `src/features/site/Maker.tsx`, and the logo beside them, `public/logo.webp`, is drawn by `scripts/icon/draw.mts`. The header is full on a phone, so check it in both languages, down to 320 px, after changing a word in it. Don't link to this repository while it is private.
+- **US spelling** in what the page says, plural verbs after "none of" and "no" ("none of the homes are", "no homes have"), and one builder: "I" and "my" on the About page, not "our".
 - Keep the credits in the footer of every page (`Credits.tsx`, both languages) and in `mcp/README.md`. The station data is CC BY 4.0.
 - **Buttons on cards must line up** whatever the content length. The owner asked for this, and `cards.spec.ts` checks it.
 - **An area drawn on the map** (`map_shape`) is never shown to the model, nor that there is one. It says `in_drawn_area` if the request mentions it, and the Worker fills in the shape. The same goes for where the map is looking, with `in_map_view`. Told of either, it used them unasked. A shared link does hold the corners.

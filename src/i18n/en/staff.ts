@@ -14,7 +14,7 @@ const systems: Record<System, string> = {
 const scenes: Scene[] = [
   {
     day: "Monday",
-    name: "Answer an enquiry",
+    name: "Answer an inquiry",
     ask: "Find homes for Emma and draft a reply.",
     email: "I'm moving in March with my cat. A quiet one-bedroom within 35 minutes of Shibuya, up to ¥200,000?",
     calls: [
@@ -27,7 +27,7 @@ const scenes: Scene[] = [
     letter: {
       to: "Reply to Emma",
       lang: "en",
-      text: "Hi Emma, these three are quiet and take cats. Clay Whistle Heights is free from 1 March, the others in January. Which would you like to see?",
+      text: "Hi Emma, these three are quiet and allow cats. Clay Whistle Heights is free from 1 March, the others in January. Which would you like to see?",
     },
     approve: { tool: "send_email", system: "email", title: "Send this to Emma?", done: "Sent to Emma." },
   },
@@ -40,7 +40,7 @@ const scenes: Scene[] = [
       ["find_free_times", "Checked your Saturday", "calendar"],
       ["get_key_instructions", "Looked up the keys", "viewings"],
     ],
-    say: "Someone applied for Drifting Cloud Gardens this morning, so our ad should come down. The other two fit:",
+    say: "Someone applied for Drifting Cloud Gardens this morning, so our ad should come down. The other two work on Saturday:",
     shows: [
       { at: "10:30", title: "Clay Whistle Heights", note: "Key box at the door" },
       { at: "12:15", title: "Lost Mitten Corner", note: "Leave a business card, borrow the key" },
@@ -86,7 +86,7 @@ const points: { glyph: GlyphName; title: string; text: string }[] = [
 
 /** The staff page: how an agency could work from one chat app. It names no brand. Keep it short. */
 export const staff = {
-  heading: "From enquiry to application, all in one chat window",
+  heading: "From inquiry to application, all in one chat window",
   lead: "The AI looks things up and writes the drafts. Staff decide.",
   day: {
     label: "One client's story in a chat app",
@@ -107,7 +107,7 @@ export const staff = {
     agency: ["The agency's systems", "Through one MCP server"],
     readyMade: ["Email and calendar", "Ready-made connectors"],
     dashed: "Dashed: an idea, not built.",
-    note: "An idea, with made-up people. No AI runs here, and only the home search is real.",
+    note: "An idea, with example people. No AI runs here, and only the home search is real.",
   },
   scenes,
   systems,

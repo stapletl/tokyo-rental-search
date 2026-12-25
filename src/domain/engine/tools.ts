@@ -26,7 +26,7 @@ export const TOOLS: Tool[] = [
   {
     name: "search_listings",
     description:
-      "Search about 1,500 made-up rental listings across Greater Tokyo, from the 23 wards out to Yokohama, Kawasaki, Saitama, Chiba and the western cities. Turn firm requirements into filters and wishes into prefer; leave out anything they did not ask for. Money is in yen per month and includes the management fee. If fewer than 3 homes match, the result says which single filter to loosen and how many homes that would open up.",
+      "Search about 1,500 example rental listings, none of them real, across Greater Tokyo, from the 23 wards out to Yokohama, Kawasaki, Saitama, Chiba and the western cities. Turn firm requirements into filters and wishes into prefer; leave out anything they did not ask for. Money is in yen per month and includes the management fee. If fewer than 3 homes match, the result says which single filter to loosen and how many homes that would open up.",
     inputSchema: {
       type: "object",
       additionalProperties: false,

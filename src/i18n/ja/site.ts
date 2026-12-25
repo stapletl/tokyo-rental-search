@@ -10,10 +10,12 @@ export const site: Words["site"] = {
   about: {
     link: "このデモについて",
     title: "このデモについて｜東京賃貸検索デモ",
-    description: "この賃貸検索デモの構成、AIが行うことと行わないこと、1,500件の架空の物件を作った方法を説明します。",
+    description: "Logan Stapletonが制作した賃貸検索デモの構成、AIが行うことと行わないこと、1,500件の架空の物件を作った方法を説明します。",
   },
   skip: "本文へ移動",
   footer: "サンプルデータを使ったデモです。物件はすべて架空です。",
+  by: "制作：",
+  builtBy: "制作：",
   aboutLong: "このデモについて",
   staffLong: "仲介会社でのAIの使い方",
 };

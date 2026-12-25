@@ -15,7 +15,7 @@ export const plan = {
     room: "Room",
     tatami: "Tatami",
     size: (m2: string) => `${m2} m²`,
-    label: (layout: string, m2: number) => `Sketch floor plan of a ${layout}, ${m2} square metres`,
+    label: (layout: string, m2: number) => `Sketch floor plan of a ${layout}, ${m2} square meters`,
   },
   /** In the 3D view. */
   model: { garage: "Garage", bedroom: "Bedroom", room: "Room", tatami: "Tatami", kitchen: "Kitchen", bath: "Bath", closet: "Closet" },

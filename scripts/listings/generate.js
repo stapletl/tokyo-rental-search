@@ -1,4 +1,4 @@
-// Writes listings.json (about 1,500 made-up homes) and region.json (stations, areas and the rail network).
+// Writes listings.json (about 1,500 example homes) and region.json (stations, areas and the rail network).
 // Where homes go, how big they are and what they cost follow the real figures in data/areas.js.
 // The buildings, homes and individual prices are invented. Same seed, same homes.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -276,14 +276,14 @@ const listings = build(fix).out;
 
 const rows = (v) => "[\n" + v.map((x) => JSON.stringify(x)).join(",\n") + "\n]";
 const note =
-  "Made-up homes for a prototype. Stations and rail lines are real. How many homes each area has, their sizes and prices follow real averages; the homes, buildings and individual prices are invented. Travel times are estimates.";
+  "Example homes for a prototype. Stations and rail lines are real. How many homes each area has, their sizes and prices follow real averages; the homes, buildings and individual prices are invented. Travel times are estimates.";
 writeFileSync(new URL("../../data/listings.json", import.meta.url), rows(listings) + "\n");
 writeFileSync(
   new URL("../../data/region.json", import.meta.url),
   `{"note":${JSON.stringify(note)},\n"hubs":["Shibuya","Shinjuku","Tokyo","Roppongi","Shinagawa","Ikebukuro","Yokohama"],\n"features":${JSON.stringify(FEATURES)},\n"vibes":["cafes","family","green","international","nightlife","old-town","quiet","riverside","shopping"],\n"areas":${rows(model.areas.map(({ name, region, central }) => ({ name, region, central })))},\n"jp":${JSON.stringify({ regions: REGIONS_JP, wards: model.wards, lines: LINES_JP })},\n"stations":${rows(model.stations.map(({ central, weight, ...s }) => ({ ...s, vibes: s.vibes ?? [] })))},\n"network":${JSON.stringify(model.network)}}\n`,
 );
 
-// ---- report: made-up homes against the real averages ----
+// ---- report: these homes against the real averages ----
 const line = (label, ls, real) => {
   const v = ls.map((l) => l.rent / l.size_m2);
   console.log(

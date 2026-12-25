@@ -9,7 +9,7 @@ type Stop = [where: string, shortWhere: string, what: string, shortWhat: string]
 /** The About page. Its diagram is in features/about. Keep it short: what few readers need goes in `print`, which is folded away. */
 export const about = {
   heading: "What happens when you press search",
-  lead: "An independent prototype with 1,500 made-\u2060up homes. Pick a request and watch.",
+  lead: "An independent prototype with 1,500 example homes. Pick a request and watch.",
 
   search: {
     label: "A search, step by step",
@@ -67,37 +67,37 @@ export const about = {
     /** What is said about a moment that someone opens, and what a screen reader hears. */
     says: {
       type: "You type a request. So far it’s only in your browser.",
-      limits: "Our server checks today’s limits, then asks the AI.",
+      limits: "The server checks today’s limits, then asks the AI.",
       ai: "The AI picks the filters. It never sees the homes.",
-      check: "Our server looks for what you plainly said. Nothing is missing.",
-      slip: "Our server looks for what you plainly said. A cat is missing.",
+      check: "The server looks for what you plainly said. Nothing is missing.",
+      slip: "The server looks for what you plainly said. A cat is missing.",
       again: "So it asks the AI again: “The request also says: a cat.”",
-      recheck: "Our server looks once more. Nothing is missing.",
+      recheck: "The server looks once more. Nothing is missing.",
       homes: "Each filter takes homes out.",
       fits: "Filters take homes out. A wish keeps the good fits.",
-      end: "A tick means the check covers the whole wish.",
+      end: "A check mark means the whole wish was checked.",
       caught: "The AI forgot the cat, but the check noticed.",
       missed: "The AI forgot the cat, and nobody noticed.",
       apps: {
-        type: "You type in an AI app that is connected to our MCP server.",
+        type: "You type in an AI app that is connected to this site’s MCP server.",
         ai: "The app’s own AI picks the filters.",
         end: "The homes go back to the app. Its AI does see them.",
       },
     },
     /** Under the number of homes: at first, what has just taken homes out, and at last what is true of all of them. */
     counted: {
-      all: "all made up",
-      cat: ["¥250,000, 40 minutes", "for a quiet place", "all take cats"],
+      all: "all examples",
+      cat: ["¥250,000, 40 minutes", "for a quiet place", "all allow cats"],
       house: ["¥250,000, an hour", "3 bedrooms", "all houses with parking"],
       yokohama: ["1 bedroom, ¥180,000", "all in Yokohama", "all near the water"],
-      wrong: (n: number) => `${n} don’t take cats`,
+      wrong: (n: number) => `${n} don’t allow cats`,
     },
     play: "Play",
     stop: "Stop",
     withoutCheck: "Try it without the check",
     withCheck: "Turn the check back on",
-    note: "Slowed down from a second or two. The filters and the AI’s slip are set by hand, but the counts are real.",
-    noteApps: "Same search engine, but not our AI. The filters are set by hand here too.",
+    note: "Slowed down from a second or two. The filters and the AI’s mistake are set by hand, but the counts are real.",
+    noteApps: "Same search engine, but not this site’s AI. The filters are set by hand here too.",
     next: "See how an agency could work this way",
   },
 
@@ -106,22 +106,22 @@ export const about = {
   choices: {
     label: "Three choices",
     list: [
-      ["The AI only writes filters", "It can’t make up homes or prices.", "It sees none of the 1,500 homes"],
+      ["The AI only writes filters", "It can’t invent homes or prices.", "It sees none of the 1,500 homes"],
       ["The AI doesn’t think first", "Code checks its answer instead.", "1.1 s to answer, five times faster"],
       ["Search runs in the browser", "Filters need no server. Real listings would.", "About 20 ms to search all 1,500"],
     ],
-    note: "Our own tests: 115 of 115 requests right, in both runs. Expect real ones to do worse.",
+    note: "In my own tests, the search got 115 of 115 requests right, in both runs. Expect real ones to do worse.",
   },
 
   homes: {
     title: "Where the homes come from",
     parts: [
       ["Real public data", "Leases, population, rail"],
-      ["1,500 homes", "Made up, like this one"],
+      ["1,500 example homes", "This is one of them"],
       ["Its floor plan", "Drawn by code"],
       ["Its 3D photo", "Built from the plan"],
     ],
-    note: "No listing, address or photo is real.",
+    note: "No listings, addresses or photos are real.",
   },
 
   /** How the plan of that home is made, then its 3D model. A test checks the numbers and the washing machine. */
@@ -138,17 +138,24 @@ export const about = {
     note: "No 3D files and no AI pictures. The furniture is placed ahead of time, and your browser builds the rest.",
   },
 
+  /** The byline at the top of every page leads here. The name and the links are in features/site/Maker.tsx. */
+  maker: {
+    title: "Who built this",
+    role: "Software engineer",
+    why: "I built this to show how plain-language search and AI apps could work for a rental agency.",
+  },
+
   print: {
     title: "The small print",
     list: [
-      ["Sample data", "Every home is invented, and no rental agency is involved."],
-      ["Rough data", "439 homes, in Western Tokyo, Saitama and Chiba, rest on regional totals only."],
+      ["Sample data", "Every home is an example, not a real listing. No rental agency is involved."],
+      ["Rough data", "439 homes in Western Tokyo, Saitama and Chiba are based on regional totals only."],
       ["Guesses", "The shares of houses and parking, and which areas count as lively or leafy, were set by hand."],
       ["Fit score", "An average of what you asked for, pulled toward the weakest point."],
       ["Travel times", "Estimates from distances and train speeds, not timetables."],
       ["Tests", "62 of the 115 requests were never used to write the AI’s instructions."],
       ["The check", "It only knows plain words, such as prices, minutes, pets and parking. The rest is up to the AI."],
-      ["Limits", "300 typed searches a day for everyone, about $0.09 in all. Examples and filters always work."],
+      ["Limits", "300 typed searches a day across all visitors, about $0.09 in all. Examples and filters always work."],
       ["Server", "One Cloudflare Worker and a counter for the daily limit. No sign-in. It does not log what you type."],
       ["MCP", "A standard way for AI apps to use other software. There, the AI does see the homes."],
       ["Not tried yet", "Real phones, Safari and screen readers."],

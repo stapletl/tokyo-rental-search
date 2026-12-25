@@ -22,7 +22,7 @@ export const FEATURES: Record<string, string> = {
   "sea or river view": "海・川が見える",
 };
 
-/** The made-up buildings, from the words the generator puts together (scripts/listings/generate.js). */
+/** The example buildings, from the words the generator puts together (scripts/listings/generate.js). */
 const FIRST: Record<string, string> = {
   "Paper Lantern": "ペーパーランタン",
   "Blue Heron": "ブルーヘロン",

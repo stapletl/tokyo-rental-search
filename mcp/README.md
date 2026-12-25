@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude search rentals across Greater Tokyo from a plain-language request, such as "a quiet place for me and my cat, under ¥250,000, within 40 minutes of Shibuya".
 
-**All 1,500 homes are made up.** Stations and rail lines are real. How many homes each area has, their sizes and their prices follow real averages. Nothing here was copied from a property site.
+**All 1,500 homes are examples, not real listings.** Stations and rail lines are real. How many homes each area has, their sizes and their prices follow real averages. Nothing here was copied from a property site.
 
 ## Run it
 
@@ -69,7 +69,7 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 1. **Homes per area** follow the number of rentals actually leased in early and mid 2026 (REINS). Western Tokyo, Saitama and Chiba only have regional totals, so those are split by population and travel time to the center.
 2. **Homes per station** follow the people living within walking distance (population density over the land nearest to each station), the number of lines and express service, with some random variation. Office, port and airport stops get none.
 3. **Sizes** match each area's average, by shifting the mix of layouts from studios toward family homes.
-4. **Prices** start at the area's average per m², then move with travel time, size, age, walk, floor and furnishing. `generate.js` prints the made-up averages beside the real ones.
+4. **Prices** start at the area's average per m², then move with travel time, size, age, walk, floor and furnishing. `generate.js` prints the averages of these homes beside the real ones.
 5. **Houses and maisonettes** are about 5% of homes, more common further out. **Parking** also gets more common and cheaper with distance. These shares are assumptions, not measured figures.
 
 6. **Positions**: each building stands beside a real street, at about the right walk from its station, in the station's own ward and off the rivers. They are not real addresses.
