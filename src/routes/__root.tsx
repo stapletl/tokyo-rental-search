@@ -9,7 +9,12 @@ import "~/styles/index.css";
 export const Route = createRootRoute({
   head: () => ({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width,initial-scale=1" }],
-    links: [{ rel: "preload", href: latin, as: "font", type: "font/woff2", crossOrigin: "anonymous" }],
+    links: [
+      { rel: "preload", href: latin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      // Both drawn by scripts/icon/draw.mts
+      { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
   }),
   component: Root,
   notFoundComponent: NotFound,

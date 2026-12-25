@@ -31,7 +31,7 @@ It began as a claude.ai artifact. That version is kept under the git tag `artifa
 | `data/` | Homes, region and furniture. The only copies |
 | `public/map/` | The map's ground, drawn from our own files with no tile server |
 | `mcp/` | The MCP server: `rentals.ts` is the server itself, `server.ts` runs it over stdio |
-| `scripts/` | How the listings, furniture, map files and the About page's pictures were made, and `models/`, which compares AI models |
+| `scripts/` | How the listings, furniture, map files, the About page's pictures and the icon were made, and `models/`, which compares AI models |
 | `tests/` | Browser tests, `golden/` outputs of the original engine, and a stand-in for the model |
 | `cloudflare.config.ts` | The Worker, its model and its limits |
 | `ports.ts` | The ports of this copy of the code: see "Side by side" |
