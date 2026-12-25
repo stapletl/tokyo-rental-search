@@ -1,6 +1,6 @@
 # Tokyo rental search
 
-[![Cloudflare Deploy](https://img.shields.io/website?url=https%3A%2F%2Ftokyo-rental-search.loganstapleton.workers.dev&style=for-the-badge&logo=cloudflare&logoColor=white&label=Cloudflare&up_message=deployed&down_message=down)](https://tokyo-rental-search.loganstapleton.workers.dev) [<img alt="CI" src="https://github.com/stapletl/e-housing-example/actions/workflows/check.yml/badge.svg?branch=main" width="155">](https://github.com/stapletl/e-housing-example/actions/workflows/check.yml?query=branch%3Amain) [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](./LICENSE)
+[![Cloudflare Deploy](https://img.shields.io/website?url=https%3A%2F%2Ftokyo-rental-search.loganstapleton.workers.dev&style=flat&logo=cloudflare&logoColor=959da5&label=Cloudflare&labelColor=2f363d&up_message=deployed&up_color=2ebc4f&down_message=down)](https://tokyo-rental-search.loganstapleton.workers.dev) [![Check](https://github.com/stapletl/e-housing-example/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/stapletl/e-housing-example/actions/workflows/check.yml?query=branch%3Amain) [![License](https://img.shields.io/badge/License-MIT-0366d6?style=flat&labelColor=2f363d)](./LICENSE)
 
 Describe the home you want in your own words, and search 1,500 **made-up** homes across Greater Tokyo, with a map, floor plans and 3D models. In English and, at `/ja`, in Japanese. Independent prototype.
 
