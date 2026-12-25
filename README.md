@@ -1,6 +1,10 @@
 # Tokyo rental search
 
+[![Cloudflare Deploy](https://img.shields.io/website?url=https%3A%2F%2Ftokyo-rental-search.loganstapleton.workers.dev&style=for-the-badge&logo=cloudflare&logoColor=white&label=Cloudflare&up_message=deployed&down_message=down)](https://tokyo-rental-search.loganstapleton.workers.dev) [<img alt="CI" src="https://github.com/stapletl/e-housing-example/actions/workflows/check.yml/badge.svg?branch=main" width="155">](https://github.com/stapletl/e-housing-example/actions/workflows/check.yml?query=branch%3Amain) [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](./LICENSE)
+
 Describe the home you want in your own words, and search 1,500 **made-up** homes across Greater Tokyo, with a map, floor plans and 3D models. In English and, at `/ja`, in Japanese. Independent prototype.
+
+**Live demo: https://tokyo-rental-search.loganstapleton.workers.dev**
 
 Two more pages: `/staff` shows an idea, a rental agency that works from one chat app, connected to its systems over MCP, and `/about` explains with diagrams how the app and its sample data are made.
 
@@ -21,3 +25,7 @@ npm run dev:ai
 - [docs/models.md](docs/models.md): the AI model, what it costs, and how to compare others
 - [docs/backlog.md](docs/backlog.md): open decisions and ideas
 - [mcp/README.md](mcp/README.md): the MCP server, the data and credits
+
+## License
+
+The code is under the [MIT License](LICENSE). The station, map and statistics data come from others and keep their own terms: see the [credits](mcp/README.md#credits).

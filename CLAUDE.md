@@ -1,6 +1,6 @@
 # Tokyo rental search
 
-A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. How to deploy it is in `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
+A demo of plain-language rental search across Greater Tokyo, in English and Japanese: a web app and an MCP server over the same search engine. The app is React on TanStack Start and runs as one Cloudflare Worker. Typed requests go to an AI model through Cloudflare: see `docs/models.md`. It is live at https://tokyo-rental-search.loganstapleton.workers.dev; how to deploy it is in `docs/deploy.md`. Open decisions and ideas are in `docs/backlog.md`.
 
 It began as a claude.ai artifact. That version is kept under the git tag `artifact-final` and is no longer maintained.
 
@@ -120,6 +120,7 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 - **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.
 - **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included.
 - **Browsers keep `public/map/` for a week** (`public/_headers`). Rename a file if a change must show at once.
+- **Link previews show a picture with words in it**, `public/share-*.jpg`, one for each language. After changing the start page's heading or `share` in `src/i18n/*/page.ts`, run `node scripts/icon/share.mts`. The tags are in `src/routes/__root.tsx`. A shared search has the text of the start page: the owner decided this.
 - **Golden tests** compare the engine, plans and 3D models with the original's output. Record them again (`tests/golden/record.ts`) only for a change that is meant.
 - **The Worker hears that a visitor has gone only when it sends them something.** So `/api/ask` sends a space every second while the model works. Without it, Stop leaves the model running for 10 seconds or more.
 - **Cloudflare's models have no local copy.** The binding only works in `dev:ai` mode (`remoteBindings` in `vite.config.ts`). With it on everywhere, even a build would need a login.

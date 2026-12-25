@@ -1,6 +1,6 @@
 # Putting it on Cloudflare
 
-The app runs on Cloudflare Workers. It was first deployed on 23 December 2026, from the owner's account. To put up a new version, run `npm run deploy` on `main`. Cloudflare's tools and limits were checked that month.
+The app runs on Cloudflare Workers, at https://tokyo-rental-search.loganstapleton.workers.dev. It was first deployed on 23 December 2026, from the owner's account. To put up a new version, run `npm run deploy` on `main`. Cloudflare's tools and limits were checked that month.
 
 ## First deployment
 
@@ -10,6 +10,7 @@ You need a Cloudflare account. There is no key for the AI model: it runs through
 2. Try the model on this computer first: see [models.md](models.md).
 3. `npm run deploy`. It builds for production and uploads. The Worker's name, model and limits are in `cloudflare.config.ts`.
 4. Open the address it prints. Try an example, a typed request, another one right after it, Stop, a drawn area, the 3D view, a phone, and all of it once more at `/ja`. A new address can take a minute to answer everywhere.
+5. Send the link to yourself in a chat app to see its preview. Apps keep an old preview for a while.
 
 It needs the paid Workers plan. The free one allows 10 ms of CPU per request, and the first search in a new Worker instance takes about 150 ms.
 
@@ -35,4 +36,4 @@ The first one stops other websites, not scripts, which can send any header. **Be
 ## Decide first
 
 - Public, or behind Cloudflare Access while it is a demo?
-- A custom domain, and which Cloudflare account? Once there is one, give the `hrefLang` links in `src/routes/__root.tsx` the full address. Search engines ignore them without it.
+- A custom domain, and which Cloudflare account? Once there is one, change `SITE` in `src/i18n/locale.ts`. Search engines and link previews use it.
