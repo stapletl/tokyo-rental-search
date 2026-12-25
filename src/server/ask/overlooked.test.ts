@@ -17,6 +17,8 @@ it.each(
 });
 it.each<[string, SearchArgs, string[]]>([
   ["犬OK、庭付きの一戸建て", { pet: "dog", home_types: ["house"] }, ["garden"]],
+  ["ウォークインクロゼットのある部屋", {}, ["walk-in closet"]],
+  ["ウォークインクローゼットのある部屋", {}, ["walk-in closet"]],
   ["¥100,000 to ¥140,000", { min_monthly: 100_000 }, ["140000 yen"]],
   ["１２．５万円以下、駅まで８分", {}, ["125000 yen", "8 minutes"]],
   ["under 90k, 30 sqm, bike parking", { parking: true }, ["90000 yen", "30 m2", "bike parking"]],

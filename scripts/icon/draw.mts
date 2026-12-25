@@ -1,6 +1,6 @@
 // Draws the app's icon: a small block of flats, modelled and lit in apartments.frag. Each size is drawn afresh, not shrunk from a
 // big one. Browser tabs get a simpler building, and at 16 pixels, where a render is a blur, one that is drawn by hand.
-//   node scripts/icon/draw.mts               both icons, into public/. Needs a graphics card
+//   node scripts/icon/draw.mts               both icons and the logo beside the site's name, into public/. Needs a graphics card
 //   node scripts/icon/draw.mts 1024 a.png    the home screen's one at any size, into a file. Add "tab" for the tab's
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -34,10 +34,10 @@ const SMALL = [
 const model = readFileSync(new URL("apartments.frag", import.meta.url), "utf8");
 const browser = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
 const page = await browser.newPage();
-/** A PNG. The smaller it is, the more paths of light each pixel can have. */
-const picture = async (view: View, size: number) => {
+/** A PNG, or another kind of picture. The smaller it is, the more paths of light each pixel can have. */
+const picture = async (view: View, size: number, type = "image/png") => {
   const passes = size > 256 ? 600 : 3000;
-  return Buffer.from(await page.evaluate(draw, { shader: `#version 300 es\n${view.tab ? "#define TAB\n" : ""}${model}`, view, size, passes }), "base64");
+  return Buffer.from(await page.evaluate(draw, { shader: `#version 300 es\n${view.tab ? "#define TAB\n" : ""}${model}`, view, size, passes, type }), "base64");
 };
 
 const [size, file, which] = process.argv.slice(2);
@@ -45,6 +45,8 @@ if (size && file) writeFileSync(file, await picture(which === "tab" ? TAB : HOME
 else {
   const save = (name: string, data: Buffer) => writeFileSync(new URL(`../../public/${name}`, import.meta.url), data);
   save("apple-touch-icon.png", await picture(HOME_SCREEN, 180));
+  // 40 pixels wide on the page, and sharp on a phone with three dots to a pixel
+  save("logo.webp", await picture(HOME_SCREEN, 120, "image/webp"));
   const sizes = [16, 32, 48];
   const pictures: Buffer[] = [];
   for (const each of sizes) pictures.push(each === 16 ? Buffer.from(await page.evaluate(dots, { rows: SMALL, colours: COLOURS }), "base64") : await picture(TAB, each));
@@ -87,7 +89,7 @@ async function dots({ rows, colours }: { rows: string[]; colours: Record<string,
 }
 
 /** Runs in the browser, for its graphics card. */
-async function draw({ shader, view, size, passes }: { shader: string; view: View; size: number; passes: number }) {
+async function draw({ shader, view, size, passes, type }: { shader: string; view: View; size: number; passes: number; type: string }) {
   const canvas = new OffscreenCanvas(size, size);
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl?.getExtension("EXT_color_buffer_float")) throw new Error("This needs WebGL 2 with float textures.");
@@ -173,7 +175,7 @@ void main() {
   gl.bindTexture(gl.TEXTURE_2D, sums[passes % 2]?.texture ?? null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  const file = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+  const file = new Uint8Array(await (await canvas.convertToBlob({ type, quality: 0.92 })).arrayBuffer());
   let text = "";
   for (const byte of file) text += String.fromCharCode(byte);
   return btoa(text);

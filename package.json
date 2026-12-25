@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "license": "MIT",
+  "author": "Logan Stapleton (https://github.com/stapletl)",
   "type": "module",
   "engines": {
     "node": ">=22.18"

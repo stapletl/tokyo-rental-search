@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude search rentals across Greater Tokyo from a plain-language request, such as "a quiet place for me and my cat, under ¥250,000, within 40 minutes of Shibuya".
 
-**All 1,500 homes are made up.** Stations and rail lines are real. How many homes each area has, their sizes and their prices follow real averages. Nothing here was copied from a property site.
+**All 1,500 homes are examples, not real listings.** Stations and rail lines are real. How many homes each area has, their sizes and their prices follow real averages. Nothing here was copied from a property site.
 
 ## Run it
 
@@ -34,7 +34,7 @@ Claude desktop app, in `claude_desktop_config.json`:
 | Tool | What it does |
 | --- | --- |
 | `search_listings` | Ranks homes by what matters to the person, and filters by 27 things, including layout, highest floor, the commute to any station, an area of the map, a distance from a landmark, total move-in cost, pets, parking and whole houses. With fewer than 3 matches, it says which one filter to loosen and what that opens up |
-| `get_listing` | One home in full, with an itemised move-in cost and travel times |
+| `get_listing` | One home in full, with an itemized move-in cost and travel times |
 | `compare_listings` | 2 to 5 homes, with one-off fees spread over the length of stay |
 | `list_options` | Regions, wards and cities with home counts and typical prices, or the stations in one area |
 
@@ -69,7 +69,7 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 1. **Homes per area** follow the number of rentals actually leased in early and mid 2026 (REINS). Western Tokyo, Saitama and Chiba only have regional totals, so those are split by population and travel time to the center.
 2. **Homes per station** follow the people living within walking distance (population density over the land nearest to each station), the number of lines and express service, with some random variation. Office, port and airport stops get none.
 3. **Sizes** match each area's average, by shifting the mix of layouts from studios toward family homes.
-4. **Prices** start at the area's average per m², then move with travel time, size, age, walk, floor and furnishing. `generate.js` prints the made-up averages beside the real ones.
+4. **Prices** start at the area's average per m², then move with travel time, size, age, walk, floor and furnishing. `generate.js` prints the averages of these homes beside the real ones.
 5. **Houses and maisonettes** are about 5% of homes, more common further out. **Parking** also gets more common and cheaper with distance. These shares are assumptions, not measured figures.
 
 6. **Positions**: each building stands beside a real street, at about the right walk from its station, in the station's own ward and off the rivers. They are not real addresses.
@@ -90,7 +90,7 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 
 ## Limits
 
-- **Travel times** are modelled from distance, speeds and stops, not timetables. The six routes in the tests come within 7 minutes of usual times.
+- **Travel times** are modeled from distance, speeds and stops, not timetables. The six routes in the tests come within 7 minutes of usual times.
 - **Prices in the outer areas** rest on regional averages, so a single suburb can be off.
 - **Scores** are estimates. The list of areas known for nightlife, cafes and so on is hand-made.
 - **Move-in cost** assumes half a month for the guarantor and ¥40,000 for locks and insurance.
@@ -105,4 +105,4 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 
 ## Connecting real listings
 
-Replace `data/listings.json` with an authorised feed in the same shape. Get written permission from the listing owner first, link each result to its live page, and keep `last_checked` accurate.
+Replace `data/listings.json` with an authorized feed in the same shape. Get written permission from the listing owner first, link each result to its live page, and keep `last_checked` accurate.

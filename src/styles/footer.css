@@ -20,6 +20,11 @@
   gap: 8px 20px;
   font-size: 17px;
 }
+/* LinkedIn and GitHub stay together where the line breaks. */
+.links-to {
+  display: inline-flex;
+  gap: 20px;
+}
 .how summary {
   cursor: pointer;
   font-size: 15px;

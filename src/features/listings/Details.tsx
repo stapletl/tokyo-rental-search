@@ -136,7 +136,7 @@ function Home({ id }: { id: string }) {
           <FitBadge fit={summary.fit} />
         </div>
         <p className="facts">
-          <span>{layoutName(home, words)}</span> <span>{format.size(home.size_m2)}</span> {home.floors_inside > 1 && <span>{homes.floorsInside(home.floors_inside)}</span>}{" "}
+          <span>{layoutName(home, words)}</span> <span>{format.size(home.size_m2)}</span> {home.floors_inside > 1 && <span>{homes.floorsInside(home.floors_inside, house)}</span>}{" "}
           <span>{homes.built(home.year_built)}</span>
         </p>
         <p className="s" style={{ marginTop: -4 }}>

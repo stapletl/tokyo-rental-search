@@ -1,6 +1,7 @@
 import "@fontsource-variable/dm-sans/wght.css";
 import latin from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { MAKER } from "~/features/site/Maker.tsx";
 import { wordsIn } from "~/i18n/index.ts";
 import { LOCALES, pageAt, pagePath, SITE, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
@@ -43,6 +44,7 @@ function Root() {
       <head>
         <title>{title}</title>
         <meta name="description" content={description} />
+        <meta name="author" content={MAKER.name} />
         {LOCALES.map((other) => (
           <link key={other} rel="alternate" hrefLang={other} href={SITE + (name ? pagePath(name, other) : startPath(other))} />
         ))}

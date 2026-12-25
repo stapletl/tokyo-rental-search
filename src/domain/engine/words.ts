@@ -41,6 +41,9 @@ export const plainJapanese = (text: string) =>
     .replace(/\s/g, "")
     .replace(/[ヶケ]/g, "が");
 
+/** A feature in the data's own spelling. Links shared up to December 2026 say "fibre internet", and so do people. */
+export const featureSpelled = <T>(name: T) => (typeof name === "string" ? name.replace(/\bfibre\b/i, "fiber") : name) as T;
+
 /** An error whose message a person or a model can act on. */
 export function fail(message: string): never {
   throw new Error(message);

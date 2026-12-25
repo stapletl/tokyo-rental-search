@@ -3,11 +3,11 @@ import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHO
 
 // Chat apps read the page as it is sent and run no scripts.
 for (const [address, title, picture] of [
-  ["/", "Tokyo rental search demo", "share-en.jpg"],
-  [searchFor({ pet: "cat" }), "Tokyo rental search demo", "share-en.jpg"],
-  ["/about", "About the Tokyo rental search demo", "share-en.jpg"],
+  ["/", "Tokyo Rental Search demo", "share-en.jpg"],
+  [searchFor({ pet: "cat" }), "Tokyo Rental Search demo", "share-en.jpg"],
+  ["/about", "About the Tokyo Rental Search demo", "share-en.jpg"],
   ["/ja", "東京賃貸検索デモ", "share-ja.jpg"],
-  ["/ja/staff", "チャットアプリで仕事を進める賃貸仲介会社｜東京賃貸検索デモ", "share-ja.jpg"],
+  ["/ja/staff", "チャットアプリで仕事を進める不動産会社｜東京賃貸検索デモ", "share-ja.jpg"],
 ] as const)
   test(`a link to ${address} has a title and a picture for chat apps`, async ({ page, request }) => {
     const html = await (await request.get(address)).text();
@@ -25,6 +25,24 @@ for (const [address, title, picture] of [
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
     test.use(onDevice(size));
+
+    test("every page says who built it, and leads to who that is", async ({ page }) => {
+      for (const address of ["/", searchFor({ pet: "cat" }), "/staff", "/about", "/ja"]) {
+        await page.goto(address);
+        await expect(page.locator("nav .by")).toBeInViewport();
+        await expect.poll(() => page.locator("nav .logo").evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(120);
+        await expect(page.locator("nav .by")).toContainText("Logan Stapleton");
+        for (const [name, href] of [
+          ["LinkedIn", "https://www.linkedin.com/in/stapletonlogan/"],
+          ["GitHub", "https://github.com/stapletl"],
+        ])
+          await expect(page.locator("footer").getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+      }
+      await press(page.locator("nav .by"), size);
+      await expect(page).toHaveURL(/\/ja\/about#maker$/);
+      await expect(page.locator("#maker")).toBeInViewport();
+      await expect(page.locator("#maker")).toContainText("Logan Stapleton");
+    });
 
     test("the staff page runs a real search, asks before it sends and goes on with the story", async ({ page }) => {
       await page.goto("/staff");
@@ -58,7 +76,7 @@ for (const size of [LAPTOP, PHONE])
 
       await press(trace.locator(".say .pill"), size);
       await expect(count).toContainText("289 good fits");
-      await expect(count).toContainText("241 don’t take cats");
+      await expect(count).toContainText("241 don’t allow cats");
       await expect(trace.locator("[data-stop='3'] button")).toBeDisabled();
       await noSidewaysScroll(page);
 
@@ -109,6 +127,6 @@ for (const size of [LAPTOP, PHONE])
       await noSidewaysScroll(page);
       await press(page.locator("#lang"), size);
       await expect(page).toHaveURL(/\/staff$/);
-      await expect(page.locator("h1")).toHaveText(/^From enquiry to application/);
+      await expect(page.locator("h1")).toHaveText(/^From inquiry to application/);
     });
   });

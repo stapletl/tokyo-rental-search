@@ -135,7 +135,7 @@ const ticks: Record<TickKey, string> = {
   furnished: "Furnished",
   two_floors: "Two floors inside",
   "features:elevator": "Elevator",
-  "features:bike parking": "Bike parking",
+  "features:bike parking": "Bicycle parking",
 };
 
 export const filters = {
@@ -165,7 +165,7 @@ export const filters = {
   sortBy: "Sort homes by",
   sorts,
   /** The order inside a sentence. */
-  needsCommute: (name: string) => `${name} (first set a commute in Filters)`,
+  needsCommute: (name: string) => `${name} (set a commute in Filters first)`,
   fields,
   ticks,
   any: "Any",

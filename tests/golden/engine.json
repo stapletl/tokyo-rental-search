@@ -1,27 +1,27 @@
 {
- "tools": "ad5aafff25f73b6e",
+ "tools": "73a9e128f439269e",
  "search {\"available_by\":\"2027-01-15\",\"limit\":20}": {
   "total": 791,
   "first": "TR-1882 TR-2181 TR-1422 TR-1765 TR-2415",
-  "all": "05573b49d56fbc8b",
+  "all": "17850a5e20f94ca6",
   "match": "073eb90128fb2129"
  },
  "search {\"max_bedrooms\":3,\"pet\":\"cat\",\"min_bedrooms\":0,\"limit\":20}": {
   "total": 284,
   "first": "TR-1938 TR-1101 TR-1512 TR-1405 TR-2100",
-  "all": "64e630235fb31a16",
+  "all": "701c23648bf58277",
   "match": "cb929b2357eb858b"
  },
  "search {\"max_floor\":10,\"min_bedrooms\":0,\"stations\":[\"Yokohama\"],\"limit\":20}": {
   "total": 1,
   "first": "TR-1046",
-  "all": "38dde93177d80e49",
+  "all": "c832886570895d2e",
   "match": "5bb7e7f83a21ed54"
  },
  "search {\"built_since\":2013,\"min_size_m2\":39,\"areas\":[\"Setagaya\"],\"limit\":20}": {
   "total": 4,
   "first": "TR-1151 TR-1657 TR-2160 TR-1286",
-  "all": "ac347e448e525ac3",
+  "all": "526fb198a428fc8a",
   "match": "7a8178708d6fc748"
  },
  "search {\"max_monthly\":60000,\"pet\":\"cat\",\"close_to\":{\"international\":28},\"map_shape\":[[139.6,35.6],[139.8,35.62933325849008],[139.82,35.75],[139.65,35.78]],\"limit\":20}": {
@@ -33,97 +33,97 @@
  "search {\"map_area\":[139.60306682032532,35.52049717123155,139.88944157264194,35.79019189669751],\"limit\":20}": {
   "total": 841,
   "first": "TR-2063 TR-1422 TR-2415 TR-1292 TR-2421",
-  "all": "15b50f0bb94c89b8",
+  "all": "4a5041d842e94bbf",
   "match": "6b484df1e9414cf2"
  },
  "search {\"layouts\":[\"1R\",\"1LDK\",\"1LDK\"],\"max_bedrooms\":2,\"close_to\":{\"green\":16},\"prefer\":{\"international\":1},\"limit\":20}": {
   "total": 142,
   "first": "TR-1716 TR-2328 TR-1883 TR-1419 TR-2272",
-  "all": "6d4ebfd353b7af2f",
+  "all": "98fda5f74be2aa09",
   "match": "5f2d69975b133564"
  },
  "search {\"sort\":\"monthly_high\",\"max_floor\":7,\"no_deposit\":true,\"furnished\":true,\"limit\":20}": {
   "total": 34,
   "first": "TR-2496 TR-2009 TR-1098 TR-2410 TR-2368",
-  "all": "73ac4ad3b209b76d",
+  "all": "9284effe41201d0d",
   "match": "569a5a6515614160"
  },
  "search {\"close_to\":{\"cafes\":25},\"features\":[\"home office nook\"],\"limit\":20}": {
   "total": 239,
   "first": "TR-1669 TR-1166 TR-1466 TR-2359 TR-1470",
-  "all": "9780659b611fb502",
+  "all": "f94ffc81e0560bba",
   "match": "ec1dc067c7003aac"
  },
  "search {\"areas\":[\"Tokyo 23 wards\",\"Setagaya\"],\"prefer\":{\"spacious\":2,\"cafes\":4,\"shopping\":5},\"map_area\":[139.54580864221788,35.53455119272694,139.84643861139193,35.741964663350956],\"limit\":20}": {
   "total": 660,
   "first": "TR-1466 TR-1119 TR-1370 TR-2272 TR-2197",
-  "all": "d7a4e8fb70a811e2",
+  "all": "3536430f4c1e421b",
   "match": "6e0ca3edfc5f909e"
  },
  "search {\"min_size_m2\":44,\"limit\":20}": {
   "total": 347,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "61710b32b7931cb3",
+  "all": "91da18f104c0e00e",
   "match": "846cff16c5058d0e"
  },
  "search {\"built_since\":2021,\"limit\":20}": {
   "total": 145,
   "first": "TR-1669 TR-2295 TR-2100 TR-1047 TR-1375",
-  "all": "479874981c593647",
+  "all": "8cf7d46b12f245f2",
   "match": "b3a7b64b10aa68b5"
  },
  "search {\"two_floors\":false,\"max_floor\":5,\"near\":{\"lat\":35.66551353402902,\"lng\":139.63711276552638,\"km\":4},\"map_area\":[139.54850735780784,35.50723981996998,139.86900015184656,35.712494843564926],\"min_size_m2\":42,\"limit\":20}": {
   "total": 8,
   "first": "TR-1834 TR-1233 TR-1803 TR-1259 TR-1111",
-  "all": "bece587e20a6ac55",
+  "all": "63ec0412d86986ca",
   "match": "4ba54b6581c6d01d"
  },
  "search {\"sort\":\"monthly_high\",\"max_monthly\":120000,\"min_bedrooms\":0,\"limit\":20}": {
   "total": 1068,
   "first": "TR-1677 TR-2457 TR-1576 TR-1332 TR-1232",
-  "all": "ebb49b387130d818",
+  "all": "26dfcfa6e9cd6ce1",
   "match": "f54e24c031b0e1ef"
  },
  "search {\"layouts\":[\"1R\"],\"min_monthly\":70000,\"prefer\":{\"quiet\":3,\"new\":2,\"cheap\":1,\"cafes\":5},\"limit\":20}": {
   "total": 111,
   "first": "TR-1445 TR-1602 TR-1019 TR-1323 TR-2098",
-  "all": "6523fd419001d3fd",
+  "all": "e2b39def6b616cd9",
   "match": "2866cba72421c470"
  },
  "search {\"parking\":true,\"commute_to\":\"Yokohama\",\"max_commute_minutes\":55,\"limit\":20}": {
   "total": 162,
   "first": "TR-2063 TR-1422 TR-1191 TR-2199 TR-2141",
-  "all": "393451b8c8c0984a",
+  "all": "2e0f0269ab30be2e",
   "match": "2d73d89074b0edfb"
  },
  "search {\"max_move_in_cost\":1000000,\"min_size_m2\":57,\"available_by\":\"2027-02-15\",\"min_bedrooms\":3,\"prefer\":{\"green\":2,\"old-town\":5},\"limit\":20}": {
   "total": 58,
   "first": "TR-1669 TR-2415 TR-1123 TR-1292 TR-2288",
-  "all": "0f1f07a3c7dbfbf3",
+  "all": "4a69b17f9e540e6c",
   "match": "d26a4415716f3e37"
  },
  "search {\"sort\":\"monthly_low\",\"pet\":\"dog\",\"limit\":20}": {
   "total": 294,
   "first": "TR-2360 TR-2474 TR-1261 TR-1972 TR-1066",
-  "all": "493515b5d8d61186",
+  "all": "cc4a16d7a08793f9",
   "match": "85c54801ef128fbb"
  },
  "search {\"no_deposit\":true,\"limit\":20}": {
   "total": 425,
   "first": "TR-1895 TR-1206 TR-2432 TR-1292 TR-1567",
-  "all": "7658869545ef2b09",
+  "all": "35af4b940d0662af",
   "match": "380732753640dd1d"
  },
  "search {\"no_key_money\":true,\"max_move_in_cost\":800000,\"close_to\":{\"old-town\":15},\"furnished\":false,\"limit\":20}": {
   "total": 119,
   "first": "TR-2415 TR-1669 TR-1093 TR-1968 TR-1407",
-  "all": "3fe1a2ab4099d5c6",
+  "all": "4cc17d2e246151f5",
   "match": "1ca4715b4cfbfecf"
  },
  "search {\"prefer\":{\"old-town\":3,\"nightlife\":3},\"limit\":20}": {
   "total": 1500,
   "first": "TR-1896 TR-2382 TR-1395 TR-1587 TR-1218",
-  "all": "b98196afc53e7c8f",
+  "all": "ced6915ddc85fd2d",
   "match": "cc27eaa718e5085a"
  },
  "search {\"stations\":[\"Hachioji\",\"Yokohama\",\"Shinjuku\"],\"map_area\":[139.659071033448,35.56144769687671,139.79844827833585,35.84090370635502],\"prefer\":{\"spacious\":1,\"old-town\":4,\"cafes\":4},\"built_since\":2019,\"limit\":20}": {
@@ -135,31 +135,31 @@
  "search {\"min_size_m2\":53,\"built_since\":1996,\"max_bedrooms\":1,\"limit\":20}": {
   "total": 7,
   "first": "TR-1184 TR-1906 TR-2254 TR-1208 TR-2420",
-  "all": "3cae10dc4b277bcf",
+  "all": "a2d053f5096f17bb",
   "match": "8e5fef665735b9f0"
  },
  "search {\"sort\":\"monthly_high\",\"limit\":20}": {
   "total": 1500,
   "first": "TR-2329 TR-1534 TR-2496 TR-2173 TR-1908",
-  "all": "4d9ef575eda830f1",
+  "all": "7aadb7c66b9b3cc9",
   "match": "36c525fb442d6a6f"
  },
  "search {\"max_bedrooms\":3,\"map_area\":[139.6454206559807,35.597257904848085,139.76846378901973,35.80289286116138],\"vibes\":[\"nightlife\"],\"limit\":20}": {
   "total": 238,
   "first": "TR-2421 TR-2145 TR-2228 TR-1896 TR-2359",
-  "all": "32f48754359f1c63",
+  "all": "3a688a0305c75174",
   "match": "899ed2e273fe615f"
  },
  "search {\"max_walk_minutes\":13,\"home_types\":[\"wood\",\"concrete\"],\"limit\":20}": {
   "total": 1324,
   "first": "TR-2181 TR-1206 TR-1512 TR-1292 TR-1895",
-  "all": "4611aa8512b71a1f",
+  "all": "4a805c1be194d40a",
   "match": "683c4e60c1699814"
  },
  "search {\"pet\":\"dog\",\"min_monthly\":90000,\"no_key_money\":true,\"no_deposit\":true,\"limit\":20}": {
   "total": 16,
   "first": "TR-1943 TR-1646 TR-1969 TR-1666 TR-1955",
-  "all": "200973a5dcdbe93c",
+  "all": "a12260cc53584d9d",
   "match": "033941585c52c3a7"
  },
  "search {\"available_by\":\"2027-01-15\",\"stations\":[\"Kichijoji\",\"Kichijoji\",\"Shinjuku\"],\"home_types\":[\"concrete\"],\"min_bedrooms\":2,\"limit\":20}": {
@@ -171,49 +171,49 @@
  "search {\"no_deposit\":true,\"min_monthly\":130000,\"layouts\":[\"1R\",\"1K\",\"1K\"],\"limit\":20}": {
   "total": 15,
   "first": "TR-1469 TR-2235 TR-1664 TR-1129 TR-1608",
-  "all": "c63d8f1f10d41eac",
+  "all": "6cd3f7d9088f00f4",
   "match": "df337d4dd129316e"
  },
  "search {\"sort\":\"walk_short\",\"furnished\":false,\"commute_to\":\"Shibuya\",\"limit\":20}": {
   "total": 1363,
   "first": "TR-1896 TR-2451 TR-1182 TR-1942 TR-1968",
-  "all": "255b9e245cbeb58a",
+  "all": "84e0d646d063487f",
   "match": "e4209abf080f3390"
  },
  "search {\"map_area\":[139.62740472014994,35.50581660869066,139.88795098043047,35.723783055013044],\"limit\":20}": {
   "total": 579,
   "first": "TR-1422 TR-2415 TR-2421 TR-1834 TR-1504",
-  "all": "f99e1aa5e7195452",
+  "all": "33c4f6d654003870",
   "match": "ac7b19038cc91203"
  },
  "search {\"no_deposit\":true,\"available_by\":\"2027-01-15\",\"max_monthly\":80000,\"no_key_money\":true,\"limit\":20}": {
   "total": 58,
   "first": "TR-1619 TR-1873 TR-1714 TR-2488 TR-1467",
-  "all": "13f5799d900102ab",
+  "all": "58b4054d4fdf8ed8",
   "match": "8d1a3a8aa22d73b5"
  },
  "search {\"max_walk_minutes\":6,\"limit\":20}": {
   "total": 755,
   "first": "TR-2181 TR-1206 TR-1512 TR-1292 TR-1166",
-  "all": "808a4b25ba9c96e2",
+  "all": "4d2c4b896c37669c",
   "match": "34f0fd361658a75a"
  },
  "search {\"home_types\":[\"house\"],\"min_monthly\":60000,\"limit\":20}": {
   "total": 50,
   "first": "TR-2026 TR-1882 TR-2063 TR-1938 TR-1677",
-  "all": "db65005059b2f0c3",
+  "all": "21f422c925c1c9be",
   "match": "cf0f3e8f8314d654"
  },
  "search {\"pet\":\"cat\",\"no_deposit\":true,\"limit\":20}": {
   "total": 66,
   "first": "TR-2145 TR-2228 TR-2162 TR-1943 TR-2259",
-  "all": "abf49d48aa316748",
+  "all": "2dc8f10847a6f6e1",
   "match": "3317b8995b9d118c"
  },
  "search {\"near\":{\"lat\":35.65068560834043,\"lng\":139.69335902351887,\"km\":1},\"limit\":20}": {
   "total": 6,
   "first": "TR-1025 TR-1753 TR-2237 TR-1339 TR-1213",
-  "all": "ab81b6e717dc871e",
+  "all": "f6d32292b148b5ab",
   "match": "bbfb501cd362deb7"
  },
  "search {\"no_key_money\":true,\"map_shape\":[[139.6,35.6],[139.8,35.63755128971534],[139.82,35.75],[139.65,35.78]],\"parking\":true,\"stations\":[\"Otemachi\"],\"commute_to\":\"Hachioji\",\"max_commute_minutes\":51,\"sort\":\"commute\",\"limit\":20}": {
@@ -225,19 +225,19 @@
  "search {\"close_to\":{\"riverside\":23},\"layouts\":[\"2LDK\",\"1R\",\"3LDK\"],\"no_deposit\":true,\"limit\":20}": {
   "total": 19,
   "first": "TR-1884 TR-1646 TR-2482 TR-1969 TR-2430",
-  "all": "fc200f3527c79cde",
+  "all": "a756e3bdb9440ec0",
   "match": "3e46a5dd39e935df"
  },
  "search {\"pet\":\"cat\",\"max_monthly\":270000,\"limit\":20}": {
   "total": 279,
   "first": "TR-2026 TR-1938 TR-1101 TR-1512 TR-1405",
-  "all": "62fe72036aaf90bf",
+  "all": "a26fd2904ad5c7fb",
   "match": "2750efedec30491e"
  },
  "search {\"home_types\":[\"house\",\"concrete\"],\"two_floors\":false,\"limit\":20}": {
   "total": 1003,
   "first": "TR-2181 TR-1895 TR-1512 TR-2295 TR-1405",
-  "all": "706493d976c9f906",
+  "all": "5bce974c127a4b2e",
   "match": "1d3799d893c69377"
  },
  "search {\"min_bedrooms\":3,\"max_bedrooms\":3,\"areas\":[\"Yokohama\",\"Setagaya\"],\"no_deposit\":true,\"limit\":20}": {
@@ -255,25 +255,25 @@
  "search {\"near\":{\"lat\":35.60211580732139,\"lng\":139.62527701361105,\"km\":7,\"place\":\"Ueno Park\"},\"limit\":20}": {
   "total": 184,
   "first": "TR-2415 TR-1378 TR-1834 TR-2394 TR-1166",
-  "all": "678940b4c437a439",
+  "all": "02a9f4c36c457c9f",
   "match": "eab0b9853d1b273b"
  },
  "search {\"parking\":true,\"limit\":20}": {
   "total": 456,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "fb87cac85937de6c",
+  "all": "6102fc7530ff57b6",
   "match": "78539c36d3375d7f"
  },
  "search {\"max_floor\":5,\"max_bedrooms\":0,\"features\":[\"auto-lock\",\"home office nook\"],\"parking\":true,\"limit\":20}": {
   "total": 38,
   "first": "TR-1750 TR-2212 TR-1168 TR-1821 TR-1463",
-  "all": "72837cdf0e770972",
+  "all": "ebb43621c8c4283b",
   "match": "6810a169931a5d8a"
  },
  "search {\"furnished\":false,\"min_size_m2\":29,\"vibes\":[\"family\"],\"limit\":20}": {
   "total": 178,
   "first": "TR-1882 TR-2026 TR-2181 TR-1677 TR-1765",
-  "all": "c7787776324227bf",
+  "all": "5fdc6504d469e846",
   "match": "1fb4d9dd59025cbd"
  },
  "search {\"min_bedrooms\":1,\"stations\":[\"Kamata\",\"Yokohama\",\"Ueno\"],\"commute_to\":\"Omiya\",\"max_commute_minutes\":50,\"max_monthly\":260000,\"limit\":20}": {
@@ -285,13 +285,13 @@
  "search {\"vibes\":[\"green\"],\"no_deposit\":true,\"built_since\":2024,\"limit\":20}": {
   "total": 8,
   "first": "TR-1332 TR-1939 TR-1006 TR-2031 TR-2051",
-  "all": "ac23e24a2603fd45",
+  "all": "ed1a50ba49f3fc66",
   "match": "a796b4e1819d38ba"
  },
  "search {\"two_floors\":false,\"close_to\":{\"green\":12},\"limit\":20}": {
   "total": 239,
   "first": "TR-1206 TR-1292 TR-1875 TR-1091 TR-1117",
-  "all": "c5106ad4d64b3ffa",
+  "all": "9018269813bc2778",
   "match": "f99fed4497221791"
  },
  "search {\"max_floor\":3,\"max_move_in_cost\":800000,\"pet\":\"cat\",\"near\":{\"lat\":35.69629302297253,\"lng\":139.65489979651755,\"km\":1},\"commute_to\":\"Shibuya\",\"max_commute_minutes\":47,\"limit\":20}": {
@@ -303,79 +303,79 @@
  "search {\"vibes\":[\"nightlife\"],\"built_since\":2012,\"limit\":20}": {
   "total": 135,
   "first": "TR-1101 TR-2100 TR-2145 TR-2228 TR-1375",
-  "all": "a0259154672d1288",
+  "all": "76a28295ca5b16ef",
   "match": "5ac94da56eb2e317"
  },
  "search {\"close_to\":{\"shopping\":9},\"vibes\":[\"international\"],\"limit\":20}": {
   "total": 77,
   "first": "TR-1999 TR-1046 TR-1182 TR-1119 TR-2046",
-  "all": "1b1c5fae47a283a8",
+  "all": "4bb0875c867a9960",
   "match": "86d065c1231bca06"
  },
  "search {\"commute_to\":\"Ueno\",\"max_commute_minutes\":64,\"max_monthly\":70000,\"map_area\":[139.5872951932717,35.56357844620943,139.946492636716,35.8276980751846],\"limit\":20}": {
   "total": 122,
   "first": "TR-1958 TR-1971 TR-2482 TR-1639 TR-1817",
-  "all": "ee8494eb5d9ba74b",
+  "all": "1ac0e2a80f1cff06",
   "match": "740e7a94c5a29c51"
  },
  "search {\"layouts\":[\"1DK\",\"1LDK\",\"3LDK\"],\"available_by\":\"2027-03-15\",\"close_to\":{\"cafes\":28},\"max_move_in_cost\":500000,\"limit\":20}": {
   "total": 69,
   "first": "TR-1123 TR-1921 TR-1656 TR-1452 TR-1454",
-  "all": "17942e2d641d6132",
+  "all": "06db03d720cc47b5",
   "match": "3a58963ee56fc19e"
  },
  "search {\"sort\":\"best_value\",\"max_bedrooms\":3,\"features\":[\"delivery box\"],\"vibes\":[\"nightlife\"],\"limit\":20}": {
   "total": 167,
   "first": "TR-2100 TR-2145 TR-2228 TR-1375 TR-1488",
-  "all": "5606dd998acdd8d1",
+  "all": "2c9ac9a7f5b89e74",
   "match": "a9d30c042ab2663d"
  },
  "search {\"min_size_m2\":32,\"max_monthly\":210000,\"limit\":20}": {
   "total": 457,
   "first": "TR-2063 TR-1882 TR-2026 TR-1677 TR-1422",
-  "all": "c1d5cf7c89d6aa81",
+  "all": "d252395c5c6dcf55",
   "match": "a49edcbf27dfb161"
  },
  "search {\"furnished\":false,\"two_floors\":false,\"limit\":20}": {
   "total": 1301,
   "first": "TR-2181 TR-1206 TR-1895 TR-1512 TR-2295",
-  "all": "37d0c959c35d7f56",
+  "all": "882fac4cffaf2e19",
   "match": "4ffc3e0ef237bc80"
  },
  "search {\"vibes\":[\"quiet\"],\"max_floor\":3,\"min_monthly\":80000,\"layouts\":[\"4LDK\",\"3LDK\",\"1LDK\"],\"limit\":20}": {
   "total": 130,
   "first": "TR-1882 TR-2026 TR-1677 TR-1938 TR-1422",
-  "all": "40263575f71d7f17",
+  "all": "260cb5ac3046246d",
   "match": "d4f2275a6f162de5"
  },
  "search {\"max_bedrooms\":3,\"parking\":true,\"close_to\":{\"riverside\":34},\"available_by\":\"2027-01-15\",\"limit\":20}": {
   "total": 60,
   "first": "TR-1101 TR-1512 TR-2445 TR-1646 TR-1825",
-  "all": "05440aa03e4aeac4",
+  "all": "aae82640807bcf92",
   "match": "f4d29111beebdb78"
  },
  "search {\"two_floors\":false,\"no_deposit\":true,\"areas\":[\"Meguro\",\"Yokohama\"],\"limit\":20}": {
   "total": 59,
   "first": "TR-1206 TR-1943 TR-2141 TR-1452 TR-2028",
-  "all": "6d9319a1894b77d1",
+  "all": "0f3d2be53ebb80c6",
   "match": "b9707ba1d7df6b73"
  },
  "search {\"min_size_m2\":67,\"layouts\":[\"3LDK\",\"1DK\"],\"map_shape\":[[139.6,35.6],[139.8,35.62675832872046],[139.82,35.75],[139.65,35.78]],\"commute_to\":\"Tokyo\",\"max_commute_minutes\":47,\"sort\":\"commute\",\"limit\":20}": {
   "total": 10,
   "first": "TR-2173 TR-2496 TR-1426 TR-1388 TR-2145",
-  "all": "eef8bfb875378536",
+  "all": "2d4de7098ee487a2",
   "match": "297f07ea65e33740"
  },
  "search {\"built_since\":1989,\"furnished\":false,\"min_monthly\":120000,\"limit\":20}": {
   "total": 339,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "7c2136d7c89a79b1",
+  "all": "4bb91adac3a7f7d6",
   "match": "7af8ac0d3697db68"
  },
  "search {\"max_monthly\":90000,\"limit\":20}": {
   "total": 700,
   "first": "TR-1857 TR-1150 TR-1921 TR-1854 TR-1228",
-  "all": "116d1e60e8fe0032",
+  "all": "07dec6ad4fcdf279",
   "match": "1916ce3973c3fd5f"
  },
  "search {\"min_size_m2\":30,\"max_walk_minutes\":17,\"map_area\":[139.66821885528043,35.59130824117456,139.8163884975016,35.753951522633436],\"layouts\":[\"2LDK\",\"1K\",\"1DK\"],\"areas\":[\"Yokohama Naka\"],\"limit\":20}": {
@@ -387,19 +387,19 @@
  "search {\"min_bedrooms\":1,\"max_floor\":8,\"layouts\":[\"1LDK\",\"3LDK\"],\"map_area\":[139.53120625787415,35.59448828643654,139.89913958841936,35.8584873069264],\"limit\":20}": {
   "total": 180,
   "first": "TR-2295 TR-1292 TR-1488 TR-1378 TR-1047",
-  "all": "64d31f4f0eedcae3",
+  "all": "6d7e603309fefd42",
   "match": "85f9c0b673adc9e9"
  },
  "search {\"near\":{\"lat\":35.71816220784094,\"lng\":139.6613743916154,\"km\":8,\"place\":\"Ueno Park\"},\"max_walk_minutes\":7,\"areas\":[\"Western Tokyo\"],\"limit\":20}": {
   "total": 2,
   "first": "TR-1462 TR-1974",
-  "all": "371d04a424f5153a",
+  "all": "dcaf136c895a1780",
   "match": "f4c76c7ec2f23a1b"
  },
  "search {\"max_move_in_cost\":500000,\"sort\":\"monthly_high\",\"layouts\":[\"1K\"],\"limit\":20}": {
   "total": 569,
   "first": "TR-2235 TR-1706 TR-1129 TR-2219 TR-1494",
-  "all": "56656bbb1ec12a46",
+  "all": "bdee1333bc505f35",
   "match": "89e6e38c1caf5f55"
  },
  "search {\"stations\":[\"Omiya\",\"Shinjuku\"],\"areas\":[\"Yokohama\"],\"min_size_m2\":27,\"limit\":20}": {
@@ -411,25 +411,25 @@
  "search {\"furnished\":true,\"prefer\":{\"nightlife\":4,\"cheap\":4,\"green\":3},\"commute_to\":\"Tokyo\",\"max_commute_minutes\":40,\"available_by\":\"2027-02-15\",\"two_floors\":false,\"limit\":20}": {
   "total": 60,
   "first": "TR-2298 TR-1459 TR-1582 TR-1461 TR-2400",
-  "all": "5c323b93a5d88b80",
+  "all": "e52130e13e55bdff",
   "match": "077d68e034245e5c"
  },
  "search {\"pet\":\"cat\",\"max_monthly\":80000,\"map_area\":[139.5270410970319,35.54715654426254,139.77899270160123,35.706706671435384],\"near\":{\"lat\":35.66786968983943,\"lng\":139.60955751212313,\"km\":8,\"place\":\"Ueno Park\"},\"limit\":20}": {
   "total": 13,
   "first": "TR-2423 TR-1411 TR-2425 TR-2174 TR-1628",
-  "all": "5c4885a8ae885f58",
+  "all": "d1098bc2ffd7e05a",
   "match": "ac79487ab57fd2c3"
  },
  "search {\"furnished\":true,\"layouts\":[\"1LDK\",\"1LDK\",\"1LDK\"],\"max_move_in_cost\":800000,\"two_floors\":false,\"built_since\":2018,\"limit\":20}": {
   "total": 3,
   "first": "TR-1955 TR-1515 TR-2051",
-  "all": "e1f29144d69a7002",
+  "all": "6b5ca6e9598bbecf",
   "match": "d65becc541e2ee18"
  },
  "search {\"available_by\":\"2027-02-15\",\"min_bedrooms\":0,\"built_since\":1992,\"limit\":20}": {
   "total": 1047,
   "first": "TR-1882 TR-1422 TR-2181 TR-1677 TR-1765",
-  "all": "fdc2e03409be8d08",
+  "all": "0cfb32e58a1ab7ab",
   "match": "adae106e1cac7bd6"
  },
  "search {\"stations\":[\"Chiba\"],\"limit\":20}": {
@@ -441,25 +441,25 @@
  "search {\"max_bedrooms\":1,\"map_area\":[139.51047928906047,35.56759496028535,139.79621356381102,35.78840484816581],\"areas\":[\"Yokohama\"],\"limit\":20}": {
   "total": 2,
   "first": "TR-2241 TR-1903",
-  "all": "6ab2020ddb1927b6",
+  "all": "8714bdff28b1f526",
   "match": "3d1e52b21a2ae456"
  },
  "search {\"pet\":\"dog\",\"no_deposit\":true,\"min_size_m2\":29,\"limit\":20}": {
   "total": 24,
   "first": "TR-1206 TR-2259 TR-1943 TR-2263 TR-2156",
-  "all": "e08e3fe5165b2eef",
+  "all": "9702c50172a1260f",
   "match": "6c0e8d6647866962"
  },
  "search {\"max_walk_minutes\":13,\"min_monthly\":50000,\"min_bedrooms\":2,\"limit\":20}": {
   "total": 177,
   "first": "TR-2063 TR-1882 TR-2181 TR-2026 TR-1422",
-  "all": "6eadd4ed0653e7b9",
+  "all": "2cbf853b09efe7ff",
   "match": "6ae15cbda80c7d04"
  },
  "search {\"max_monthly\":70000,\"map_area\":[139.58418953567744,35.54718947671354,139.90116876545363,35.775217189518735],\"limit\":20}": {
   "total": 82,
   "first": "TR-1639 TR-1958 TR-1936 TR-2381 TR-1517",
-  "all": "711276a7c131394a",
+  "all": "754980fa5b290ce5",
   "match": "99511d30b6003656"
  },
  "search {\"sort\":\"size_large\",\"near\":{\"lat\":35.62123928676592,\"lng\":139.78013536636718,\"km\":1,\"place\":\"Ueno Park\"},\"limit\":20}": {
@@ -471,67 +471,67 @@
  "search {\"parking\":true,\"min_monthly\":80000,\"max_bedrooms\":0,\"available_by\":\"2027-04-15\",\"limit\":20}": {
   "total": 103,
   "first": "TR-1168 TR-1028 TR-1821 TR-2114 TR-1500",
-  "all": "16d42d89663da6aa",
+  "all": "2e83be2b902763e9",
   "match": "a192c3396e05e0b7"
  },
  "search {\"min_bedrooms\":1,\"limit\":20}": {
   "total": 580,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "65e82c2e3bef0616",
+  "all": "7ffc1d3af2edd1a9",
   "match": "a8a2064fe04f8473"
  },
  "search {\"max_walk_minutes\":14,\"map_area\":[139.52062633279712,35.598170991730875,139.7758301010821,35.802320380434395],\"built_since\":1982,\"limit\":20}": {
   "total": 619,
   "first": "TR-1292 TR-1834 TR-2421 TR-1378 TR-2145",
-  "all": "667d6300d7cfb535",
+  "all": "524f707d870c4257",
   "match": "4a9fca53dbba6ae1"
  },
  "search {\"min_size_m2\":57,\"sort\":\"move_in_low\",\"prefer\":{\"green\":4},\"no_key_money\":true,\"limit\":20}": {
   "total": 74,
   "first": "TR-1292 TR-2018 TR-1090 TR-1233 TR-1117",
-  "all": "afad482a9c6c2e5e",
+  "all": "582771cb17f56a32",
   "match": "354a5385971b51be"
  },
  "search {\"map_area\":[139.64485194142907,35.57100123241544,139.9355076942593,35.87638731838204],\"limit\":20}": {
   "total": 765,
   "first": "TR-2026 TR-2415 TR-2295 TR-2100 TR-2421",
-  "all": "842f1f8d28aa3928",
+  "all": "f5958aee3b68c035",
   "match": "db652b52b6210de5"
  },
  "search {\"stations\":[\"Shibuya\",\"Shibuya\"],\"sort\":\"move_in_low\",\"limit\":20}": {
   "total": 2,
   "first": "TR-1438 TR-2327",
-  "all": "db5fd82a72f87cc1",
+  "all": "58d2b2b3c427aa80",
   "match": "adc284e1f5ab5f92"
  },
  "search {\"pet\":\"dog\",\"furnished\":false,\"parking\":true,\"limit\":20}": {
   "total": 93,
   "first": "TR-2026 TR-1765 TR-1101 TR-1378 TR-2100",
-  "all": "db37ea9bee588184",
+  "all": "26289f8469ac1233",
   "match": "8ec887cd1432553f"
  },
  "search {\"areas\":[\"Chiba\",\"Meguro\"],\"map_shape\":[[139.6,35.6],[139.8,35.616822277277244],[139.82,35.75],[139.65,35.78]],\"map_area\":[139.5241180662997,35.5021854453953,139.82695093117655,35.789875480690974],\"limit\":20}": {
   "total": 39,
   "first": "TR-1787 TR-1957 TR-1035 TR-1007 TR-1048",
-  "all": "741f403aeaeb4173",
+  "all": "431b7df54cc7a46a",
   "match": "cf31a4fcb7130e74"
  },
  "search {\"commute_to\":\"Omiya\",\"max_commute_minutes\":42,\"two_floors\":false,\"built_since\":1997,\"sort\":\"commute\",\"limit\":20}": {
   "total": 81,
   "first": "TR-2042 TR-1245 TR-1654 TR-1590 TR-1254",
-  "all": "67ebbbd4f6af7575",
+  "all": "4e985750696a12c7",
   "match": "cbf3d5107797f644"
  },
  "search {\"max_floor\":8,\"parking\":true,\"commute_to\":\"Chiba\",\"max_commute_minutes\":45,\"prefer\":{\"shopping\":5,\"international\":4},\"limit\":20}": {
   "total": 26,
   "first": "TR-2448 TR-1078 TR-2204 TR-2062 TR-1384",
-  "all": "516173a66c662fe5",
+  "all": "ff647387415ffa33",
   "match": "2a176af607244775"
  },
  "search {\"sort\":\"walk_short\",\"home_types\":[\"concrete\"],\"near\":{\"lat\":35.71994143156335,\"lng\":139.72876059263945,\"km\":2},\"prefer\":{\"international\":4,\"new\":1},\"max_move_in_cost\":1200000,\"limit\":20}": {
   "total": 26,
   "first": "TR-1738 TR-1726 TR-1682 TR-1202 TR-1218",
-  "all": "450cf002e16d872d",
+  "all": "a4877c24048e281a",
   "match": "ed4f82149434595e"
  },
  "search {\"max_bedrooms\":0,\"close_to\":{\"shopping\":6},\"pet\":\"cat\",\"home_types\":[\"wood\"],\"limit\":20}": {
@@ -543,25 +543,25 @@
  "search {\"two_floors\":false,\"sort\":\"monthly_low\",\"map_area\":[139.52893798560837,35.57507191123441,139.8861143933609,35.735277141090485],\"areas\":[\"Kawasaki\"],\"available_by\":\"2027-03-15\",\"limit\":20}": {
   "total": 40,
   "first": "TR-2069 TR-1790 TR-1867 TR-1936 TR-1517",
-  "all": "7af1033863eb0b0c",
+  "all": "5fe50927437f9fd2",
   "match": "d4c8f7d571958bdd"
  },
  "search {\"sort\":\"best_value\",\"pet\":\"cat\",\"map_shape\":[[139.6,35.6],[139.8,35.60987660532119],[139.82,35.75],[139.65,35.78]],\"max_monthly\":170000,\"limit\":20}": {
   "total": 76,
   "first": "TR-1124 TR-1797 TR-2352 TR-1186 TR-1666",
-  "all": "7ba01555ae91eee5",
+  "all": "49d6744c7e55a9ee",
   "match": "b9a4fdfa1d60c4c4"
  },
  "search {\"map_shape\":[[139.6,35.6],[139.8,35.62872863531811],[139.82,35.75],[139.65,35.78]],\"min_size_m2\":35,\"map_area\":[139.52446219217964,35.58881640082691,139.8193258165382,35.78043187905103],\"max_floor\":7,\"vibes\":[\"family\"],\"limit\":20}": {
   "total": 12,
   "first": "TR-1787 TR-1957 TR-1883 TR-1035 TR-1534",
-  "all": "df2f7e415f5d02fb",
+  "all": "c445b10cc4141881",
   "match": "053e1f104a803440"
  },
  "search {\"map_shape\":[[139.6,35.6],[139.8,35.619269029493445],[139.82,35.75],[139.65,35.78]],\"max_bedrooms\":2,\"no_deposit\":true,\"limit\":20}": {
   "total": 119,
   "first": "TR-1119 TR-1146 TR-2386 TR-1267 TR-1906",
-  "all": "a3ff653fb40e8d9e",
+  "all": "ee257f7779f5b92e",
   "match": "ef92bc3bf69a0580"
  },
  "search {\"commute_to\":\"Kichijoji\",\"max_commute_minutes\":16,\"features\":[\"balcony\"],\"pet\":\"dog\",\"map_shape\":[[139.6,35.6],[139.8,35.64341961983592],[139.82,35.75],[139.65,35.78]],\"limit\":20}": {
@@ -579,13 +579,13 @@
  "search {\"available_by\":\"2027-02-15\",\"layouts\":[\"1R\",\"1DK\",\"1R\"],\"no_deposit\":true,\"limit\":20}": {
   "total": 92,
   "first": "TR-1719 TR-2140 TR-1558 TR-1714 TR-1666",
-  "all": "a9690947cc8bfb8f",
+  "all": "6351e83aaefa0081",
   "match": "78051a7003dfdaf7"
  },
  "search {\"sort\":\"monthly_high\",\"close_to\":{\"riverside\":33},\"map_shape\":[[139.6,35.6],[139.8,35.610751719900875],[139.82,35.75],[139.65,35.78]],\"limit\":20}": {
   "total": 109,
   "first": "TR-2173 TR-1663 TR-1388 TR-1579 TR-2382",
-  "all": "f32e729afa89679d",
+  "all": "6fb2df1bb81f5dbe",
   "match": "0f8bf8e9d98c93ea"
  },
  "search {\"areas\":[\"kohoku\"],\"pet\":\"cat\",\"prefer\":{\"cheap\":3,\"cafes\":2,\"spacious\":5},\"max_walk_minutes\":5,\"close_to\":{\"nightlife\":12},\"limit\":20}": {
@@ -597,25 +597,25 @@
  "search {\"vibes\":[\"international\"],\"limit\":20}": {
   "total": 221,
   "first": "TR-2100 TR-2421 TR-1375 TR-2005 TR-1999",
-  "all": "5aaea3828bdf8163",
+  "all": "b71c263804fe2fdf",
   "match": "8e3c4e0b08e115a3"
  },
  "search {\"near\":{\"lat\":35.61676973901922,\"lng\":139.63953035869636,\"km\":3},\"no_deposit\":true,\"limit\":20}": {
   "total": 11,
   "first": "TR-1119 TR-1699 TR-1359 TR-1628 TR-2269",
-  "all": "92ebafd05e55dd5a",
+  "all": "531aec9fb471d2a8",
   "match": "ef0dfb5f1ac4a6a2"
  },
  "search {\"max_floor\":5,\"prefer\":{\"cafes\":2,\"riverside\":1},\"furnished\":true,\"map_area\":[139.67759682950563,35.54474471940193,139.78215911760927,35.78009797867387],\"limit\":20}": {
   "total": 34,
   "first": "TR-2347 TR-2400 TR-2424 TR-1370 TR-2080",
-  "all": "14b3f3967cb32d78",
+  "all": "74a217f9e81b43c1",
   "match": "e6ddf98b0b974b29"
  },
  "search {\"max_floor\":1,\"prefer\":{\"cheap\":1},\"limit\":20}": {
   "total": 473,
   "first": "TR-1472 TR-2260 TR-2360 TR-1873 TR-1135",
-  "all": "746ecac2ef25df2e",
+  "all": "90a327bcc9be5fcc",
   "match": "bf7a998792e2cf00"
  },
  "search {\"layouts\":[\"3LDK\",\"2LDK\",\"1LDK\"],\"no_key_money\":true,\"pet\":\"dog\",\"max_monthly\":80000,\"limit\":20}": {
@@ -627,13 +627,13 @@
  "search {\"min_size_m2\":37,\"limit\":20}": {
   "total": 441,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "19cc9da2fb7e1edf",
+  "all": "f0ff5ff6419964c5",
   "match": "e6a1e527d2634645"
  },
  "search {\"close_to\":{\"green\":13},\"max_floor\":4,\"limit\":20}": {
   "total": 239,
   "first": "TR-1206 TR-1292 TR-1875 TR-1378 TR-1117",
-  "all": "726d9b6c980398c2",
+  "all": "97a68c8fa8981688",
   "match": "31779ee8ef8a81f9"
  },
  "search {\"max_move_in_cost\":200000,\"min_bedrooms\":1,\"layouts\":[\"1DK\",\"2LDK\"],\"areas\":[\"Saitama\"],\"limit\":20}": {
@@ -657,13 +657,13 @@
  "search {\"vibes\":[\"riverside\"],\"two_floors\":false,\"close_to\":{\"cafes\":16},\"max_walk_minutes\":11,\"limit\":20}": {
   "total": 53,
   "first": "TR-1046 TR-2382 TR-1395 TR-1716 TR-2328",
-  "all": "178e97d4395060b9",
+  "all": "5532e7b2e4d05910",
   "match": "d2a6974f4c0706ef"
  },
  "search {\"areas\":[\"Urayasu\",\"Meguro\"],\"max_monthly\":260000,\"max_walk_minutes\":16,\"limit\":20}": {
   "total": 44,
   "first": "TR-1957 TR-1787 TR-1678 TR-1048 TR-1007",
-  "all": "dcbbb00501929c94",
+  "all": "316cc874de56b757",
   "match": "e4d946e0de13d58a"
  },
  "search {\"parking\":true,\"stations\":[\"Kamata\",\"Kamata\"],\"limit\":20}": {
@@ -687,13 +687,13 @@
  "search {\"areas\":[\"Setagaya\"],\"home_types\":[\"wood\",\"house\"],\"two_floors\":false,\"sort\":\"walk_short\",\"limit\":20}": {
   "total": 31,
   "first": "TR-2280 TR-1461 TR-1197 TR-2043 TR-1781",
-  "all": "5998df0f68e7e6fb",
+  "all": "6f2fbe7ce0dba5cb",
   "match": "06933d0defeeada9"
  },
  "search {\"home_types\":[\"concrete\"],\"limit\":20}": {
   "total": 1019,
   "first": "TR-2181 TR-1895 TR-1512 TR-2295 TR-1405",
-  "all": "0289ee21e67c9354",
+  "all": "4dfbce34b5411168",
   "match": "ba98a10e5496619c"
  },
  "search {\"built_since\":1982,\"stations\":[\"Ueno\"],\"pet\":\"dog\",\"limit\":20}": {
@@ -705,7 +705,7 @@
  "search {\"no_key_money\":true,\"close_to\":{\"riverside\":13},\"max_monthly\":170000,\"min_bedrooms\":0,\"limit\":20}": {
   "total": 123,
   "first": "TR-2063 TR-1512 TR-2445 TR-2204 TR-1930",
-  "all": "660d9d0cc00abc5e",
+  "all": "a2067c4a7b2e4271",
   "match": "157c90fa8f5de5c6"
  },
  "search {\"stations\":[\"Yokohama\"],\"features\":[\"separate bath and toilet\",\"home office nook\"],\"home_types\":[\"wood\",\"wood\"],\"map_area\":[139.59767167093233,35.541862264252266,139.84457859126852,35.727266041720284],\"limit\":20}": {
@@ -717,19 +717,19 @@
  "search {\"max_monthly\":100000,\"stations\":[\"Chiba\",\"Kichijoji\",\"Chiba\"],\"limit\":20}": {
   "total": 1,
   "first": "TR-2265",
-  "all": "c5de063593be88ba",
+  "all": "8b6ca827f2c79d4b",
   "match": "1e56dd15d6a24053"
  },
  "search {\"pet\":\"dog\",\"no_deposit\":true,\"max_walk_minutes\":5,\"limit\":20}": {
   "total": 30,
   "first": "TR-1206 TR-2140 TR-2259 TR-1327 TR-1821",
-  "all": "bb1986868f432ab8",
+  "all": "08f427453dd7d983",
   "match": "a0064efb2ede4fdb"
  },
  "search {\"max_move_in_cost\":900000,\"max_monthly\":180000,\"built_since\":1993,\"vibes\":[\"green\"],\"furnished\":true,\"limit\":20}": {
   "total": 13,
   "first": "TR-2168 TR-1106 TR-1050 TR-1877 TR-1623",
-  "all": "0eac35c43b21098b",
+  "all": "7b9f8e7e8fd8f415",
   "match": "b15248c5c44ff9a9"
  },
  "search {\"areas\":[\"Meguro\"],\"features\":[\"balcony\"],\"stations\":[\"Ueno\",\"Yokohama\",\"Omiya\"],\"pet\":\"cat\",\"limit\":20}": {
@@ -741,61 +741,61 @@
  "search {\"built_since\":2013,\"max_move_in_cost\":1000000,\"limit\":20}": {
   "total": 361,
   "first": "TR-2026 TR-1938 TR-1669 TR-1101 TR-1567",
-  "all": "12af065b732f908e",
+  "all": "3df79ea7dcc695ff",
   "match": "6f2898bb88b2edfb"
  },
  "search {\"min_monthly\":70000,\"close_to\":{\"old-town\":10},\"two_floors\":false,\"limit\":20}": {
   "total": 128,
   "first": "TR-1896 TR-2359 TR-2382 TR-1072 TR-1395",
-  "all": "f69718d832f5f45e",
+  "all": "df6ed62b3fda8dc4",
   "match": "960a4bf773391c6c"
  },
  "search {\"home_types\":[\"house\",\"concrete\"],\"limit\":20}": {
   "total": 1069,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "babd15a1f8949bcf",
+  "all": "18822f1a2a48e1dd",
   "match": "7d35776aea6e33f3"
  },
  "search {\"parking\":true,\"built_since\":1991,\"no_deposit\":true,\"limit\":20}": {
   "total": 107,
   "first": "TR-1895 TR-2432 TR-2199 TR-1943 TR-2141",
-  "all": "c2a4ae42ccf1f907",
+  "all": "58bf1a28b5a5644a",
   "match": "5fbbe555033b712b"
  },
  "search {\"features\":[\"bike parking\"],\"limit\":20}": {
   "total": 851,
   "first": "TR-2181 TR-1206 TR-1895 TR-2295 TR-1405",
-  "all": "edc91fa158087e41",
+  "all": "0f217580f7240747",
   "match": "d6edabf4aa45364a"
  },
  "search {\"min_monthly\":50000,\"available_by\":\"2027-04-15\",\"commute_to\":\"Otemachi\",\"max_commute_minutes\":45,\"limit\":20}": {
   "total": 775,
   "first": "TR-1715 TR-1999 TR-1426 TR-1678 TR-2421",
-  "all": "b6efd66137e4b5b7",
+  "all": "f746d52046c3bff8",
   "match": "4e4046f4294bb551"
  },
  "search {\"min_bedrooms\":2,\"max_floor\":5,\"near\":{\"lat\":35.66957821423421,\"lng\":139.7866209327709,\"km\":8,\"place\":\"Ueno Park\"},\"available_by\":\"2027-02-15\",\"limit\":20}": {
   "total": 23,
   "first": "TR-1999 TR-2204 TR-1715 TR-2146 TR-2359",
-  "all": "087e4f40c9a4d070",
+  "all": "62daf630bf8a569a",
   "match": "3320c54a34983439"
  },
  "search {\"sort\":\"monthly_low\",\"close_to\":{\"international\":9},\"near\":{\"lat\":35.63385045649484,\"lng\":139.7172965505626,\"km\":1},\"features\":[\"elevator\"],\"limit\":20}": {
   "total": 5,
   "first": "TR-2305 TR-2387 TR-2258 TR-1729 TR-1158",
-  "all": "ce476fad899d4e9b",
+  "all": "98c03b03721c9f91",
   "match": "ab5523eb730328b1"
  },
  "search {\"built_since\":2023,\"no_deposit\":true,\"limit\":20}": {
   "total": 32,
   "first": "TR-2288 TR-2365 TR-1955 TR-1133 TR-1205",
-  "all": "2a7a3c6ac9c7e7e0",
+  "all": "91d7f1d694497684",
   "match": "f6cfa2c7e92a4b9e"
  },
  "search {\"max_bedrooms\":0,\"commute_to\":\"Shinjuku\",\"min_bedrooms\":0,\"min_size_m2\":21,\"sort\":\"commute\",\"limit\":20}": {
   "total": 673,
   "first": "TR-2183 TR-1201 TR-1798 TR-1440 TR-1306",
-  "all": "99017c99b983a730",
+  "all": "6f0c66b2721c18bf",
   "match": "998b99d799379a29"
  },
  "search {\"min_monthly\":90000,\"no_deposit\":true,\"layouts\":[\"4LDK\"],\"limit\":20}": {
@@ -807,115 +807,115 @@
  "search {\"parking\":true,\"max_walk_minutes\":14,\"limit\":20}": {
   "total": 413,
   "first": "TR-2181 TR-2063 TR-1882 TR-1512 TR-2415",
-  "all": "fe1408abdb9737bf",
+  "all": "adb043f7c53f6231",
   "match": "4e0f9eb50cdbb6e3"
  },
  "search {\"areas\":[\"Shibuya-ku\"],\"limit\":20}": {
   "total": 18,
   "first": "TR-1370 TR-1453 TR-1132 TR-1021 TR-1025",
-  "all": "b77d3317ac2e998d",
+  "all": "bebe183da1e4d267",
   "match": "95a969789c48cb69"
  },
  "search {\"min_bedrooms\":2,\"limit\":20}": {
   "total": 213,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "b8b260e6314e4d05",
+  "all": "554ec6b64ec8d31b",
   "match": "2e167f02dbe49cb2"
  },
  "search {\"available_by\":\"2027-04-15\",\"max_bedrooms\":0,\"map_shape\":[[139.6,35.6],[139.8,35.60899661659496],[139.82,35.75],[139.65,35.78]],\"commute_to\":\"Otemachi\",\"max_commute_minutes\":46,\"limit\":20}": {
   "total": 329,
   "first": "TR-2233 TR-1779 TR-2397 TR-1294 TR-1717",
-  "all": "354a7716e38a2300",
+  "all": "d875b3a0740631bb",
   "match": "c9706c3011cd2e89"
  },
  "search {\"max_monthly\":160000,\"vibes\":[\"international\"],\"min_size_m2\":54,\"map_area\":[139.6054930329323,35.5782793699298,139.7758699764032,35.80290413640439],\"limit\":20}": {
   "total": 1,
   "first": "TR-2421",
-  "all": "b6d92412563fe4cf",
+  "all": "c0f3bfdc4997bcf5",
   "match": "5a88cd5502696b0d"
  },
  "search {\"vibes\":[\"nightlife\"],\"no_key_money\":true,\"home_types\":[\"wood\",\"concrete\"],\"limit\":20}": {
   "total": 230,
   "first": "TR-1405 TR-1488 TR-2379 TR-1128 TR-2204",
-  "all": "ebaa6ab70f8e3cac",
+  "all": "6b156fbb9c9e2a84",
   "match": "d3cd6e7636ab4fa6"
  },
  "search {\"features\":[\"bike parking\"],\"min_bedrooms\":3,\"min_monthly\":80000,\"built_since\":2013,\"limit\":20}": {
   "total": 7,
   "first": "TR-2295 TR-1047 TR-2145 TR-1978 TR-2228",
-  "all": "20f6c22dac6850d6",
+  "all": "933cd0c94db47cf4",
   "match": "4a5e46e5a26cb4c1"
  },
  "search {\"near\":{\"lat\":35.68863583598286,\"lng\":139.60897154211997,\"km\":7,\"place\":\"Ueno Park\"},\"limit\":20}": {
   "total": 208,
   "first": "TR-1292 TR-1378 TR-1252 TR-2421 TR-1834",
-  "all": "01d2b92d25fea6a1",
+  "all": "f9453b0ad7205e2e",
   "match": "1fa0127c5cdae01b"
  },
  "search {\"close_to\":{\"cafes\":21},\"two_floors\":true,\"limit\":20}": {
   "total": 16,
   "first": "TR-1669 TR-1378 TR-1228 TR-1470 TR-1151",
-  "all": "f6a08bb10376ae84",
+  "all": "a86b771e15ed2a7c",
   "match": "e01705aad1c2d369"
  },
  "search {\"home_types\":[\"wood\"],\"limit\":20}": {
   "total": 431,
   "first": "TR-1206 TR-1567 TR-1983 TR-1857 TR-1504",
-  "all": "37718d6ed158a345",
+  "all": "32e03132d09f40c7",
   "match": "3db5de2a6b69a44d"
  },
  "search {\"layouts\":[\"1K\",\"1LDK\"],\"commute_to\":\"Kichijoji\",\"max_walk_minutes\":4,\"two_floors\":false,\"limit\":20}": {
   "total": 294,
   "first": "TR-1921 TR-1885 TR-1235 TR-1499 TR-1574",
-  "all": "c6826349a04c110b",
+  "all": "26a4d692d3cab3d9",
   "match": "fb9c2a7423179a0d"
  },
  "search {\"min_size_m2\":72,\"near\":{\"lat\":35.71576226227917,\"lng\":139.77248760215005,\"km\":6,\"place\":\"Ueno Park\"},\"sort\":\"monthly_low\",\"limit\":20}": {
   "total": 3,
   "first": "TR-1426 TR-2382 TR-1715",
-  "all": "1f41e2c1482b4f1c",
+  "all": "a8fb3bfd8813f25a",
   "match": "3e12bcde65a2a2be"
  },
  "search {\"max_monthly\":250000,\"min_monthly\":110000,\"limit\":20}": {
   "total": 502,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "364f194fc90cdc71",
+  "all": "a4df78e93cc4fd8e",
   "match": "504f87fb84008408"
  },
  "search {\"no_key_money\":true,\"map_area\":[139.50777658224106,35.55598008136731,139.92243126565592,35.840643904143946],\"available_by\":\"2027-02-15\",\"limit\":20}": {
   "total": 374,
   "first": "TR-1882 TR-2415 TR-1292 TR-2421 TR-1252",
-  "all": "729cb9f87868a632",
+  "all": "ba0f08b07911e502",
   "match": "e384079625680d10"
  },
  "search {\"max_move_in_cost\":1200000,\"vibes\":[\"nightlife\"],\"features\":[\"home office nook\",\"delivery box\"],\"limit\":20}": {
   "total": 56,
   "first": "TR-2100 TR-1046 TR-2382 TR-2212 TR-1147",
-  "all": "57414fd05b2464fb",
+  "all": "d8aee4fdceab36be",
   "match": "dbb2cdda1f83f824"
  },
  "search {\"no_key_money\":true,\"map_area\":[139.624046857981,35.52101393183693,139.82913236888126,35.7840420145262],\"home_types\":[\"wood\"],\"max_floor\":4,\"limit\":20}": {
   "total": 66,
   "first": "TR-1504 TR-2487 TR-1787 TR-1957 TR-1698",
-  "all": "dec948d4fc657a92",
+  "all": "6efe6964f421f06d",
   "match": "54e2cc766d1e2d1a"
  },
  "search {\"areas\":[\"Yokohama Naka\",\"Western Tokyo\"],\"commute_to\":\"Shinjuku\",\"max_commute_minutes\":38,\"sort\":\"commute\",\"limit\":20}": {
   "total": 53,
   "first": "TR-2390 TR-2428 TR-2182 TR-2205 TR-2423",
-  "all": "2a7a6004293c6784",
+  "all": "b790614c7c306718",
   "match": "a73aa2a5184625c5"
  },
  "search {\"two_floors\":true,\"limit\":20}": {
   "total": 70,
   "first": "TR-1882 TR-2063 TR-2026 TR-1677 TR-1938",
-  "all": "7e76689f399bb3f1",
+  "all": "5239392c2994687c",
   "match": "915343a637e091d3"
  },
  "search {\"max_move_in_cost\":500000,\"limit\":20}": {
   "total": 1023,
   "first": "TR-1938 TR-1669 TR-1895 TR-1512 TR-1405",
-  "all": "ff55bb0732fa99a2",
+  "all": "a7de94bff60af489",
   "match": "728b85e8b2a7d1ff"
  },
  "search {\"layouts\":[\"1LDK\",\"1R\"],\"map_area\":[139.59173132325523,35.5579141061753,139.847580977669,35.80612676164135],\"min_bedrooms\":0,\"limit\":20}": {
@@ -927,37 +927,37 @@
  "search {\"near\":{\"lat\":35.691110525804106,\"lng\":139.67250665510073,\"km\":1},\"min_monthly\":50000,\"prefer\":{\"short_walk\":1,\"green\":3},\"pet\":\"cat\",\"home_types\":[\"concrete\"],\"limit\":20}": {
   "total": 3,
   "first": "TR-1033 TR-2192 TR-1450",
-  "all": "c18cae1036261f42",
+  "all": "ceb48802b9c77b91",
   "match": "0c4ba52d4f435996"
  },
  "search {\"pet\":\"dog\",\"commute_to\":\"Ueno\",\"available_by\":\"2027-01-15\",\"max_walk_minutes\":7,\"areas\":[\"Western Tokyo\",\"kohoku\"],\"limit\":20}": {
   "total": 8,
   "first": "TR-2437 TR-1161 TR-1054 TR-1799 TR-1022",
-  "all": "cddfaedee91ab7c0",
+  "all": "ea8242201766aa95",
   "match": "d8beeaeb0cca7ee9"
  },
  "search {\"pet\":\"cat\",\"min_size_m2\":22,\"limit\":20}": {
   "total": 225,
   "first": "TR-2026 TR-1938 TR-1101 TR-1512 TR-1405",
-  "all": "57d313c1a1b65b8a",
+  "all": "9b0da327095aeb9d",
   "match": "c9ba8413c07f4b96"
  },
  "search {\"built_since\":1982,\"limit\":20}": {
   "total": 1445,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "8800b91cd2793113",
+  "all": "322d54258b6c79d3",
   "match": "23abed3645ffdbe5"
  },
  "search {\"two_floors\":false,\"limit\":20}": {
   "total": 1430,
   "first": "TR-2181 TR-1206 TR-1895 TR-1512 TR-2295",
-  "all": "d2596e4dfaeea2d2",
+  "all": "811ee8bc087263b7",
   "match": "2538d561d479bd05"
  },
  "search {\"parking\":true,\"max_monthly\":230000,\"map_area\":[139.63749242727644,35.57482519918121,139.7934930726886,35.763486744668334],\"limit\":20}": {
   "total": 84,
   "first": "TR-2415 TR-2421 TR-1470 TR-2232 TR-1267",
-  "all": "e6c401f01f02532c",
+  "all": "1e1587d4b54dfcfe",
   "match": "70da03d0bace73d9"
  },
  "search {\"close_to\":{\"international\":7},\"areas\":[\"Kawasaki\",\"Western Tokyo\"],\"max_bedrooms\":2,\"max_move_in_cost\":1100000,\"limit\":20}": {
@@ -969,13 +969,13 @@
  "search {\"built_since\":2012,\"min_bedrooms\":0,\"min_monthly\":140000,\"home_types\":[\"concrete\",\"wood\"],\"limit\":20}": {
   "total": 104,
   "first": "TR-2181 TR-2295 TR-2100 TR-1047 TR-2145",
-  "all": "804cb617d49d2802",
+  "all": "1641ec2fbe999d42",
   "match": "afe16a8e6b5495cf"
  },
  "search {\"min_bedrooms\":3,\"max_floor\":2,\"limit\":20}": {
   "total": 57,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "1af26e66f99a771d",
+  "all": "54af4bba5ee204a6",
   "match": "82f61955155fd67d"
  },
  "search {\"vibes\":[\"nightlife\"],\"two_floors\":true,\"stations\":[\"Kamata\",\"Chiba\"],\"no_deposit\":true,\"limit\":20}": {
@@ -987,73 +987,73 @@
  "search {\"pet\":\"dog\",\"limit\":20}": {
   "total": 294,
   "first": "TR-2026 TR-1765 TR-1101 TR-1206 TR-1378",
-  "all": "a7ea2a40f072d790",
+  "all": "dc7a9fe820283ff9",
   "match": "6fb1124f6b35482d"
  },
  "search {\"features\":[\"balcony\",\"balcony\"],\"layouts\":[\"3LDK\",\"1R\"],\"no_deposit\":true,\"vibes\":[\"green\"],\"limit\":20}": {
   "total": 5,
   "first": "TR-1292 TR-1564 TR-1939 TR-2031 TR-2136",
-  "all": "88bee1f22896d6ad",
+  "all": "4ebdde871343362d",
   "match": "97b31eadaf64a435"
  },
  "search {\"home_types\":[\"wood\",\"concrete\"],\"two_floors\":false,\"map_shape\":[[139.6,35.6],[139.8,35.638101814349646],[139.82,35.75],[139.65,35.78]],\"available_by\":\"2027-02-15\",\"limit\":20}": {
   "total": 402,
   "first": "TR-1834 TR-2145 TR-2209 TR-1466 TR-2382",
-  "all": "bb2364423d47a1ba",
+  "all": "1a503826c7c1b1a4",
   "match": "dd474c5489c006d3"
  },
  "search {\"layouts\":[\"2LDK\",\"2LDK\",\"2LDK\"],\"available_by\":\"2027-02-15\",\"no_deposit\":true,\"map_shape\":[[139.6,35.6],[139.8,35.6023272337974],[139.82,35.75],[139.65,35.78]],\"pet\":\"cat\",\"limit\":20}": {
   "total": 1,
   "first": "TR-2329",
-  "all": "cef4c57bd7e39f36",
+  "all": "41019e4b31e3cec9",
   "match": "19f058b1e67ec0e3"
  },
  "search {\"sort\":\"monthly_low\",\"no_key_money\":true,\"built_since\":1997,\"max_floor\":3,\"stations\":[\"Shinjuku\",\"Yokohama\",\"Tokyo\"],\"limit\":20}": {
   "total": 1,
   "first": "TR-1046",
-  "all": "73c16653652d32da",
+  "all": "e7a0a7b5bcdf16fe",
   "match": "4d07b942ae44636b"
  },
  "search {\"near\":{\"lat\":35.622697422339115,\"lng\":139.71343615604565,\"km\":3},\"no_key_money\":true,\"max_monthly\":130000,\"limit\":20}": {
   "total": 20,
   "first": "TR-1787 TR-1957 TR-2007 TR-1524 TR-1456",
-  "all": "2beed1e066116a88",
+  "all": "7fc18d51cfdded93",
   "match": "823abaf7b0f7a9ad"
  },
  "search {\"parking\":true,\"layouts\":[\"2LDK\"],\"limit\":20}": {
   "total": 55,
   "first": "TR-1512 TR-2005 TR-2319 TR-2199 TR-1943",
-  "all": "5d66e1d3efa86a84",
+  "all": "59ff2db5264d9e45",
   "match": "7e2c12151c1e2a07"
  },
  "search {\"vibes\":[\"family\"],\"max_move_in_cost\":700000,\"home_types\":[\"concrete\",\"concrete\"],\"no_key_money\":true,\"max_bedrooms\":2,\"limit\":20}": {
   "total": 111,
   "first": "TR-1512 TR-2005 TR-1943 TR-2484 TR-2204",
-  "all": "eac0df2667f2bfc2",
+  "all": "690ea8b93c74836b",
   "match": "b184b4aae94e85d5"
  },
  "search {\"areas\":[\"Urayasu\"],\"two_floors\":false,\"built_since\":1996,\"limit\":20}": {
   "total": 5,
   "first": "TR-1321 TR-2448 TR-1621 TR-2112 TR-1912",
-  "all": "324ba1966fc9db45",
+  "all": "9f2d4cd364fa818f",
   "match": "7e2ecb00190552be"
  },
  "search {\"min_monthly\":100000,\"sort\":\"walk_short\",\"limit\":20}": {
   "total": 651,
   "first": "TR-1896 TR-2451 TR-1942 TR-1182 TR-1140",
-  "all": "e2c2601fa7fc7134",
+  "all": "074604f27b1bbcbf",
   "match": "2744f2972c4d3d28"
  },
  "search {\"min_size_m2\":34,\"limit\":20}": {
   "total": 493,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "a7526caf1d49f33b",
+  "all": "10f66b10c387cf0d",
   "match": "84446b7a4de9fec6"
  },
  "search {\"layouts\":[\"3LDK\",\"1LDK\",\"2LDK\"],\"areas\":[\"Shibuya-ku\"],\"limit\":20}": {
   "total": 3,
   "first": "TR-1370 TR-1132 TR-1025",
-  "all": "e72489d3db263ea6",
+  "all": "7ef667e6faf809de",
   "match": "7a514cf9701f9c5b"
  },
  "search {\"home_types\":[\"concrete\",\"concrete\"],\"min_monthly\":140000,\"max_monthly\":210000,\"stations\":[\"Yokohama\",\"Hachioji\"],\"limit\":20}": {
@@ -1065,121 +1065,121 @@
  "search {\"min_bedrooms\":3,\"areas\":[\"Yokohama\",\"Setagaya\"],\"max_floor\":7,\"limit\":20}": {
   "total": 10,
   "first": "TR-2063 TR-1677 TR-1191 TR-1378 TR-1206",
-  "all": "046dda2f2bdb7034",
+  "all": "2887daead9754c96",
   "match": "c9c01da886649d2e"
  },
  "search {\"home_types\":[\"house\"],\"vibes\":[\"shopping\"],\"max_bedrooms\":2,\"available_by\":\"2027-04-15\",\"limit\":20}": {
   "total": 2,
   "first": "TR-1823 TR-2066",
-  "all": "a318033a26cb3fb1",
+  "all": "7a52f46be7fb5eba",
   "match": "c992ee77eede44a2"
  },
  "search {\"min_monthly\":60000,\"map_shape\":[[139.6,35.6],[139.8,35.62691537645878],[139.82,35.75],[139.65,35.78]],\"pet\":\"cat\",\"built_since\":2010,\"limit\":20}": {
   "total": 41,
   "first": "TR-2145 TR-2228 TR-1151 TR-2352 TR-1829",
-  "all": "aa8f5d853faa8b01",
+  "all": "5d97ec5e896fdc21",
   "match": "7bc65851d7b4ca08"
  },
  "search {\"sort\":\"newest\",\"limit\":20}": {
   "total": 1500,
   "first": "TR-2295 TR-2100 TR-1047 TR-1375 TR-2312",
-  "all": "5c14424b00211b37",
+  "all": "804a2036de0b4639",
   "match": "7312aae9bd78a8b2"
  },
  "search {\"prefer\":{\"international\":2},\"limit\":20}": {
   "total": 1500,
   "first": "TR-2100 TR-1375 TR-1999 TR-1725 TR-2328",
-  "all": "882eb80ec4953707",
+  "all": "d659cd23f60bd3bb",
   "match": "5674beffc540a502"
  },
  "search {\"areas\":[\"Western Tokyo\"],\"sort\":\"walk_short\",\"min_size_m2\":39,\"prefer\":{\"cheap\":5,\"quiet\":4},\"limit\":20}": {
   "total": 47,
   "first": "TR-1921 TR-1863 TR-2313 TR-2162 TR-2139",
-  "all": "1ecc61e412a27d42",
+  "all": "43849106bbba1292",
   "match": "591b68bbd3ee951e"
  },
  "search {\"max_walk_minutes\":5,\"available_by\":\"2027-03-15\",\"limit\":20}": {
   "total": 599,
   "first": "TR-2181 TR-1206 TR-1512 TR-1166 TR-1896",
-  "all": "2e6eac911ba9640e",
+  "all": "6557a3ec516a9c2a",
   "match": "ba55ffce93e34815"
  },
  "search {\"pet\":\"dog\",\"prefer\":{\"family\":1,\"nightlife\":3,\"cheap\":2},\"available_by\":\"2027-02-15\",\"max_floor\":4,\"limit\":20}": {
   "total": 198,
   "first": "TR-2125 TR-1829 TR-1604 TR-1540 TR-1193",
-  "all": "719807fadfd4badb",
+  "all": "fb13f835f4e07928",
   "match": "a548440e02dade65"
  },
  "search {\"min_bedrooms\":3,\"built_since\":2016,\"limit\":20}": {
   "total": 24,
   "first": "TR-1669 TR-1101 TR-2411 TR-2295 TR-2100",
-  "all": "46c7194e720f8f42",
+  "all": "e89f78a52e242f75",
   "match": "40283a0ccb62fa7e"
  },
  "search {\"max_monthly\":100000,\"areas\":[\"Chiba\"],\"sort\":\"walk_short\",\"max_walk_minutes\":14,\"limit\":20}": {
   "total": 73,
   "first": "TR-2212 TR-1526 TR-2125 TR-1004 TR-2140",
-  "all": "cabf3d42b5e11a1e",
+  "all": "8a94008629b92591",
   "match": "71f1ce7080a6d631"
  },
  "search {\"min_size_m2\":43,\"commute_to\":\"Shibuya\",\"max_commute_minutes\":53,\"sort\":\"commute\",\"limit\":20}": {
   "total": 230,
   "first": "TR-1370 TR-1398 TR-1119 TR-1787 TR-1182",
-  "all": "93f78ad29e2452b7",
+  "all": "3dfa73479e969bf5",
   "match": "1f0eddad95fb87d7"
  },
  "search {\"built_since\":2014,\"max_walk_minutes\":11,\"limit\":20}": {
   "total": 292,
   "first": "TR-1567 TR-2100 TR-1101 TR-1983 TR-2295",
-  "all": "0dbe5ffb3889dbbb",
+  "all": "0a43e50a515c961e",
   "match": "9c619bf920db3fcf"
  },
  "search {\"commute_to\":\"Kamata\",\"max_commute_minutes\":18,\"no_deposit\":true,\"max_monthly\":220000,\"close_to\":{\"old-town\":32},\"sort\":\"commute\",\"limit\":20}": {
   "total": 7,
   "first": "TR-1144 TR-2369 TR-2446 TR-2473 TR-1871",
-  "all": "d4d4742dfd4ab65e",
+  "all": "2ff345759e63478a",
   "match": "2c28870037e453f6"
  },
  "search {\"max_floor\":10,\"areas\":[\"Kawasaki\"],\"limit\":20}": {
   "total": 81,
   "first": "TR-1422 TR-1504 TR-2394 TR-1501 TR-1383",
-  "all": "e1d9113f005d4bec",
+  "all": "ddeb57f821665181",
   "match": "c4362fb7145f2cf7"
  },
  "search {\"max_floor\":6,\"limit\":20}": {
   "total": 1345,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "45856aa98ca88b23",
+  "all": "0f4ce748ed5ac47c",
   "match": "c68cecbf1808543d"
  },
  "search {\"max_floor\":5,\"furnished\":true,\"limit\":20}": {
   "total": 114,
   "first": "TR-1722 TR-2245 TR-1279 TR-1789 TR-1781",
-  "all": "e93e2b572f4b1896",
+  "all": "885fc073902a4c9e",
   "match": "6eeda63b60725a7d"
  },
  "search {\"max_move_in_cost\":1200000,\"parking\":true,\"limit\":20}": {
   "total": 453,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "8189383f77f7a16d",
+  "all": "c96100b59a826bc7",
   "match": "6ec9eac3fda5505a"
  },
  "search {\"prefer\":{\"nightlife\":2,\"new\":5,\"old-town\":4},\"limit\":20}": {
   "total": 1500,
   "first": "TR-1202 TR-2382 TR-1395 TR-2365 TR-1152",
-  "all": "ac6ca8d8339ac8b8",
+  "all": "05fa1ae7076c02ae",
   "match": "97a2c05d61a0367f"
  },
  "search {\"available_by\":\"2027-02-15\",\"stations\":[\"Yokohama\",\"Shinjuku\",\"Shibuya\"],\"limit\":20}": {
   "total": 2,
   "first": "TR-1046 TR-1438",
-  "all": "8c1d61c26b2831b3",
+  "all": "60c7393f7933420c",
   "match": "0306e6d646462b9a"
  },
  "search {\"layouts\":[\"3LDK\",\"2LDK\",\"3LDK\"],\"prefer\":{\"quiet\":4,\"shopping\":3,\"international\":1},\"limit\":20}": {
   "total": 199,
   "first": "TR-1280 TR-1534 TR-1999 TR-1725 TR-1470",
-  "all": "b8856ced637f328f",
+  "all": "eb7e322a52c47b50",
   "match": "1179f6c601324d51"
  },
  "search {\"parking\":true,\"no_deposit\":true,\"max_move_in_cost\":600000,\"stations\":[\"Shibuya\"],\"limit\":20}": {
@@ -1191,13 +1191,13 @@
  "search {\"sort\":\"walk_short\",\"limit\":20}": {
   "total": 1500,
   "first": "TR-1896 TR-2451 TR-1942 TR-2212 TR-1563",
-  "all": "5dafbb6894ecbf18",
+  "all": "ca16538d4405e259",
   "match": "16c268374ebbf49d"
  },
  "search {\"max_walk_minutes\":17,\"no_deposit\":true,\"sort\":\"newest\",\"available_by\":\"2027-03-15\",\"min_size_m2\":34,\"limit\":20}": {
   "total": 112,
   "first": "TR-2496 TR-1955 TR-2389 TR-2252 TR-1751",
-  "all": "6479fb2ab061e2b4",
+  "all": "a248f17921ebb5f0",
   "match": "2333bb023d40523e"
  },
  "search {\"two_floors\":true,\"max_bedrooms\":0,\"prefer\":{\"spacious\":2,\"riverside\":4},\"commute_to\":\"Kamata\",\"limit\":20}": {
@@ -1209,31 +1209,31 @@
  "search {\"no_deposit\":true,\"min_size_m2\":41,\"limit\":20}": {
   "total": 89,
   "first": "TR-1895 TR-1206 TR-2432 TR-1292 TR-2145",
-  "all": "88ac4cc20a2023d1",
+  "all": "1222cc02fd7f0c38",
   "match": "532c31118457309d"
  },
  "search {\"furnished\":true,\"near\":{\"lat\":35.741173692198934,\"lng\":139.68636005395092,\"km\":7},\"max_move_in_cost\":400000,\"limit\":20}": {
   "total": 5,
   "first": "TR-1955 TR-1118 TR-1541 TR-1076 TR-1380",
-  "all": "3c5d230498f65f4f",
+  "all": "2aedca799ae8ef45",
   "match": "56774cd46e8a23cd"
  },
  "search {\"near\":{\"lat\":35.71624210524606,\"lng\":139.70431041191333,\"km\":2,\"place\":\"Ueno Park\"},\"max_walk_minutes\":5,\"map_shape\":[[139.6,35.6],[139.8,35.60495855605696],[139.82,35.75],[139.65,35.78]],\"pet\":\"cat\",\"limit\":20}": {
   "total": 2,
   "first": "TR-1500 TR-1355",
-  "all": "541f1c3ca179b9be",
+  "all": "71dcec4089d41876",
   "match": "f10e77b8525af02d"
  },
  "search {\"map_shape\":[[139.6,35.6],[139.8,35.62317513664021],[139.82,35.75],[139.65,35.78]],\"limit\":20}": {
   "total": 521,
   "first": "TR-2421 TR-1834 TR-2145 TR-2228 TR-2209",
-  "all": "8edb1660e8a5d3ac",
+  "all": "d348b3dcb093048c",
   "match": "1537c90560c51ecd"
  },
  "search {\"commute_to\":\"Hachioji\",\"max_commute_minutes\":61,\"max_monthly\":150000,\"sort\":\"commute\",\"limit\":20}": {
   "total": 306,
   "first": "TR-1921 TR-1563 TR-1405 TR-1167 TR-2399",
-  "all": "f6c0c3548a041d58",
+  "all": "a935d16b1b69802b",
   "match": "64963e462de55053"
  },
  "search {\"map_area\":[139.69704491882584,35.505346215842295,139.8781492786482,35.766056965217],\"vibes\":[\"nightlife\"],\"no_deposit\":true,\"near\":{\"lat\":35.64027900323272,\"lng\":139.61137479203754,\"km\":3,\"place\":\"Ueno Park\"},\"limit\":20}": {
@@ -1251,67 +1251,67 @@
  "search {\"min_bedrooms\":1,\"commute_to\":\"Kamata\",\"max_commute_minutes\":63,\"prefer\":{\"short_walk\":1,\"cheap\":5,\"quiet\":3,\"cafes\":5,\"short_commute\":4},\"pet\":\"cat\",\"max_move_in_cost\":800000,\"sort\":\"commute\",\"limit\":20}": {
   "total": 46,
   "first": "TR-1328 TR-2299 TR-1031 TR-1452 TR-1242",
-  "all": "fc81516a2eb37ab7",
+  "all": "71891075e560c82e",
   "match": "86c6a775adc60e6a"
  },
  "search {\"no_deposit\":true,\"available_by\":\"2027-02-15\",\"features\":[\"elevator\"],\"limit\":20}": {
   "total": 178,
   "first": "TR-1895 TR-2432 TR-1292 TR-2145 TR-2199",
-  "all": "6236e85a13e91f37",
+  "all": "7e117a443bf3af13",
   "match": "34bfad37085a482b"
  },
  "search {\"available_by\":\"2027-04-15\",\"parking\":true,\"pet\":\"dog\",\"no_key_money\":true,\"furnished\":true,\"limit\":20}": {
   "total": 5,
   "first": "TR-1054 TR-2125 TR-1031 TR-2433 TR-2449",
-  "all": "4eb6a72bc1df51ea",
+  "all": "30c616722eab68c8",
   "match": "42ee3cfdce1a3457"
  },
  "search {\"max_walk_minutes\":16,\"limit\":20}": {
   "total": 1422,
   "first": "TR-2063 TR-1882 TR-2181 TR-1512 TR-1206",
-  "all": "812d79f08cf8d83e",
+  "all": "24d9125a3993089c",
   "match": "b53ba290c261382a"
  },
  "search {\"no_deposit\":true,\"vibes\":[\"green\"],\"built_since\":2001,\"max_walk_minutes\":7,\"limit\":20}": {
   "total": 14,
   "first": "TR-1206 TR-1360 TR-1245 TR-1918 TR-1327",
-  "all": "1b13188ba783d1a6",
+  "all": "b53d3d62b904cce4",
   "match": "2044d347e511d818"
  },
  "search {\"vibes\":[\"nightlife\"],\"layouts\":[\"3LDK\"],\"areas\":[\"Saitama\",\"Meguro\"],\"limit\":20}": {
   "total": 3,
   "first": "TR-2100 TR-1375 TR-1398",
-  "all": "09fdd56746c762ad",
+  "all": "3cf5fcbf12574591",
   "match": "10d970a0f6f5424f"
  },
  "search {\"min_bedrooms\":3,\"limit\":20}": {
   "total": 83,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-1677",
-  "all": "0e43654aec3d936f",
+  "all": "9439152fcc3c8978",
   "match": "19ce6dd2845eb106"
  },
  "search {\"features\":[\"separate bath and toilet\",\"elevator\"],\"limit\":20}": {
   "total": 641,
   "first": "TR-2181 TR-1895 TR-1512 TR-2295 TR-1405",
-  "all": "6848820b0883deb3",
+  "all": "b0e27564b656e42e",
   "match": "2f64a71323d77abd"
  },
  "search {\"features\":[\"home office nook\",\"elevator\"],\"pet\":\"cat\",\"map_shape\":[[139.6,35.6],[139.8,35.64187712847488],[139.82,35.75],[139.65,35.78]],\"no_deposit\":true,\"built_since\":1981,\"limit\":20}": {
   "total": 4,
   "first": "TR-1469 TR-1129 TR-1250 TR-2219",
-  "all": "1c10044f85c2164e",
+  "all": "32ce28f6d0388bc6",
   "match": "ed52dfd82ee6cf99"
  },
  "search {\"built_since\":2021,\"features\":[\"separate bath and toilet\",\"home office nook\"],\"map_area\":[139.58696305048653,35.54329205988906,139.92244398714973,35.83338524118997],\"limit\":20}": {
   "total": 44,
   "first": "TR-2100 TR-1942 TR-1715 TR-2087 TR-1398",
-  "all": "7fb5fd345ff37f61",
+  "all": "915a33a85cc0094e",
   "match": "323a5d8f6a29aabd"
  },
  "search {\"pet\":\"dog\",\"max_bedrooms\":3,\"home_types\":[\"concrete\",\"concrete\"],\"areas\":[\"Kawasaki\",\"Western Tokyo\"],\"limit\":20}": {
   "total": 32,
   "first": "TR-1722 TR-1488 TR-2156 TR-2437 TR-1848",
-  "all": "1d6b38db77b275bc",
+  "all": "59c6b1d40ed1f722",
   "match": "eb2d672794b101af"
  },
  "search {\"no_deposit\":true,\"layouts\":[\"4LDK\",\"1K\"],\"vibes\":[\"cafes\"],\"commute_to\":\"Chiba\",\"max_commute_minutes\":36,\"limit\":20}": {
@@ -1323,25 +1323,25 @@
  "search {\"near\":{\"lat\":35.627100092556795,\"lng\":139.74109346964397,\"km\":2},\"map_area\":[139.63420936651528,35.58115078394767,139.91081266384572,35.84758996658027],\"limit\":20}": {
   "total": 25,
   "first": "TR-2359 TR-2146 TR-1473 TR-2013 TR-2329",
-  "all": "0d9fed99c8c63eb0",
+  "all": "35a9e21ed598c2d8",
   "match": "a70caf259612a93b"
  },
  "search {\"close_to\":{\"international\":11},\"map_area\":[139.55199624630623,35.577483555488286,139.75020019086077,35.684194166045636],\"min_monthly\":40000,\"limit\":20}": {
   "total": 50,
   "first": "TR-1571 TR-1883 TR-1473 TR-1370 TR-1456",
-  "all": "88c55e6a50cc651b",
+  "all": "ba9511941122bf59",
   "match": "40a701e2b5d72073"
  },
  "search {\"max_monthly\":60000,\"limit\":20}": {
   "total": 230,
   "first": "TR-2140 TR-2335 TR-1996 TR-1215 TR-1558",
-  "all": "e79957109c0c674a",
+  "all": "ba73a6218ca206a7",
   "match": "cb21999365352c16"
  },
  "search {\"no_key_money\":true,\"home_types\":[\"house\",\"wood\"],\"pet\":\"dog\",\"limit\":20}": {
   "total": 38,
   "first": "TR-2026 TR-1765 TR-1983 TR-1150 TR-2445",
-  "all": "4b163d18809a4048",
+  "all": "bb105e52f4c706de",
   "match": "9579ee2de37e5ef0"
  },
  "search {\"stations\":[\"Tokyo\",\"Yokohama\",\"Otemachi\"],\"pet\":\"cat\",\"near\":{\"lat\":35.684663217607884,\"lng\":139.66681803180836,\"km\":6,\"place\":\"Ueno Park\"},\"min_monthly\":50000,\"limit\":20}": {
@@ -1353,25 +1353,25 @@
  "search {\"furnished\":false,\"limit\":20}": {
   "total": 1363,
   "first": "TR-2063 TR-1882 TR-2026 TR-1422 TR-2181",
-  "all": "14007ecf310ac4b4",
+  "all": "d2efa15f53bb7b54",
   "match": "22e8c723c324edde"
  },
  "search {\"layouts\":[\"1K\",\"1K\",\"1LDK\"],\"limit\":20}": {
   "total": 947,
   "first": "TR-1921 TR-1600 TR-2274 TR-1656 TR-1574",
-  "all": "3c003d496e426552",
+  "all": "543f357da31710c3",
   "match": "e4fd175e9021b0f9"
  },
  "search {\"max_bedrooms\":3,\"two_floors\":false,\"no_deposit\":true,\"pet\":\"cat\",\"max_floor\":9,\"limit\":20}": {
   "total": 62,
   "first": "TR-2145 TR-2228 TR-2162 TR-1943 TR-2259",
-  "all": "4ffa29145792b0a0",
+  "all": "20d8c74da568236a",
   "match": "ebfa33c1468cad95"
  },
  "search {\"max_move_in_cost\":700000,\"prefer\":{\"green\":2},\"furnished\":false,\"min_monthly\":60000,\"limit\":20}": {
   "total": 1019,
   "first": "TR-1206 TR-1292 TR-1091 TR-2018 TR-1090",
-  "all": "b6aad65a00572342",
+  "all": "04d3f4d3927cc174",
   "match": "84f668a3dd08a57a"
  },
  "search {\"min_bedrooms\":0,\"near\":{\"lat\":35.635320117010274,\"lng\":139.73276042332873,\"km\":2},\"furnished\":true,\"sort\":\"newest\",\"max_walk_minutes\":8,\"limit\":20}": {
@@ -1383,13 +1383,13 @@
  "search {\"features\":[\"home office nook\"],\"limit\":20}": {
   "total": 508,
   "first": "TR-1669 TR-2100 TR-1252 TR-1567 TR-1983",
-  "all": "6f16a69594abd327",
+  "all": "a635c84a90f4345d",
   "match": "1f6e4c52556b6543"
  },
  "search {\"furnished\":true,\"commute_to\":\"Chiba\",\"max_commute_minutes\":64,\"prefer\":{\"old-town\":3,\"quiet\":5,\"new\":5,\"short_commute\":4},\"min_bedrooms\":2,\"limit\":20}": {
   "total": 3,
   "first": "TR-1783 TR-1041 TR-2382",
-  "all": "5f98477434e4e095",
+  "all": "f7097ff3ef215b55",
   "match": "66759ea271f15f1d"
  },
  "search {\"no_deposit\":true,\"furnished\":true,\"min_bedrooms\":2,\"map_area\":[139.6795447293669,35.52768858782947,139.80338382432237,35.806109895016995],\"built_since\":2024,\"limit\":20}": {
@@ -1401,13 +1401,13 @@
  "search {\"max_floor\":4,\"near\":{\"lat\":35.637692285643425,\"lng\":139.70307239564136,\"km\":5},\"limit\":20}": {
   "total": 117,
   "first": "TR-1470 TR-2359 TR-2146 TR-1151 TR-1787",
-  "all": "5eb47fd19edb1eab",
+  "all": "809b2a2ebb098496",
   "match": "0e5a56e049ac4513"
  },
  "search {\"max_move_in_cost\":500000,\"furnished\":false,\"near\":{\"lat\":35.64183246283792,\"lng\":139.61278555011376,\"km\":3,\"place\":\"Ueno Park\"},\"map_shape\":[[139.6,35.6],[139.8,35.62134648622014],[139.82,35.75],[139.65,35.78]],\"max_bedrooms\":3,\"limit\":20}": {
   "total": 9,
   "first": "TR-1988 TR-1179 TR-1185 TR-1749 TR-2494",
-  "all": "423b4cd09a64b5ad",
+  "all": "c26e300e9c25a6ba",
   "match": "57cc6d1815b3277e"
  },
  "search {\"prefer\":{\"cheap\":4,\"cafes\":5},\"max_move_in_cost\":400000,\"no_deposit\":true,\"stations\":[\"Shinjuku\",\"Tokyo\",\"Omiya\"],\"available_by\":\"2027-04-15\",\"limit\":20}": {
@@ -1436,7 +1436,7 @@
  "refuse [\"search_listings\",{\"home_types\":[\"castle\"]}]": "\"home_types\" can only hold: concrete, wood, house.",
  "refuse [\"search_listings\",{\"layouts\":[\"9LDK\"]}]": "Unknown layout \"9LDK\". Choose from: 1R, 1K, 1DK, 1LDK, 2LDK, 3LDK, 4LDK.",
  "refuse [\"search_listings\",{\"vibes\":[\"sunny\"]}]": "Unknown vibe \"sunny\". Choose from: cafes, family, green, international, nightlife, old-town, quiet, riverside, shopping.",
- "refuse [\"search_listings\",{\"features\":[\"pool\"]}]": "Unknown feature \"pool\". Choose from: balcony, auto-lock, elevator, delivery box, bath dryer, separate bath and toilet, floor heating, bike parking, corner unit, walk-in closet, home office nook, fibre internet, south-facing, top floor, garden, sea or river view.",
+ "refuse [\"search_listings\",{\"features\":[\"pool\"]}]": "Unknown feature \"pool\". Choose from: balcony, auto-lock, elevator, delivery box, bath dryer, separate bath and toilet, floor heating, bike parking, corner unit, walk-in closet, home office nook, fiber internet, south-facing, top floor, garden, sea or river view.",
  "refuse [\"search_listings\",{\"available_by\":\"soon\"}]": "\"available_by\" must be a date like 2027-01-15.",
  "refuse [\"search_listings\",{\"sort\":\"best_fit\"}]": "Sorting by \"best_fit\" needs \"prefer\".",
  "refuse [\"search_listings\",{\"sort\":\"commute\"}]": "Ranking by commute needs \"commute_to\".",
@@ -1446,9 +1446,9 @@
  "refuse [\"compare_listings\",{\"ids\":[\"TR-1001\",\"TR-1002\"],\"stay_months\":0.5}]": "\"stay_months\" must be at least 1.",
  "refuse [\"list_options\",{\"area\":\"Osaka\"}]": "Unknown area \"Osaka\". Regions: Tokyo 23 wards, Western Tokyo, Yokohama, Kawasaki, Saitama, Chiba. Wards and cities: Abiko, Adachi, Ageo, Akiruno, Akishima, Arakawa, Asaka, Bunkyo, Chiba Chuo, Chiba Hanamigawa, Chiba Inage, Chiba Midori, Chiba Mihama, Chiba Wakaba, Chiyoda, Chofu, Chuo, Edogawa, Fuchu, Fujimi, Fujimino, Funabashi, Hachioji, Hamura, Higashikurume, Higashimurayama, Higashiyamato, Hino, Ichikawa, Inagi, Iruma, Itabashi, Kamagaya, Kashiwa, Kasukabe, Katsushika, Kawagoe, Kawaguchi, Kawasaki Asao, Kawasaki Kawasaki, Kawasaki Miyamae, Kawasaki Nakahara, Kawasaki Saiwai, Kawasaki Takatsu, Kawasaki Tama, Kita, Kiyose, Kodaira, Koganei, Kokubunji, Komae, Koshigaya, Koto, Kunitachi, Machida, Matsudo, Meguro, Minato, Misato, Mitaka, Musashino, Nagareyama, Nakano, Narashino, Nerima, Niiza, Nishitokyo, Ome, Ota, Saitama Chuo, Saitama Iwatsuki, Saitama Kita, Saitama Midori, Saitama Minami, Saitama Minuma, Saitama Omiya, Saitama Sakura, Saitama Urawa, Sayama, Setagaya, Shibuya, Shinagawa, Shinjuku, Soka, Suginami, Sumida, Tachikawa, Taito, Tama, Toda, Tokorozawa, Toshima, Urayasu, Wako, Warabi, Yachiyo, Yashio, Yokohama Aoba, Yokohama Asahi, Yokohama Hodogaya, Yokohama Isogo, Yokohama Izumi, Yokohama Kanagawa, Yokohama Kanazawa, Yokohama Kohoku, Yokohama Konan, Yokohama Midori, Yokohama Minami, Yokohama Naka, Yokohama Nishi, Yokohama Totsuka, Yokohama Tsurumi, Yokohama Tsuzuki.",
  "refuse [\"no_such_tool\",{}]": "Unknown tool \"no_such_tool\".",
- "listings": "1b654b29caa24b9e",
+ "listings": "6dcbc776e471a0b0",
  "around": "8598466498094534",
- "compare": "6fa8ea886502dc83",
- "options": "accd209f408a5c11",
+ "compare": "70f11408d40147c7",
+ "options": "9dc939056879b221",
  "reach": "257518f6010e312e"
 }
