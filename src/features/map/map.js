@@ -3,7 +3,7 @@
 import * as GL from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clusters } from "./clusters.ts";
-import { toWorld, WORLD } from "./geometry.ts";
+import { toDegrees, toWorld, WORLD } from "./geometry.ts";
 import { loadGround } from "./ground.ts";
 import { lookNow, onLookChange } from "./look.ts";
 import { collection, fixedOverlays, placeShapes, pointAt, reachOf } from "./overlays.ts";
@@ -11,6 +11,11 @@ import { FONT, IDEOGRAPHS, mapStyle, namedStations, priceTints, travelTint } fro
 
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches,
   TOUCH = matchMedia("(hover: none)").matches;
+/** The drawn ground, from south-west to north-east. Beyond it the sea just stops. */
+const GROUND = [
+  [137.95, 34.45],
+  [141.55, 36.85],
+];
 let look = lookNow();
 
 export async function createMap(root, { data, engine, opt, esc, lang, mini, placeless, on }) {
@@ -52,12 +57,9 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
       style: style(),
       center: [139.72, 35.62],
       zoom: 9,
-      minZoom: TOUCH ? 7.2 : 8,
+      minZoom: 7,
       maxZoom: 16.4,
-      maxBounds: [
-        [138.1, 34.6],
-        [141.4, 36.75],
-      ],
+      maxBounds: GROUND,
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -159,7 +161,7 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
     }
     if (z !== step || guard.of !== memo) {
       step = z;
-      guard = collection(gather(z).map((c) => pointAt(c, { t: c.one ? words.widest.price : words.widest.many })));
+      guard = collection(gather(z).map((c) => pointAt(c, { t: c.one ? words.widest.price : words.widest.many, size: c.homes.length < 200 ? 18 : 36 })));
       guard.of = memo;
       put("guard", guard);
       turnFlags();
@@ -289,6 +291,14 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
       b = map.unproject([s.x, r.t]);
     return { w: a.lng, s: a.lat, e: b.lng, n: b.lat, has: (l) => l.lng >= a.lng && l.lng <= b.lng && l.lat >= a.lat && l.lat <= b.lat };
   };
+  /** A box in world units, and how many pixels one of them is at a zoom. */
+  const world = ([[w, s], [e, n]]) => [...toWorld({ lng: w, lat: n }), ...toWorld({ lng: e, lat: s })];
+  const scaleAt = (zoom) => (512 * 2 ** zoom) / WORLD;
+  /** The furthest the map zooms out: it never shows anything beyond the ground, so on a tall phone that is soon. */
+  const furthest = () => {
+    const [w, n, e, s] = world(GROUND);
+    return Math.max(map.getMinZoom(), Math.log2((Math.max(size().x / (e - w), size().y / (s - n)) * WORLD) / 512));
+  };
   const boxOf = (v) => [v.w, v.s, v.e, v.n].map((x) => +x.toFixed(5));
   let fitted = false; // the view is one that fit() chose, so a turned screen gets it again
   function fit(animate) {
@@ -306,7 +316,15 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
     moved = false;
     fitted = true;
     touched = 0;
-    map.fitBounds(b, { padding: full ? pad(28) : room(), maxZoom: 14, duration: animate && !CALM ? 800 : 0 });
+    const padding = full ? pad(28) : room(),
+      duration = animate && !CALM ? 800 : 0,
+      zoom = furthest(),
+      px = scaleAt(zoom),
+      [w, n, e, s] = world(b.toArray());
+    // Too wide even so: line the homes up beside the buttons, which are on the right. The 7 leaves the pins as much room on either side.
+    if ((e - w) * px > size().x - padding.left - padding.right)
+      map.easeTo({ center: toDegrees(e - (size().x / 2 - room().right - 7) / px, (n + s) / 2 - (padding.top - padding.bottom) / 2 / px), zoom, duration });
+    else map.fitBounds(b, { padding, maxZoom: 14, duration });
   }
 
   // ---- “search here” and the strip of homes ----

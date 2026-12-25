@@ -51,8 +51,23 @@ td.win::after {
 #every.up {
   margin: -6px 0 8px;
 }
+/* All homes get columns of one width, so that their pictures are of one size and their names line up. */
+#cmp table {
+  --names: 116px;
+  table-layout: fixed;
+  min-width: calc(var(--names) + var(--homes) * 124px);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  #cmp table {
+    --names: 74px;
+  }
+}
 #cmp thead th {
   vertical-align: top;
+}
+#cmp thead th:first-child {
+  width: var(--names);
 }
 #cmp th small {
   display: block;
@@ -305,6 +320,10 @@ dialog::backdrop {
 }
 #float[hidden] {
   display: none;
+}
+/* Room to scroll the end of the page out from under the tray */
+body:has(#tray:not([hidden])) .how {
+  padding-bottom: 92px;
 }
 body:has(#tray:not([hidden])) #float {
   display: none;

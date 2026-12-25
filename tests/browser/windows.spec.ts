@@ -18,10 +18,20 @@ for (const size of [LAPTOP, PHONE])
       for (const i of [1, 2, 3, 4]) await pins.nth(i).evaluate((b: HTMLElement) => b.click());
       await expect(page.locator("#toast")).toContainText("4 homes");
       await expect(page.locator("#t-text")).toHaveText("4 homes");
+      // At the end of the page the credits can be read above the tray.
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const edge = (of: string, side: "top" | "bottom") =>
+        page
+          .locator(of)
+          .last()
+          .evaluate((e, side) => e.getBoundingClientRect()[side], side);
+      await expect.poll(async () => (await edge("#tray", "top")) - (await edge(".how p", "bottom"))).toBeGreaterThan(0);
 
       await press(page.locator("#t-go"), size);
       const table = page.locator("#cmp");
       await expect(table.locator("thead .link svg")).toHaveCount(4);
+      const widths = await table.locator("thead .link svg").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().width)));
+      expect(new Set(widths).size, `pictures as wide as each other: ${widths}`).toBe(1);
       await expect(table).toContainText("Cycle to Shinjuku");
       expect(await table.locator("td.win").count()).toBeGreaterThan(0);
       await table.locator("[data-pin]").first().click();

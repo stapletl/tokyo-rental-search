@@ -221,6 +221,26 @@ for (const size of [
     });
   });
 
+// Tall phones can't zoom out far enough to leave room at the side, because the ground ends.
+for (const size of [{ width: 360, height: 740, touch: true }, { width: 375, height: 812, touch: true }, PHONE, { width: 412, height: 915, touch: true }] as Size[])
+  test.describe(`all homes at ${named(size)}`, () => {
+    test.use(onDevice(size));
+    test("every home is in view, and no pin is under a button", async ({ page }) => {
+      await open(page, "/search");
+      await openMap(page, size);
+      await expect(page.locator("#m-count")).toHaveText("1,500 homes");
+      const covered = () =>
+        page.evaluate(() => {
+          const boxes = (of: string) => [...document.querySelectorAll(of)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+          const pins = boxes(".pin > span");
+          const buttons = boxes(".m-tools button");
+          if (!pins.length || !buttons.length) return "nothing to compare";
+          return pins.filter((p) => p.left < 0 || buttons.some((b) => p.right > b.left && p.left < b.right && p.bottom > b.top && p.top < b.bottom)).length;
+        });
+      await expect.poll(covered).toBe(0);
+    });
+  });
+
 test.describe("a slow map", () => {
   test.use(onDevice(LAPTOP));
   test("does not hold up the list", async ({ page }) => {

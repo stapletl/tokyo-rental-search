@@ -307,6 +307,10 @@ nav #lang {
   outline: 0;
   border-radius: 12px;
 }
+/* The big box is white in the dark theme too. */
+.top #q::placeholder {
+  color: #59626d;
+}
 @supports (field-sizing: content) {
   #q {
     field-sizing: content;

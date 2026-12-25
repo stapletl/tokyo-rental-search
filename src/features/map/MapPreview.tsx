@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
-import { frame, inPreview, PREVIEW } from "./preview.ts";
+import { dotSize, frame, inPreview, PREVIEW } from "./preview.ts";
 
 const dots = (places: [number, number][]) => places.map(([x, y]) => `M${x} ${y}h0`).join("");
 
@@ -8,7 +9,12 @@ const dots = (places: [number, number][]) => places.map(([x, y]) => `M${x} ${y}h
 export function MapPreview({ catalogue, homes, stars }: { catalogue: Catalogue; homes: Listing[]; stars: string[] }) {
   const places = homes.map(inPreview);
   return (
-    <svg className="m-still" viewBox={frame(places.length ? places : catalogue.listings.map(inPreview))} aria-hidden="true">
+    <svg
+      className="m-still"
+      viewBox={frame(places.length ? places : catalogue.listings.map(inPreview))}
+      style={{ "--dot": `${dotSize(places.length)}px` } as CSSProperties}
+      aria-hidden="true"
+    >
       <image href="/map/preview.svg" width={PREVIEW.width / PREVIEW.unit} height={PREVIEW.height / PREVIEW.unit} />
       <path className="edge" d={dots(places)} />
       <path d={dots(places)} />

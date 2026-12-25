@@ -1,5 +1,6 @@
 // Records what the original artifact code does: node tests/golden/record.ts <folder holding engine.js, plans.js, house.js and the data>
 // The recordings in this folder came from the tag `artifact-final`. Record again only when a change in results is intended.
+// Since then, 258 drawings in plans.json were recorded from src/: where north points down, the compass moved up by 4. Recording from the artifact would undo that.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

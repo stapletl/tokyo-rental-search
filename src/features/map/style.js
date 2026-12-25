@@ -175,14 +175,17 @@ export function mapStyle({ look, shade, bands, dest, data }) {
           "text-field": ["get", "label"],
           "text-font": ["bold", FONT],
           "text-size": ["match", ["get", "name"], "Tokyo", 17, 14],
-          "text-variable-anchor": ["center", "top", "bottom"],
-          "text-radial-offset": 1.5,
+          // On its place, or else below, above or beside it: the first of these with no pin in the way
+          "text-variable-anchor-offset": ["center", [0, 0], "top", [0, 1.5], "bottom", [0, -1.5], "left", [0.9, 0], "top-left", [0.6, 0.4], "right", [-0.9, 0]],
           "text-justify": "auto",
           "symbol-sort-key": ["match", ["get", "name"], "Tokyo", 0, 1],
         },
       }),
-      // Unseen words the size of each pin, so that names keep clear of the pins.
-      words("guard", "guard", { layout: { "text-field": ["get", "t"], "text-size": 18, "text-allow-overlap": true, "text-padding": 4 }, paint: { "text-opacity": 0 } }),
+      // Unseen words about the size of each pin, so that names keep clear of the pins. The largest once covered half of "Tokyo".
+      words("guard", "guard", {
+        layout: { "text-field": ["get", "t"], "text-size": ["get", "size"], "text-allow-overlap": true, "text-padding": 4 },
+        paint: { "text-opacity": 0 },
+      }),
     ],
   };
 }
