@@ -110,7 +110,7 @@ describe("both languages", () => {
     const links = { stations: "a", roads: "b", tiles: "c" };
     for (const Credits of [english, japanese]) {
       const text = renderToStaticMarkup(Credits(links));
-      for (const part of ['href="a"', 'href="b"', 'href="c"', "CC BY 4.0", "Seo-4d696b75", "REINS", "MapLibre", "three.js"]) expect(text).toContain(part);
+      for (const part of ['href="a"', 'href="b"', 'href="c"', "CC BY-SA 4.0", "Seo-4d696b75", "REINS", "MapLibre", "three.js"]) expect(text).toContain(part);
     }
   });
   it("have the same addresses", () => {

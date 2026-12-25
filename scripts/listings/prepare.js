@@ -1,6 +1,6 @@
 // Builds data/model.json: stations, the rail network, how many homes each station should get, and local prices.
 // Needs the internet. You only need to run it to change the region or refresh the station list.
-// Stations: github.com/Seo-4d696b75/station_database (CC BY 4.0).
+// Stations: github.com/Seo-4d696b75/station_database (CC BY-SA 4.0, see docs/data-license.md).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createTravel } from "../../src/domain/engine/index.ts";
 import { AREAS, pool, TOTALS } from "./data/areas.js";

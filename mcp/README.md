@@ -97,10 +97,12 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 
 ## Credits
 
-- Stations and lines: [station_database](https://github.com/Seo-4d696b75/station_database) by Seo-4d696b75, CC BY 4.0. Adapted: English names, travel times and services added.
-- Streets and rivers (used for home positions and the demo page's map): [Geospatial Information Authority of Japan](https://github.com/gsi-cyberjapan/experimental_rdcl) vector tile experiment, by way of [hfu/rdcl-vt](https://github.com/hfu/rdcl-vt) and [hfu/rvrcl-vt](https://github.com/hfu/rvrcl-vt), processed.
+These keep their own terms, which are in [docs/data-license.md](../docs/data-license.md).
+
+- Stations and lines: [station_database](https://github.com/Seo-4d696b75/station_database) by Seo-4d696b75, CC BY-SA 4.0. Adapted: English names, travel times and services added.
+- Streets and rivers (used for the homes' positions and the map): [Geospatial Information Authority of Japan](https://github.com/gsi-cyberjapan/experimental_rdcl) vector tile experiment, by way of [hfu/rdcl-vt](https://github.com/hfu/rdcl-vt) and [hfu/rvrcl-vt](https://github.com/hfu/rvrcl-vt), processed.
 - Ward boundaries: MLIT National Land Numerical Information, by way of [JapanCityGeoJson](https://github.com/niiyz/JapanCityGeoJson), simplified.
-- Leasing figures: REINS (East Japan Real Estate Information Network), January to March and July to September 2026.
+- Leasing figures: based on reports by REINS (East Japan Real Estate Information Network), January to March and July to September 2026.
 - Population: Tokyo, Saitama and Chiba prefectures; Yokohama and Kawasaki cities.
 
 ## Connecting real listings
