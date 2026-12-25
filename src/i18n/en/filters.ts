@@ -144,6 +144,8 @@ export const filters = {
   button: "Filters",
   clearAll: "Clear all",
   clearFilters: "Clear all filters",
+  /** What is said after something was wiped, with a button that brings it back. */
+  undo: { cleared: "Cleared.", replaced: "The new area replaced the last place.", button: "Undo" },
   active: "Active filters. Select one to remove it",
   remove: (label: string) => `Remove filter: ${label}`,
   more: (n: number) => `${n} more`,

@@ -81,6 +81,15 @@ export function withoutPlace(args: SearchArgs): SearchArgs {
 }
 export const samePlace = (a: SearchArgs, b: SearchArgs) => PLACES.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 
+/**
+ * What a new place on the map did to the last one, if that is worth an undo. The part of the map in view is one press to
+ * choose again, so it can be replaced without a word.
+ */
+export function placeLost(from: SearchArgs, to: SearchArgs): "cleared" | "replaced" | null {
+  if (PLACES.every((k) => !to[k])) return PLACES.some((k) => from[k]) ? "cleared" : null;
+  return PLACES.some((k) => k !== "map_area" && from[k]) ? "replaced" : null;
+}
+
 // ---- order ----
 export const SORTS: Sort[] = ["best_fit", "best_value", "monthly_low", "monthly_high", "move_in_low", "size_large", "newest", "walk_short", "commute"];
 export const usualSort = (args: SearchArgs): Sort => (args.prefer ? "best_fit" : "best_value");

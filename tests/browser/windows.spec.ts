@@ -1,4 +1,4 @@
-import { ask, cards, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, READ, test } from "./page.ts";
+import { ask, cards, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, READ, ready, searchFor, test } from "./page.ts";
 
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
@@ -140,6 +140,34 @@ test.describe("windows", () => {
     await page.locator("#s-body [data-pin]").click();
     await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#list"))).toBe(true);
+  });
+
+  test("a shortlist survives a reload, and its copy opens it for someone else", async ({ page, context, browser }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, searchFor({ pet: "cat", commute_to: "Shibuya" }));
+    for (const i of [0, 1]) await page.locator("#list [data-pin]").nth(i).click();
+    await page.reload();
+    await ready(page);
+    await expect(page.locator("#t-text")).toHaveText("2 homes");
+    await page.locator("#t-go").click();
+    const names = await page.locator("#cmp thead button span").allInnerTexts();
+    await page.locator("#c-copy").click();
+    await expect(page.locator("#toast")).toContainText("Copied");
+    const lines = (await page.evaluate(() => navigator.clipboard.readText())).split("\n");
+    expect(lines[0]).toContain("made up");
+    expect(lines.slice(1, -1).map((line) => line.replace(/^• (.*?):.*/, "$1"))).toEqual(names);
+
+    const other = await browser.newPage();
+    await other.goto(lines.at(-1) ?? "");
+    await expect(other.locator("#cmp thead button span")).toHaveText(names);
+    await expect(other).toHaveURL(/\/search\?pet=cat&commute_to=Shibuya$/);
+    // From here on it is theirs: what they take out stays out.
+    await other.locator("#cmp [data-pin]").first().click();
+    await expect(other.locator("#compare")).toBeHidden();
+    await other.reload();
+    await expect(other.locator("#t-text")).toHaveText("Pick one more");
+    await expect(other.locator("#compare")).toBeHidden();
+    await other.close();
   });
 
   test("the comparison survives a new list", async ({ page }) => {

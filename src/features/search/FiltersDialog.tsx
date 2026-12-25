@@ -225,13 +225,13 @@ function FieldRow({
 }
 
 export function FiltersDialog({ open, field, onClose, onShow }: { open: boolean; field?: FieldKey; onClose(): void; onShow(): void }) {
-  const { results, filter } = useSearch();
+  const { results, dispatch } = useSearch();
   const { filters } = useWords();
   return (
     <Dialog id="filters" title={filters.title} open={open} onClose={onClose}>
       <Form field={field} />
       <div className="dfoot">
-        <button type="button" className="link" data-clear="" onClick={() => filter({})}>
+        <button type="button" className="link" data-clear="" onClick={() => dispatch({ type: "clear" })}>
           {filters.clearAll}
         </button>
         <button type="button" className="go2" data-close="" id="f-show" onClick={onShow}>

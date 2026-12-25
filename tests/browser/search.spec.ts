@@ -32,6 +32,34 @@ for (const size of [LAPTOP, PHONE])
       await expect(cards(page).first().locator(".badge")).toHaveText(/% fit/);
     });
 
+    test("clear all can be undone, on the page and in the filters window", async ({ page }) => {
+      await open(page, searchFor({ pet: "cat", max_monthly: 120_000, prefer: { quiet: 5 } }));
+      const before = await count(page).innerText();
+      const undo = page.locator("#toast button");
+      await press(page.locator("#chips [data-clear]"), size);
+      await expect(count(page)).toContainText("1,500");
+      await press(undo, size);
+      await expect(count(page)).toHaveText(before, { useInnerText: true });
+      await expect(undo).toBeHidden();
+
+      // Nothing beside an open window can be pressed. The message goes into it, and stays when it closes.
+      await press(page.locator(".ctl [data-filters]"), size);
+      await press(page.locator("#filters .dfoot [data-clear]"), size);
+      await press(undo, size);
+      await expect(page.locator("#f-show")).not.toContainText("1,500");
+      await press(page.locator("#filters .dfoot [data-clear]"), size);
+      await press(page.locator("#f-show"), size);
+      await expect(page.locator("#filters")).toBeHidden();
+      await press(undo, size);
+      await expect(chips(page)).toHaveCount(2);
+
+      // After the next change it is too late.
+      await press(page.locator("#chips [data-clear]"), size);
+      await expect(undo).toBeVisible();
+      await press(page.locator(".want [data-m=cafes]"), size);
+      await expect(undo).toBeHidden();
+    });
+
     test("the filters window, and a chip for each filter", async ({ page }) => {
       await open(page, "/search");
       await press(page.locator(".ctl [data-filters]"), size);
@@ -106,6 +134,20 @@ test.describe("filters", () => {
     const n = await cards(page).count();
     await page.locator("#more").click();
     await expect(cards(page).nth(n).locator(".name")).toBeFocused();
+  });
+
+  test("by keyboard, Undo is next after Clear all, and then the page goes on where it was", async ({ page }) => {
+    await open(page, searchFor({ pet: "cat", max_monthly: 120_000 }));
+    await page.locator("#chips [data-clear]").press("Enter");
+    await expect(page.locator("#toast button")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(chips(page)).toHaveCount(2);
+    await expect(page.locator(".ctl [data-filters]")).toBeFocused();
+    // Without a use for it, Tab goes on as well.
+    await page.locator("#chips [data-clear]").press("Enter");
+    await expect(page.locator("#toast button")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#sort")).toBeFocused();
   });
 
   test("the number of homes is announced", async ({ page }) => {

@@ -78,6 +78,10 @@ They draw in 3D without a graphics card here too, which is slow. So the page's t
 
 A filter set by hand is one reducer action and never needs a model. The filters live in the address, so a search can be shared, reloaded and stepped back through (`useAddress.ts`).
 
+**The homes being compared are not in the address.** They stay in the tab (`useKeptHomes.ts`), because each pick would be a step for Back to undo. Only the link that "Copy shortlist" makes has them, and the page takes them out of the address when it opens.
+
+**What wipes filters goes through `clear` or `place` in the reducer**, so that it can be undone. The message for it is `src/ui/toast.ts`, which moves into an open window, as nothing beside one can be pressed.
+
 ## The staff and About pages
 
 - **Less is more on both.** The owner asked for pictures and diagrams that carry the idea, and no walls of text. Every line also has to be translated. Before adding one, take one out.

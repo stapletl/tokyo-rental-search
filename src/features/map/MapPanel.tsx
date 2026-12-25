@@ -119,9 +119,9 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         on: {
           open: (id: string) => now().openHome(id),
           // The map already shows the place that was chosen on it, so it does not move.
-          area: (map_area: [number, number, number, number]) => now().dispatch({ type: "filter", args: { ...elsewhere(), map_area }, still: true, scroll: true }),
-          shape: (map_shape: [number, number][]) => now().dispatch({ type: "filter", args: { ...elsewhere(), map_shape }, still: true }),
-          clear: () => now().dispatch({ type: "filter", args: elsewhere(), still: true }),
+          area: (map_area: [number, number, number, number]) => now().dispatch({ type: "place", args: { ...elsewhere(), map_area }, scroll: true }),
+          shape: (map_shape: [number, number][]) => now().dispatch({ type: "place", args: { ...elsewhere(), map_shape } }),
+          clear: () => now().dispatch({ type: "place", args: elsewhere() }),
           commute: (commute_to: string) => now().dispatch({ type: "filter", args: { ...now().state.args, commute_to }, still: true }),
           station: (name: string) => now().filter({ ...elsewhere(), stations: [name] }),
           drop: (key: string) => now().filter(without(now().state.args, key as ChipKey)),

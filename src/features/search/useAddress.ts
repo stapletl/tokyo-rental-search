@@ -15,6 +15,12 @@ export function useAddress(engine: Engine, { locale, words }: Lang, { args, hero
   const start = startPath(locale);
   const [{ question }] = words.page.examples;
 
+  // The homes of a copied shortlist are taken over when the page opens. Left in the address, a reload would bring them back.
+  useEffect(() => {
+    const { pathname, searchStr, state } = router.latestLocation;
+    if (!new URLSearchParams(searchStr).has("shortlist")) return;
+    router.history.replace(router.buildLocation({ to: pathname, search: readSearch(router.latestLocation.search) }).href, state);
+  }, [router]);
   useEffect(() => {
     const now = JSON.stringify(args);
     const { pathname, state } = router.history.location;

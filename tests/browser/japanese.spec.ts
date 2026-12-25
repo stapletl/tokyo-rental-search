@@ -40,6 +40,8 @@ for (const size of [LAPTOP, PHONE])
 
       await press(page.locator("#tools [data-filters]"), size);
       await expect(page.locator("dialog[open]")).toContainText("間取り");
+      await press(page.locator("dialog[open] .dfoot [data-clear]"), size);
+      await expect(page.locator("#toast")).toHaveText("解除しました。元に戻す");
       expect(await leftoverEnglish(page)).toEqual([]);
       await page.keyboard.press("Escape");
 

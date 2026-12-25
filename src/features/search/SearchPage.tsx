@@ -34,20 +34,26 @@ import { useKeptHomes } from "./useKeptHomes.ts";
 /** Which window is open over the page. */
 type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
 
-/** `start`: the filters in the address, or null on the start page. */
-export function SearchPage({ catalogue, locale, start }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null }) {
+/** `start`: the filters in the address, or null on the start page. `shared`: the homes of a copied shortlist. */
+export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null; shared: string[] }) {
   const { engine } = catalogue;
   const lang: Lang = useMemo(() => languageFor(locale, engine), [locale, engine]);
   const { page, homes, filters, format } = lang.words;
   const [state, dispatch] = useReducer(reduce, null, () => firstState(start && usable(engine, start), page.examples[0].question));
-  const { args, limit, everything, pinned, hero, waiting, scroll } = state;
+  const { args, limit, everything, pinned, hero, waiting, scroll, undo } = state;
   const results = useMemo(() => resultsOf(catalogue, { args, limit, everything }, lang), [catalogue, lang, args, limit, everything]);
   const [open, setOpen] = useState<Window>(null);
   const [details, setDetails] = useState<string | null>(null);
   const map = useRef<MapControls | null>(null);
 
   useAddress(engine, lang, state, dispatch);
-  useKeptHomes((id) => !!engine.home(id), dispatch);
+  useKeptHomes(
+    pinned,
+    shared,
+    (id) => !!engine.home(id),
+    dispatch,
+    () => setOpen({ name: "compare" }),
+  );
   const assistant = useAssistant(state, dispatch, map, lang);
   const openHome = useCallback((id: string) => setDetails(id), []);
   const { tour, viewer, round } = useViewerControls(catalogue, lang, details, openHome);
@@ -67,6 +73,10 @@ export function SearchPage({ catalogue, locale, start }: { catalogue: Catalogue;
     if (!on && before.current !== args) toList();
     before.current = on ? args : null;
   };
+
+  useEffect(() => {
+    if (undo) return toast(filters.undo[undo.why], { label: filters.undo.button, run: () => dispatch({ type: "undo" }) });
+  }, [undo, filters]);
 
   const heading = [results.heading.text, results.heading.of].filter(Boolean).join(" ");
   useEffect(() => announce(format.sentence(heading)), [heading, format]);

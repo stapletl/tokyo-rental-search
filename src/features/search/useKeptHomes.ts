@@ -3,22 +3,31 @@ import type { SearchAction } from "./state.ts";
 
 const KEPT = "compared";
 
-/** Before the page loads afresh in the other language: the filters are in the address, and the homes being compared go along here. */
-export function keepHomes(pinned: string[]) {
+/** What this tab was comparing before it was loaded again, be it afresh or in the other language. */
+function kept(): string[] {
   try {
-    sessionStorage.setItem(KEPT, JSON.stringify(pinned));
-  } catch {} // storage can be switched off; then the comparison starts afresh
+    const ids: unknown = JSON.parse(sessionStorage.getItem(KEPT) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
-/** Takes over the homes that were being compared before the language was changed. */
-export function useKeptHomes(known: (id: string) => boolean, dispatch: Dispatch<SearchAction>) {
+/**
+ * Keeps the homes being compared for as long as the tab is open. They are not in the address, where each one picked would
+ * be a change to step back through. Only a copied shortlist has them in its link (`shared`), and those come first.
+ */
+export function useKeptHomes(pinned: string[], shared: string[], known: (id: string) => boolean, dispatch: Dispatch<SearchAction>, onShared: () => void) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: only once, when the page opens
   useEffect(() => {
-    try {
-      const kept: unknown = JSON.parse(sessionStorage.getItem(KEPT) ?? "[]");
-      sessionStorage.removeItem(KEPT);
-      const pinned = Array.isArray(kept) ? kept.filter((id): id is string => typeof id === "string" && known(id)) : [];
-      if (pinned.length) dispatch({ type: "keep", pinned });
-    } catch {}
+    const sent = shared.filter(known);
+    const ids = sent.length ? sent : kept().filter(known);
+    if (ids.length) dispatch({ type: "keep", pinned: ids });
+    if (sent.length > 1) onShared();
   }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(KEPT, JSON.stringify(pinned));
+    } catch {} // storage can be switched off; then a reload starts afresh
+  }, [pinned]);
 }

@@ -7,6 +7,19 @@ const KNOWN = Object.keys(TOOLS[0].inputSchema.properties).filter((k) => k !== "
 export const readSearch = (raw: Record<string, unknown>): SearchArgs =>
   Object.fromEntries(Object.entries(raw).filter(([k, v]) => KNOWN.includes(k) && v !== null && v !== undefined));
 
+/** The homes of a copied shortlist, which its link has beside the filters. The page takes them out of the address when it opens. */
+export interface Shared {
+  shortlist?: string;
+}
+const BETWEEN = ".";
+export const shortlistOf = (ids: string[]): Shared => ({ shortlist: ids.join(BETWEEN) });
+export const readShortlist = ({ shortlist }: Record<string, unknown>): string[] => (typeof shortlist === "string" ? [...new Set(shortlist.split(BETWEEN))] : []);
+/** What an address of the search can hold. */
+export const readAddress = (raw: Record<string, unknown>): SearchArgs & Shared => {
+  const ids = readShortlist(raw);
+  return { ...readSearch(raw), ...(ids.length ? shortlistOf(ids) : {}) };
+};
+
 /** Addresses get cut off and edited. Whatever the engine refuses is left out, and the rest still works. */
 export function usable(engine: Engine, args: SearchArgs): SearchArgs {
   const works = (a: SearchArgs) => {
