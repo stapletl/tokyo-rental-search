@@ -12,7 +12,7 @@ export const wishes: Words["filters"]["wishes"] = {
   shopping: "買い物",
   "old-town": "下町",
   family: "ファミリー",
-  international: "国際的",
+  international: "国際的なエリア",
   cheap: "安さ",
   spacious: "広さ",
   new: "築浅",
