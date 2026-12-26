@@ -149,6 +149,7 @@ export function modelOf(plan: Plan, words = ENGLISH): PlanModel {
     house: home.home_type === "house",
     wood: home.home_type === "wood",
     garden: has(home, "garden"),
+    aircon: has(home, "air conditioning"),
     floors: floors.map((f) => {
       const { walls, at } = layOut(f.rooms.map((r): Room => [r.type, ...r.rects]));
       return { ...f, walls, at };

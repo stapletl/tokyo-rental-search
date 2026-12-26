@@ -86,6 +86,7 @@ test("every sort order runs in its own direction", async () => {
     monthly_high: (r) => -r.monthly_total,
     size_large: (r) => -r.size_m2,
     newest: (r) => -r.year_built,
+    newly_listed: (r) => -Date.parse(r.listed_on),
     walk_short: (r) => r.walk_minutes,
   };
   for (const base of [{ max_monthly: 200000 }, { prefer: { quiet: 5, nightlife: 4 }, max_monthly: 200000 }])
@@ -238,7 +239,7 @@ test("tools and results stay small", async () => {
   const bytes = (x) => Buffer.byteLength(typeof x === "string" ? x : JSON.stringify(x));
   for (const t of (await client.listTools()).tools) {
     assert.ok(bytes(t.description) < 900, t.name);
-    assert.ok(bytes(t.inputSchema) < 3850, `${t.name}: ${bytes(t.inputSchema)}`);
+    assert.ok(bytes(t.inputSchema) < 4200, `${t.name}: ${bytes(t.inputSchema)}`);
   }
   for (const [name, args] of [
     ["search_listings", { limit: 20, commute_to: "Tokyo", prefer: { quiet: 5, nightlife: 4, green: 3 } }],
@@ -268,6 +269,16 @@ test("layout, floor, and walking and cycling times", async () => {
     assert.ok(r.commute.bike_minutes <= r.commute.walk_minutes);
     assert.ok(r.commute.minutes <= Math.max(r.commute.walk_minutes, 25));
   }
+});
+
+test("train line, lowest floor, largest size and air conditioning", async () => {
+  const args = { lines: ["Chuo Line"], min_floor: 2, max_size_m2: 40, features: ["air conditioning"], limit: 20 };
+  const r = await call("search_listings", args);
+  const right = listings.filter((l) => at.get(l.station).lines.some((line) => /^Chuo/.test(line)) && l.floor >= 2 && l.size_m2 <= 40 && l.features.includes("air conditioning"));
+  assert.ok(right.length > 20);
+  assert.equal(r.total_matches, right.length);
+  for (const x of r.results) assert.ok(right.some((l) => l.id === x.id));
+  assert.match((await call("search_listings", { lines: ["Central"] })).error, /Unknown train line "Central".*Yamanote/);
 });
 
 test("it writes US spelling, and still takes the old name of a feature", async () => {

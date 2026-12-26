@@ -99,6 +99,7 @@ export interface PlanModel {
   house: boolean;
   wood: boolean;
   garden: boolean;
+  aircon: boolean;
   floors: FloorModel[];
   north: Vector;
   studio: boolean;

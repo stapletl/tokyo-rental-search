@@ -33,12 +33,12 @@ Claude desktop app, in `claude_desktop_config.json`:
 
 | Tool | What it does |
 | --- | --- |
-| `search_listings` | Ranks homes by what matters to the person, and filters by 27 things, including layout, highest floor, the commute to any station, an area of the map, a distance from a landmark, total move-in cost, pets, parking and whole houses. With fewer than 3 matches, it says which one filter to loosen and what that opens up |
+| `search_listings` | Ranks homes by what matters to the person, and filters by 30 things, including layout, lowest and highest floor, train lines, the commute to any station, an area of the map, a distance from a landmark, total move-in cost, pets, parking and whole houses. With fewer than 3 matches, it says which one filter to loosen and what that opens up |
 | `get_listing` | One home in full, with an itemized move-in cost and travel times |
 | `compare_listings` | 2 to 5 homes, with one-off fees spread over the length of stay |
 | `list_options` | Regions, wards and cities with home counts and typical prices, or the stations in one area |
 
-Areas and stations can be written in English or Japanese (`Setagaya` or `世田谷区`). Replies are in English.
+Areas, stations and train lines can be written in English or Japanese (`Setagaya` or `世田谷区`). A loose name takes in every line it can mean: `Chuo Line` is two lines, and `Tokyu` is all of theirs. Replies are in English.
 
 ## Vague wishes
 
@@ -72,8 +72,8 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 3. **Sizes** match each area's average, by shifting the mix of layouts from studios toward family homes.
 4. **Prices** start at the area's average per m², then move with travel time, size, age, walk, floor and furnishing. `generate.js` prints the averages of these homes beside the real ones.
 5. **Houses and maisonettes** are about 5% of homes, more common further out. **Parking** also gets more common and cheaper with distance. These shares are assumptions, not measured figures.
-
 6. **Positions**: each building stands beside a real street, at about the right walk from its station, in the station's own ward and off the rivers. They are not real addresses.
+7. **Air conditioning and the day a home was listed** came later, with dice of their own (`addLater`), so that adding them left everything else as it was. About 4 in 5 homes have air conditioning, and older ones less often. These are assumptions too.
 
 `npm run generate` runs `generate.js`, then `tidy.js`, which gives each home its closest station. `node scripts/listings/generate.js 3000` makes 3,000 homes instead.
 

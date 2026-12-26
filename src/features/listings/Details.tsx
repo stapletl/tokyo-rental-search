@@ -156,6 +156,7 @@ function Home({ id }: { id: string }) {
               : [[homes.floor, homes.floorOf(home.floor, home.floors_in_building)] as Row, [homes.elevator, hasFeature(home, "elevator") ? homes.yes : homes.no] as Row]),
             [homes.bath, hasFeature(home, "separate bath and toilet") ? homes.bathSeparate : homes.bathTogether],
             [homes.availableFrom, format.date(home.available_from)],
+            [homes.listedOn, format.date(home.listed_on)],
           ]}
         />
         <GettingThere home={home} />

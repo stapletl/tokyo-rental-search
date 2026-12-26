@@ -19,7 +19,7 @@ Ask before you build one of these.
 | Show sizes in 3D, such as wall lengths | It is hard to tell whether a 160 cm desk fits | High |
 | Add a bot check to typed searches | Each visitor gets 20 a day, but a script with 15 IP addresses could still use up the daily limit for everyone | High |
 | Serve the MCP server over HTTP, with a sign-in | Chat apps usually call a server from the cloud, not from a laptop | Medium |
-| Search along a train line | Tracing a line by hand does not work | Medium |
+| Highlight the chosen train line on the map | The homes along it show, but the line itself looks like all others | Medium |
 | Mark parks on the map | Parks can be chosen, but none are drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
 | Split a trip into walk, train and changes | A relocation agent needs it for clients | Medium |
@@ -32,6 +32,8 @@ Ask before you build one of these.
 
 ## Decided
 
+- **More filters by hand** (December 2026): train line, lowest floor, largest size, lowest cost, year built and 13 features, most of which only a typed request could set. They were chosen by how many of ten large rental sites have them. "Sea or river view" has no checkbox, because 9 homes have one.
+- **Air conditioning and the day a home was listed** were added to the data (December 2026), for a filter and for "Newest listing". A home without air conditioning has no unit in its 3D view either.
 - **What no filter covers is said, in the person's own words** (December 2026), such as “gym in the building”. It used to be left out without a word. The model only points at the words, and the Worker cuts them out of the request.
 - **An empty search shows the closest homes** (December 2026), each with what it doesn't match, below the filter to drop.
 - **"Pet friendly" is any pet, and "good view" is a wish** (December 2026). The model used to guess a dog, and took a good view for a sea or river view, which 9 of the 1,500 homes have.

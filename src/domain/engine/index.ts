@@ -70,6 +70,7 @@ export function createEngine(data: Dataset) {
     return {
       areas: (l) => wards.has(l.ward),
       stations: (l, v) => v.includes(l.station),
+      lines: (l, v) => names.stationAt(l.station).lines.some((line) => v.includes(line)),
       map_area: (l, [w, s, e, n]) => l.lng >= w && l.lng <= e && l.lat >= s && l.lat <= n,
       map_shape: (l, v) => within(v, l),
       near: (l, v) => km(l, v) <= (v.km ?? 1),
@@ -83,6 +84,8 @@ export function createEngine(data: Dataset) {
       min_bedrooms: (l, v) => l.bedrooms >= v,
       max_bedrooms: (l, v) => l.bedrooms <= v,
       min_size_m2: (l, v) => l.size_m2 >= v,
+      max_size_m2: (l, v) => l.size_m2 <= v,
+      min_floor: (l, v) => l.floor >= v,
       max_floor: (l, v) => l.floor <= v,
       layouts: (l, v) => v.includes(l.layout),
       max_walk_minutes: (l, v) => l.walk_minutes <= v,
@@ -162,6 +165,7 @@ export function createEngine(data: Dataset) {
       move_in_low: (l) => moveIn(l).total,
       size_large: (l) => -l.size_m2,
       newest: (l) => -l.year_built,
+      newly_listed: (l) => -Date.parse(l.listed_on),
       commute: (l) => commute(l, dest as string),
       monthly_high: (l) => -monthly(l),
       walk_short: (l) => l.walk_minutes,
@@ -219,6 +223,7 @@ export function createEngine(data: Dataset) {
       features: l.features,
       scores: Object.fromEntries(Object.entries(scores(l)).map(([k, v]) => [k, Math.round(v)])) as Summary["scores"],
       available_from: l.available_from,
+      listed_on: l.listed_on,
     };
     if (fit !== undefined) out.fit = fit;
     if (args.prefer || args.close_to || args.vibes) out.why = reasonsFor(l, args).map(sayReason);
@@ -370,6 +375,8 @@ export function createEngine(data: Dataset) {
     japanese: names.japanese,
     /** Minutes by train from every station to this one. */
     reach: (name: string) => travel(names.indexOf.get(name) as number),
+    /** The train lines that have homes, by who runs them. */
+    lines: names.linesByOperator,
     regions: names.regions,
     wards: names.wards,
     wardRegion: names.wardRegion,

@@ -91,7 +91,8 @@ function CardView({ home, listing, pinned }: { home: Summary; listing: Listing; 
             {layout}
             {code && <i className="code">{code}</i>}
           </span>{" "}
-          <span>{format.size(home.size_m2)}</span> <span>{homes.built(home.year_built)}</span>
+          <span>{format.size(home.size_m2)}</span> {/* What the list goes by, if it is the day. */}
+          <span>{results.sort === "newly_listed" ? homes.listed(home.listed_on) : homes.built(home.year_built)}</span>
         </p>
         <Missing id={id} />
         <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), lang)} />

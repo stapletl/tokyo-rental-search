@@ -76,7 +76,7 @@ They draw in 3D without a graphics card here too, which is slow. So the page's t
 ## How a search works
 
 1. `useAssistant` posts the request, the map view and any area drawn on the map to `/api/ask` (`src/features/assistant/protocol.ts`).
-2. The Worker checks it, turns prices typed in dollars into yen (`dollars.ts`), counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
+2. The Worker checks it, turns prices typed in dollars into yen (`dollars.ts`), counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. Slips it is known for are put right in code, by the words of the request (`rooms.ts`, `view.ts`, `when.ts`, `ride.ts`). If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
 3. The reply is the filters, or a code for what went wrong, which the page words. With either come the words of the request that no filter covers.
 4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
@@ -133,7 +133,9 @@ The wheel at the top of every page (`Settings.tsx`) has the language, the curren
 - **The map can't zoom out past the drawn ground** (`GROUND` in `map.js`), and a tall phone gets there soon. More padding in `fit` then changes nothing.
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.
 - **`data/rooms.json` depends on the listings and the plan templates.** After changing either, run `npm run solve-rooms` (about 10 minutes), then `npm run check-rooms`. The check prints a short list of known minor notes.
-- **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes.
+- **`npm run generate` rewrites `data/listings.json` and `data/region.json`.** The same seed gives the same homes. A new detail of a home goes in `addLater`, with dice of its own: one more throw of the shared dice changes every home after it, and then the rooms have to be solved again.
+- **A new feature of a home** also needs its checkbox (`TICKS` in `filters.ts`), its Japanese name (`src/i18n/ja/names.ts`) and the words people use for it (`FEATURE_WORDS` in `overlooked.ts`). Tests check all three. If the 3D view draws it, it must go by the data, as the air conditioner does.
+- **"Chuo Line" is two lines in the data**, so `lines.ts` in the engine turns a name into every line it can mean. Who runs a line comes from its Japanese name, but for JR, which is a list there.
 - **After changing `public/map/base.json`**, run `node scripts/map/preview.mts`. The raw downloads for the map (about 650 MB) are not included, so `build.js` and `spots.js` in `scripts/map/` only show how it was made.
 - **Browsers keep `public/map/` for a week** (`public/_headers`). Rename a file if a change must show at once.
 - **Link previews show a picture with words in it**, `public/share-*.jpg`, one for each language. After changing the start page's heading or `share` in `src/i18n/*/page.ts`, run `node scripts/icon/share.mts`. The tags are in `src/routes/__root.tsx`. A shared search has the text of the start page, on purpose.

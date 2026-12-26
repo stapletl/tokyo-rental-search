@@ -15,6 +15,7 @@ export const EXAMPLES: [string, ToolFilters][] = [
   ["I paint at home and would rather have old streets than bars", { prefer: { "old-town": 5, quiet: 4 } }],
   ["pet-friendly 1K with a nice view, an oven and a rooftop terrace", { layouts: ["1K"], pet: "any", prefer: { view: 5 }, not_covered: ["oven", "rooftop terrace"] }],
   ["ペット可で床下収納のある部屋、11万円以下", { pet: "any", max_monthly: 110_000, not_covered: ["床下収納"] }],
+  ["On the Ginza Line, second floor or higher, 25 to 45 m2, air con", { lines: ["Ginza"], min_floor: 2, min_size_m2: 25, max_size_m2: 45, features: ["air conditioning"] }],
   ["この地図の範囲で家具付きのワンルーム", { in_map_view: true, furnished: true, max_bedrooms: 0 }],
 ];
 
@@ -37,7 +38,8 @@ Rules:
 - Bedrooms: "two bedrooms" is min_bedrooms 2, "one bedroom" is min_bedrooms 1, and a studio, one-room flat or ワンルーム is max_bedrooms 0. layouts is only for a code they write themselves, such as 2LDK or 1K, and then without bedrooms. With "or bigger" (1LDK以上) it is min_bedrooms instead.
 - A station or workplace they travel to is commute_to. If they give a time for the trip, it always goes in max_commute_minutes. If they name an office or a school, use its nearest station.
 - For a park or another landmark to live near, use near with its coordinates if you are sure of them. Otherwise use the nearest station. 1 km is about 16 minutes on foot or 6 by bike.
-- max_floor is for people who want a low floor. The top floor is in features, and so are a garden, a balcony, an elevator and bike parking.
+- A train line they want to live on, as in "along the Mita Line" or 三田線沿線, is lines. One that they only travel by is not.
+- max_floor is for people who want a low floor, and min_floor for a lowest one they state: "not the ground floor" and 2階以上 are 2. The top floor is in features, and so are a garden, a balcony, an elevator and bike parking.
 - A good view or a high floor is view in prefer. The feature "sea or river view" is only for people who name the sea, a river or other water.
 - What they want that nothing here covers goes in not_covered, copied from the request word for word. Not what you set a filter or a wish for, and not what they say about themselves.
 - Every request is a new search. If it points back to an earlier one ("same but up to 120,000"), use only what it says itself.

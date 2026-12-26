@@ -1593,7 +1593,8 @@ function floorOf(m, f, level, st, onPart) {
       );
       if (a) {
         go(a);
-        F.aircon(B, c(a.wall));
+        const q = c(a.wall);
+        if (m.aircon) F.aircon(B, q);
       }
     }
     if (type === "t" && !m.floors.some((q) => q.fix.some((e) => e.k === "bed")) && rooms.findIndex((q) => q.type === "t") === i) {
@@ -1863,7 +1864,8 @@ function floorOf(m, f, level, st, onPart) {
     const p = spotOut(0.8);
     if (p) {
       go(p, top);
-      F.acUnit(B, ctx(next(), 0));
+      const q = ctx(next(), 0);
+      if (m.aircon) F.acUnit(B, q);
     }
     const long = w > d;
     for (const e of [0.12, 0.88]) {

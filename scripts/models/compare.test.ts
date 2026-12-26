@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { SearchArgs } from "~/domain/engine/index.ts";
 import { type Catalogue, loadCatalogue } from "~/features/data/catalogue.ts";
 import { EXAMPLES } from "~/server/ask/brief.ts";
 import { overlooked } from "~/server/ask/overlooked.ts";
@@ -8,6 +9,7 @@ import { fakeBinding } from "../../tests/support/fakeModel.ts";
 import { CASES, UNSEEN, VIEW } from "./cases.ts";
 import { compare, mistakes, report } from "./compare.ts";
 
+const NOW = new Date("2026-12-23T03:00:00Z");
 let catalogue: Catalogue;
 beforeAll(async () => {
   catalogue = await loadCatalogue();
@@ -27,11 +29,28 @@ describe("comparing models", () => {
     for (const [request, filters] of EXAMPLES) {
       expect(asked).not.toContain(request);
       const { not_covered = [], ...right } = filters;
-      const args = readFilters(catalogue, filters, { question: request, shape: null, view: VIEW });
+      const args = readFilters(catalogue, filters, { question: request, shape: null, view: VIEW }, NOW);
       expect(Object.keys(args), request).toHaveLength(Object.keys(right).length);
       expect(uncovered(request, filters, args), request).toEqual(not_covered);
       expect(overlooked(request, args), request).toEqual([]);
     }
+  });
+  /** What Gemma gave on 25 December 2026, as the comparison listed it. */
+  it.each<[string, SearchArgs]>([
+    ["A one-bedroom or bigger in Yokohama near the water, up to ¥180,000", { areas: ["Yokohama"], min_bedrooms: 1, max_monthly: 180_000, features: ["sea or river view"] }],
+    ["furnished, moving in by the 15th of January, less than ¥180,000", { furnished: true, available_by: "2026-01-15", max_monthly: 180_000 }],
+    ["I take the Hibiya Line to Ginza every day, half an hour at most", { commute_to: "Ginza", max_commute_minutes: 30, lines: ["Hibiya"] }],
+  ])("puts right what the model once got wrong: %s", (ask, given) => {
+    const one = CASES.find((c) => c.ask === ask) ?? expect.fail("no such request");
+    const args = readFilters(catalogue, given, { question: ask, shape: null, view: VIEW }, NOW);
+    expect(mistakes(one, args, catalogue.engine)).toEqual([]);
+    expect(overlooked(ask, args)).toEqual([]);
+  });
+  it.each([
+    ["Something with character in an old neighbourhood, near parks, under ¥140,000", { max_monthly: 140_000, prefer: { "old-town": 5 } }],
+    ["a small place, 35 square meters at most, near parks", { max_size_m2: 35 }],
+  ])("notices what the model once left out: %s", (ask, given) => {
+    expect(overlooked(ask, readFilters(catalogue, given, { question: ask, shape: null, view: VIEW }, NOW))).toEqual(["green"]);
   });
   it("names what is missing, wrong or added", () => {
     const one = { ask: "", want: { areas: ["Shibuya"], pet: "dog" as const }, wishes: ["quiet" as const] };

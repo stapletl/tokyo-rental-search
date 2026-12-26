@@ -2,7 +2,7 @@ import { km, monthly, moveIn } from "./geo.ts";
 import type { Condition, FilterKey, Filters, Listing, NearMiss, SearchArgs } from "./types.ts";
 
 /** Ways to say where. Someone who names a place wants that place, so homes elsewhere come after the others. */
-const PLACES: Condition[] = ["areas", "stations", "map_area", "map_shape", "near"];
+const PLACES: Condition[] = ["areas", "stations", "lines", "map_area", "map_shape", "near"];
 const DAY = 86_400_000;
 
 interface Context {
@@ -24,6 +24,8 @@ function beyond(home: Listing, key: Condition, a: Required<SearchArgs>, commute:
       return moveIn(home).total / a.max_move_in_cost - 1;
     case "min_size_m2":
       return 1 - home.size_m2 / a.min_size_m2;
+    case "max_size_m2":
+      return home.size_m2 / a.max_size_m2 - 1;
     case "max_walk_minutes":
       return home.walk_minutes / a.max_walk_minutes - 1;
     case "max_commute_minutes":
@@ -34,6 +36,8 @@ function beyond(home: Listing, key: Condition, a: Required<SearchArgs>, commute:
       return (a.min_bedrooms - home.bedrooms) / 2;
     case "max_bedrooms":
       return (home.bedrooms - a.max_bedrooms) / 2;
+    case "min_floor":
+      return (a.min_floor - home.floor) / 10;
     case "max_floor":
       return (home.floor - a.max_floor) / 10;
     case "built_since":

@@ -8,8 +8,13 @@ import { buildHome } from "../../src/features/viewer3d/model/index.ts";
 import { captureEngine, captureHouses, capturePlans } from "./capture.ts";
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
-const listings = read("../../data/listings.json");
-const region = read("../../data/region.json");
+
+/** The original's homes had no word on air conditioning, nor the day they were listed. Without the two, every answer has to be the same. */
+const AIR = "air conditioning";
+const without = (features: string[]) => features.filter((name) => name !== AIR);
+const listings: Listing[] = read("../../data/listings.json").map(({ listed_on: _, ...home }: Listing) => ({ ...home, features: without(home.features) }));
+const { features, ...others } = read("../../data/region.json");
+const region = { ...others, features: without(features) };
 
 /** The original gave the surroundings of a home in words. */
 const worded: Parameters<typeof captureEngine>[0] = (data) => {
@@ -27,13 +32,18 @@ const plans = {
   useRooms: () => {},
   assignPlans: (homes: Listing[]) => new Map(homes.map((home) => [home.id, createPlan(home, rooms[home.id])])),
   planSVG: (_: Listing, plan: Plan) => drawPlan(plan),
-  planModel: (_: Listing, plan: Plan) => modelOf(plan),
+  planModel(_: Listing, plan: Plan) {
+    const { aircon: __, ...model } = modelOf(plan);
+    return model;
+  },
 };
+/** In 3D the original gave every home an air conditioner. */
+const cooled = { ...plans, planModel: (_: Listing, plan: Plan) => ({ ...modelOf(plan), aircon: true }) };
 
 test("all 1,500 floor plans are drawn and modelled as recorded", () => {
   expect(capturePlans(plans, listings, rooms)).toEqual(read("./plans.json"));
 });
 
 test("the 3D geometry of every tenth home is as recorded, to the vertex", () => {
-  expect(captureHouses(plans, { buildHome }, listings, rooms)).toEqual(read("./houses.json"));
+  expect(captureHouses(cooled, { buildHome }, listings, rooms)).toEqual(read("./houses.json"));
 });

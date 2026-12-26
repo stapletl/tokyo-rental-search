@@ -17,6 +17,11 @@ it.each<[string, SearchArgs, SearchArgs]>([
   ["near the river", { prefer: { view: 3, riverside: 5 } }, { prefer: { riverside: 5 } }],
   ["near the water, with a view", { prefer: { view: 5 } }, { prefer: { view: 5 } }],
   ["near the water, on a high floor", { prefer: { view: 5 } }, { prefer: { view: 5 } }],
+  ["a one-bedroom near the water", { features: [WATER] }, { prefer: { riverside: 5 } }],
+  ["水辺で、エレベーター付き", { features: ["elevator", WATER], prefer: { riverside: 3 } }, { features: ["elevator"], prefer: { riverside: 3 } }],
+  ["near the river, with an elevator", { features: ["elevator"] }, { features: ["elevator"] }],
+  ["near the river, and I want to see it", { features: [WATER] }, { features: [WATER] }],
+  ["川沿いで、川が見える部屋", { features: [WATER] }, { features: [WATER] }],
   // Not for this to judge
   ["con vistas al mar", { features: [WATER] }, { features: [WATER] }],
   ["a good view", { features: ["balcony"], prefer: { view: 5 } }, { features: ["balcony"], prefer: { view: 5 } }],

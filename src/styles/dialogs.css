@@ -231,6 +231,22 @@ dialog::backdrop {
   font: inherit;
   font-size: 16px;
 }
+#ticks {
+  display: grid;
+  gap: 14px;
+}
+#ticks fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#ticks legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 500;
+}
 .ticks {
   display: flex;
   flex-wrap: wrap;

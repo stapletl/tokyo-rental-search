@@ -1,5 +1,5 @@
 {
- "tools": "2a0355889ac7ef36",
+ "tools": "9153cdabfecca9c2",
  "search {\"available_by\":\"2027-01-15\",\"limit\":20}": {
   "total": 791,
   "first": "TR-1882 TR-2181 TR-1422 TR-1765 TR-2415",
@@ -1429,7 +1429,7 @@
  "refuse [\"search_listings\",{\"prefer\":[1]}]": "\"prefer\" must be an object.",
  "refuse [\"search_listings\",{\"close_to\":{\"nightlife\":500}}]": "\"close_to.nightlife\" must be minutes from 1 to 120.",
  "refuse [\"search_listings\",{\"prefer\":{\"short_commute\":3}}]": "Ranking by commute needs \"commute_to\".",
- "refuse [\"search_listings\",{\"colour\":\"red\"}]": "Unknown filter \"colour\". Choose from: areas, stations, map_area, near, map_shape, vibes, close_to, prefer, home_types, two_floors, max_monthly, min_monthly, max_move_in_cost, min_bedrooms, max_bedrooms, min_size_m2, layouts, max_floor, max_walk_minutes, commute_to, max_commute_minutes, no_key_money, no_deposit, pet, parking, furnished, features, built_since, available_by, sort, limit.",
+ "refuse [\"search_listings\",{\"colour\":\"red\"}]": "Unknown filter \"colour\". Choose from: areas, stations, lines, map_area, near, map_shape, vibes, close_to, prefer, home_types, two_floors, max_monthly, min_monthly, max_move_in_cost, min_bedrooms, max_bedrooms, min_size_m2, max_size_m2, layouts, min_floor, max_floor, max_walk_minutes, commute_to, max_commute_minutes, no_key_money, no_deposit, pet, parking, furnished, features, built_since, available_by, sort, limit.",
  "refuse [\"search_listings\",{\"max_monthly\":\"cheap\"}]": "\"max_monthly\" must be a integer.",
  "refuse [\"search_listings\",{\"max_monthly\":-1}]": "\"max_monthly\" cannot be negative.",
  "refuse [\"search_listings\",{\"pet\":\"horse\"}]": "\"pet\" must be one of: cat, dog, any.",

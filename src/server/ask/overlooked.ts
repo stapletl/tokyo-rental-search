@@ -8,6 +8,7 @@ export const FEATURE_WORDS: Record<string, RegExp> = {
   "delivery box": /delivery box|宅配ボックス/i,
   "bath dryer": /bath(room)? dryer|浴室乾燥/i,
   "separate bath and toilet": /separate (bath|toilet)|(バス|風呂)・?トイレ別/i,
+  "air conditioning": /\bair[- ]?con|\ba\/?c\b|エアコン|冷房/i,
   "floor heating": /floor heating|床暖房/i,
   "bike parking": /(bike|bicycle) parking|駐輪場/i,
   "corner unit": /corner (unit|flat|room|apartment)|角部屋/i,
@@ -33,6 +34,9 @@ const YES_OR_NO: [string, RegExp, (args: SearchArgs) => boolean][] = [
   ["furnished", /\bfurnished\b|家具付き/i, (a) => a.furnished === true],
   ["parking", /(?<!(bike|bicycle) )parking|駐車場/i, (a) => a.parking === true],
   ["no key money", /no key money|礼金(なし|ゼロ|0)/i, (a) => a.no_key_money === true],
+  // Not "near a railway line" or "along the lines of".
+  ["a train line", /\b(on|along|near|by) (the )?([\w-]+ ){0,2}(?!(train|rail|railway|bus|metro|subway|the|a|any|same) )[\w-]+ lines?\b|線(沿い|沿線)|沿線/i, (a) => !!a.lines],
+  ["a lowest floor", /\b(2nd|3rd|\d+th|second|third) floor (and|or) (up|above|higher)|\bnot (on )?the (ground|first) floor|\d階以上/i, (a) => !!a.min_floor],
   ["no deposit", /no deposit|敷金(・?礼金)?(なし|ゼロ|0)/i, (a) => a.no_deposit === true],
 ];
 /** Only the plainest words for these: most wishes are for the model to make out. */
@@ -40,7 +44,7 @@ const WISH_WORDS: Partial<Record<Wish, RegExp>> = {
   quiet: /\bquiet\b|静かな|静かで/i,
   nightlife: /\bnightlife\b|繁華街/i,
   cafes: /\bcaf[eé]s?\b|カフェ/i,
-  green: /\bgreenery\b|\bleafy\b|緑が多|緑の多/i,
+  green: /\bgreenery\b|\bleafy\b|\b(near|by|close to) (a |the |some )?parks?\b|緑が多|緑の多|公園(の近く|が近)/i,
   riverside: /\bnear (the|a) (river|water)\b|川沿い|水辺/i,
   shopping: /\bshops?\b|\bshopping\b|買い物/i,
   // "A good view of the river" is a feature.
@@ -69,7 +73,7 @@ function plainly(question: string, args: SearchArgs): { name: string; held: bool
   return [
     ...amounts(yen, "yen", args.max_monthly, args.min_monthly, args.max_move_in_cost),
     ...amounts(minutes, "minutes", args.max_commute_minutes, args.max_walk_minutes, ...Object.values(args.close_to ?? {})),
-    ...amounts(metres, "m2", args.min_size_m2),
+    ...amounts(metres, "m2", args.min_size_m2, args.max_size_m2),
     ...YES_OR_NO.filter(([, words]) => says(text, words)).map(([name, , has]) => ({ name, held: has(args) })),
     ...(Object.keys(WISH_WORDS) as Wish[]).filter((w) => says(text, WISH_WORDS[w] as RegExp)).map((name) => ({ name, held: wished(name) })),
     ...featuresIn(text).map((name) => ({ name, held: !!args.features?.includes(name) })),

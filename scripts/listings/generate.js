@@ -16,12 +16,17 @@ const spots = model.stations.filter((s) => s.weight);
 const PLACES = JSON.parse(readFileSync(new URL("./data/spots.json", import.meta.url), "utf8"));
 
 let seed;
-const rnd = () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+const roll = (from) => {
+  let t = Math.imul(from ^ (from >>> 15), 1 | from);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }; // mulberry32
+const rnd = () => roll((seed = (seed + 0x6d2b79f5) | 0));
+const hash = (text) => {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h;
+};
 const between = (a, b) => a + rnd() * (b - a),
   chance = (p) => rnd() < p,
   pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -29,8 +34,7 @@ const normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // A free place at about the right walk. It has its own dice, so adding positions left every home as it was.
 function placeFor(station, walk, name, taken) {
-  let h = 2166136261;
-  for (const c of name + station) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const h = hash(name + station);
   let free = PLACES[station].filter((p) => !taken.has(`${p[1]},${p[2]}`));
   if (!free.length) free = PLACES[station]; // very large runs can fill a station
   const off = Math.min(...free.map((p) => Math.abs(p[0] - walk))),
@@ -81,6 +85,7 @@ const FEATURES = [
   "delivery box",
   "bath dryer",
   "separate bath and toilet",
+  "air conditioning",
   "floor heating",
   "bike parking",
   "corner unit",
@@ -206,7 +211,7 @@ function build(fix) {
           ...FEATURES.filter(
             (x) =>
               !SHARED.includes(x) &&
-              !["elevator", "top floor", "garden", "sea or river view", "separate bath and toilet"].includes(x) &&
+              !["elevator", "top floor", "garden", "sea or river view", "separate bath and toilet", "air conditioning"].includes(x) &&
               chance(x === "balcony" ? 0.78 : x === "floor heating" ? (age < 18 ? 0.3 : 0.06) : age < 15 ? 0.46 : 0.26),
           ),
         ];
@@ -265,7 +270,24 @@ function build(fix) {
     [out[i], out[j]] = [out[j], out[i]];
   }
   out.forEach((l, i) => (l.id = `TR-${1001 + i}`));
-  return { out, ratio };
+  return { out: out.map(addLater), ratio };
+}
+
+// What homes got after they were made. Each detail has its own dice, by the home's number, so that all the rest stayed as it was.
+function addLater({ last_checked, ...home }) {
+  const luck = (what) => roll(hash(`${what} ${home.id}`));
+  // Most homes have one. In older ones the tenant often brings their own.
+  const age = TODAY - home.year_built,
+    cooled = home.furnished || luck("air conditioning") < (age < 15 ? 0.94 : age < 30 ? 0.82 : 0.62);
+  // New homes come in all the time and most go within weeks, so few have been listed for long.
+  const days = Math.min(120, Math.floor(-24 * Math.log(1 - luck("listed"))));
+  const listed = new Date(Date.parse(last_checked) - days * 86_400_000);
+  return {
+    ...home,
+    features: FEATURES.filter((x) => home.features.includes(x) || (x === "air conditioning" && cooled)),
+    listed_on: listed.toISOString().slice(0, 10),
+    last_checked,
+  };
 }
 
 // The adjustments for size, age and so on nudge the average, so measure that once and correct for it.

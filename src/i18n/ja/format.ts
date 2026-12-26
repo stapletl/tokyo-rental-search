@@ -25,6 +25,10 @@ export const format: Omit<Format, "exact" | "price" | "pin"> = {
     const [y, m, d] = date.split("-").map(Number);
     return `${y}年${m}月${d}日`;
   },
+  day(date) {
+    const [, m, d] = date.split("-").map(Number);
+    return `${m}月${d}日`;
+  },
   sentence: (text) => `${text}。`,
 };
 export const formatIn = (currency: Currency): Format => ({ ...format, ...money[currency] });

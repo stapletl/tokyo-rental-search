@@ -1,4 +1,5 @@
 import listings from "../../data/listings.json" with { type: "json" };
+import region from "../../data/region.json" with { type: "json" };
 import { ask, cards, chips, count, example, expect, LAPTOP, named, noSidewaysScroll, onDevice, open, PHONE, press, READ, searchFor, test } from "./page.ts";
 
 for (const size of [LAPTOP, PHONE])
@@ -118,6 +119,37 @@ test.describe("filters", () => {
     await expect(bikes).toBeChecked();
   });
 
+  test("a train line, a lowest floor, a largest size and air conditioning", async ({ page }) => {
+    await open(page, "/search");
+    await page.locator(".ctl [data-filters]").click();
+    const line = page.locator("#h-lines");
+    await expect(line.locator("optgroup").first()).toHaveAttribute("label", "JR");
+    await line.selectOption("Tokyu Toyoko");
+    await page.locator("#h-min_floor").selectOption("2");
+    await page.locator("#h-max_size_m2").selectOption("40");
+    await page.locator("#h-min_monthly").selectOption("80000");
+    await page.locator("#ticks [data-k='features:air conditioning']").check({ force: true });
+    const on = new Set(region.stations.filter((s) => s.lines.includes("Tokyu Toyoko")).map((s) => s.name));
+    const right = matching((l) => on.has(l.station) && l.floor >= 2 && l.size_m2 <= 40 && l.rent + l.management_fee >= 80_000 && l.features.includes("air conditioning"));
+    await expect(count(page)).toHaveText(right);
+    await page.keyboard.press("Escape");
+    expect((await chips(page).allInnerTexts()).sort()).toEqual(["2nd floor or higher", "Air conditioning", "From ¥80,000/month", "On the Tokyu Toyoko line", "Up to 40 m²"]);
+    // The address has them all.
+    await page.reload();
+    await expect(count(page)).toHaveText(right);
+    await expect(chips(page)).toHaveCount(5);
+  });
+
+  test("the newest listings first, each with its day", async ({ page }) => {
+    await open(page, "/search");
+    await expect(cards(page).first().locator(".facts")).toContainText("Built");
+    await page.locator("#sort").selectOption("newly_listed");
+    await expect(cards(page).first().locator(".facts")).toContainText("Listed 22 Dec");
+    await expect(cards(page).first().locator(".facts")).not.toContainText("Built");
+    await cards(page).first().locator(".yen").click();
+    await expect(page.locator("#s-body")).toContainText("22 December 2026");
+  });
+
   test("any pet, and a good view, by hand", async ({ page }) => {
     await open(page, "/search");
     await page.locator(".ctl [data-filters]").click();
@@ -145,13 +177,13 @@ test.describe("filters", () => {
 
   test("filters the model sets show in the same places", async ({ page }) => {
     await open(page);
-    await ask(page, 'a lift {"layouts":["1LDK","2LDK"],"max_floor":4,"features":["elevator","floor heating"]}');
+    await ask(page, 'a lift {"layouts":["1LDK","2LDK"],"max_floor":4,"features":["elevator","sea or river view"]}');
     await expect(page.locator("#say")).toHaveText(READ);
-    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK or 2LDK", "4th floor or lower", "Elevator", "Floor heating"]);
+    expect((await chips(page).allInnerTexts()).sort()).toEqual(["1LDK or 2LDK", "4th floor or lower", "Elevator", "Sea or river view"]);
     await page.locator(".ctl [data-filters]").click();
     await expect(page.locator("#ticks [data-k='features:elevator']")).toBeChecked();
     await expect(page.locator("#h-layouts option:checked")).toHaveText("1LDK or 2LDK");
-    await expect(page.locator("#also-chips")).toContainText("Floor heating");
+    await expect(page.locator("#also-chips")).toContainText("Sea or river view");
   });
 
   test("the keyboard keeps its place after a chip is removed, and after more homes load", async ({ page }) => {

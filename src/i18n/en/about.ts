@@ -111,7 +111,7 @@ export const about = ({ price }: Format) => ({
       ["The AI doesn’t think first", "Code checks its answer instead.", "1.1 s to answer, five times faster"],
       ["Search runs in the browser", "Filters need no server. Real listings would.", "About 20 ms to search all 1,500"],
     ],
-    note: "In my own tests, the search got 126 of 126 requests right, in both runs. Expect real ones to do worse.",
+    note: "In my own tests, the search got 134 of 134 requests right, in both runs. Expect real ones to do worse.",
   },
 
   homes: {
@@ -151,12 +151,12 @@ export const about = ({ price }: Format) => ({
     list: [
       ["Sample data", "Every home is an example, not a real listing. No real estate agency is involved."],
       ["Rough data", "439 homes in Western Tokyo, Saitama and Chiba are based on regional totals only."],
-      ["Guesses", "The shares of houses and parking, and which areas count as lively or leafy, were set by hand."],
+      ["Guesses", "The shares of houses, parking and air conditioning, and which areas count as lively or leafy, were set by hand."],
       ["Fit score", "An average of what you asked for, pulled toward the weakest point."],
       ["Travel times", "Estimates from distances and train speeds, not timetables."],
-      ["Tests", "70 of the 126 requests were never used to write the AI’s instructions."],
+      ["Tests", "Of 78 requests never used to write the AI’s instructions, it got 76 and 75 right before the last fixes."],
       ["The check", "It only knows plain words, such as prices, minutes, pets and parking. The rest is up to the AI."],
-      ["Limits", "300 typed searches a day across all visitors, 20 for each, about $0.09 in all. Examples and filters always work."],
+      ["Limits", "300 typed searches a day across all visitors, 20 for each, about $0.10 in all. Examples and filters always work."],
       ["Server", "One Cloudflare Worker and a counter for the daily limit. No sign-in. It does not log what you type."],
       ["MCP", "A standard way for AI apps to use other software. There, the AI does see the homes."],
       ["Not tried yet", "Real phones, Safari and screen readers."],

@@ -56,6 +56,7 @@ export function createCheck({ vibes, features }: Dataset, names: Names) {
     // English names stay as they were written, and are read again when they are used.
     if (args.areas) args.areas = [...new Set(args.areas.flatMap((s) => (isJapanese(s) ? names.areaNames(s) : [s])))];
     if (args.stations) args.stations = args.stations.map(names.station);
+    if (args.lines) args.lines = [...new Set(args.lines.flatMap(names.linesIn))];
     if (args.vibes) args.vibes = args.vibes.map((s) => pick(s, vibes, "vibe"));
     if (args.layouts) args.layouts = args.layouts.map((s) => pick(s, names.layouts, "layout"));
     if (args.features) args.features = args.features.map((s) => pick(featureSpelled(s), features, "feature"));
