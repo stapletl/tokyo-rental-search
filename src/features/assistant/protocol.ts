@@ -16,5 +16,8 @@ export interface AskRequest {
 /** `empty`: the model found nothing to search for in the request. `daily_limit` is everyone's together, `visitor_limit` this visitor's own. */
 export type AskErrorCode = "off" | "busy" | "daily_limit" | "visitor_limit" | "refused" | "empty" | "invalid" | "failed";
 
-/** The request as filters, or why there are none. The page has the words for either. */
-export type AskReply = { args: SearchArgs } | { code: AskErrorCode };
+/**
+ * The request as filters, or why there are none. The page has the words for either. `uncovered` is what no filter covers,
+ * in the person's own words: the Worker cuts them out of the request, so they are never the model's.
+ */
+export type AskReply = ({ args: SearchArgs } | { code: AskErrorCode }) & { uncovered?: string[] };

@@ -367,21 +367,22 @@ export async function createMap(root, { data, engine, opt, esc, lang, mini, plac
     }
     e.hidden = !ids.length && !full;
     $("#m-count").innerHTML = full
-      ? S.hits.length
+      ? !S.none
         ? `${here.length === S.hits.length ? S.total : words.inView(here.length, S.hits.length, S.allGood)}${S.best ? `<i>${S.best}</i>` : ""}`
         : words.nothing + (S.loosen?.length ? words.dropOne : "")
       : "";
     $("#m-star").hidden = !S.best;
     $("#m-star").textContent = S.best;
     const rest = here.length - 30,
-      now = ids.join() + S.dest + rest + (S.hits.length ? "" : JSON.stringify(S.loosen));
+      now = ids.join() + S.dest + rest + (S.none ? JSON.stringify(S.loosen) : "");
     if (now !== stripIds) {
       stripIds = now;
       $("#m-cards").innerHTML =
-        full && !S.hits.length
+        (full && S.none
           ? (S.loosen ?? []).map(([k, t, n]) => `<button class="mini drop" data-drop="${esc(k)}"><div><b>${esc(t)}</b><span>${n}</span></div></button>`).join("")
-          : ids.map((i) => mini(homeOf.get(i))).join("") +
-            (full && rest > 0 ? `<button class="mini drop" data-list><div><b>${words.more(rest)}</b><span>${words.moreHow}</span></div></button>` : "");
+          : "") +
+        ids.map((i) => mini(homeOf.get(i))).join("") +
+        (full && rest > 0 ? `<button class="mini drop" data-list><div><b>${words.more(rest)}</b><span>${words.moreHow}</span></div></button>` : "");
       const c = chosen.length && $(`#m-cards [data-home="${chosen[0]}"]`);
       hold = Date.now() + 700;
       $("#m-cards").scrollLeft = c ? c.offsetLeft - 14 : 0;

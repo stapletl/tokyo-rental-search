@@ -21,10 +21,15 @@
 @media (min-width: 1000px) {
   .split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+  .split > :is(#loose, .homes) {
+    grid-column: 1;
   }
   #map {
     --split: 1;
+    grid-area: 1 / 2 / span 2;
     position: sticky;
     top: 76px;
     height: calc(100vh - 92px);
@@ -36,7 +41,8 @@
   }
 }
 @media (max-width: 999px) {
-  #map {
+  /* On a phone the way out of an empty search comes before the map. */
+  .split > :is(#loose, #map) {
     order: -1;
   }
 }
@@ -925,6 +931,7 @@
   min-height: 0;
   background: var(--card);
   padding: 14px 18px;
+  grid-area: auto;
   order: -1;
 }
 .nomap > :not(#m-mid) {

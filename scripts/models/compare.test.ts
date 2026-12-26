@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { type Catalogue, loadCatalogue } from "~/features/data/catalogue.ts";
 import { EXAMPLES } from "~/server/ask/brief.ts";
+import { overlooked } from "~/server/ask/overlooked.ts";
 import { readFilters } from "~/server/ask/tools.ts";
+import { uncovered } from "~/server/ask/uncovered.ts";
 import { fakeBinding } from "../../tests/support/fakeModel.ts";
 import { CASES, UNSEEN, VIEW } from "./cases.ts";
 import { compare, mistakes, report } from "./compare.ts";
@@ -17,14 +19,18 @@ describe("comparing models", () => {
     for (const one of [...CASES, ...UNSEEN])
       for (const want of [one.want].flat()) {
         const prefer = Object.fromEntries((one.wishes ?? []).map((w) => [w, 5]));
-        expect(mistakes(one, want && { ...want, prefer }, catalogue.engine), one.ask).toEqual([]);
+        expect(mistakes(one, want && { ...want, prefer }, catalogue.engine, one.cannot), one.ask).toEqual([]);
       }
   });
   it("asks nothing that the prompt gives as an example", () => {
     const asked = [...CASES, ...UNSEEN].map((c) => c.ask);
     for (const [request, filters] of EXAMPLES) {
       expect(asked).not.toContain(request);
-      expect(Object.keys(readFilters(catalogue, filters, { question: request, shape: null, view: VIEW })), request).toHaveLength(Object.keys(filters).length);
+      const { not_covered = [], ...right } = filters;
+      const args = readFilters(catalogue, filters, { question: request, shape: null, view: VIEW });
+      expect(Object.keys(args), request).toHaveLength(Object.keys(right).length);
+      expect(uncovered(request, filters, args), request).toEqual(not_covered);
+      expect(overlooked(request, args), request).toEqual([]);
     }
   });
   it("names what is missing, wrong or added", () => {
@@ -36,6 +42,17 @@ describe("comparing models", () => {
     ]);
     expect(mistakes(one, null, catalogue.engine)).toEqual(["found no filters in it"]);
     expect(mistakes({ ask: "", want: null }, { pet: "cat" }, catalogue.engine)).toEqual(['found filters in it: {"pet":"cat"}']);
+  });
+  it("names what the page would wrongly say that it can't filter by, or not say", () => {
+    const one = { ask: "", want: { pet: "cat" as const }, cannot: ["gym"] };
+    expect(mistakes(one, { pet: "cat" }, catalogue.engine, ["Gym in the building"])).toEqual([]);
+    expect(mistakes(one, { pet: "cat" }, catalogue.engine, ["quiet"])).toEqual(["doesn't say that it can't filter by: gym", "says that it can't filter by: quiet"]);
+    expect(mistakes({ ask: "", want: {}, cannot: ["gym"] }, null, catalogue.engine, ["gym"])).toEqual([]);
+  });
+  it("names a view that nobody asked for", () => {
+    const one = { ask: "", want: { pet: "cat" as const } };
+    expect(mistakes(one, { pet: "cat", prefer: { quiet: 3, view: 5 } }, catalogue.engine)).toEqual(["wishes for a view that nobody asked for"]);
+    expect(mistakes({ ...one, wishes: ["view"] }, { pet: "cat", prefer: { view: 5 } }, catalogue.engine)).toEqual([]);
   });
   it("runs them the way the site does", async () => {
     const cases = [

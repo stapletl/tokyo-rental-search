@@ -1,4 +1,4 @@
-import type { SearchArgs, Vibe } from "~/domain/engine/index.ts";
+import type { SearchArgs, Wish } from "~/domain/engine/index.ts";
 
 /** How people name what a home can have, in English and Japanese. Other languages are not checked. */
 export const FEATURE_WORDS: Record<string, RegExp> = {
@@ -22,31 +22,40 @@ export const FEATURE_WORDS: Record<string, RegExp> = {
 const YES_OR_NO: [string, RegExp, (args: SearchArgs) => boolean][] = [
   ["a cat", /\bcats?\b|猫|ネコ/i, (a) => a.pet === "cat"],
   ["a dog", /\bdogs?\b|犬/i, (a) => a.pet === "dog"],
+  // "Pet-free" is something else, and so is a pet that they say they don't have.
+  ["a pet", /\bpets?\b(?![- ]free)|ペット(?!不可|なし|は)/i, (a) => !!a.pet],
+  // Not "a flat or house", "house hunting" or "moving house".
+  [
+    "a house",
+    /(?<!\b(or|share|shared|moving|move) (an? )?)\bhouses?\b(?![ -](hunt|share|mate|music|warming|rules)| or\b)|一戸建て?|戸建て?|一軒家/i,
+    (a) => !!a.home_types?.includes("house"),
+  ],
   ["furnished", /\bfurnished\b|家具付き/i, (a) => a.furnished === true],
   ["parking", /(?<!(bike|bicycle) )parking|駐車場/i, (a) => a.parking === true],
   ["no key money", /no key money|礼金(なし|ゼロ|0)/i, (a) => a.no_key_money === true],
   ["no deposit", /no deposit|敷金(・?礼金)?(なし|ゼロ|0)/i, (a) => a.no_deposit === true],
 ];
 /** Only the plainest words for these: most wishes are for the model to make out. */
-const WISH_WORDS: Partial<Record<Vibe, RegExp>> = {
+const WISH_WORDS: Partial<Record<Wish, RegExp>> = {
   quiet: /\bquiet\b|静かな|静かで/i,
   nightlife: /\bnightlife\b|繁華街/i,
   cafes: /\bcaf[eé]s?\b|カフェ/i,
   green: /\bgreenery\b|\bleafy\b|緑が多|緑の多/i,
-  riverside: /\bnear (the|a) river\b|川沿い/i,
+  riverside: /\bnear (the|a) (river|water)\b|川沿い|水辺/i,
   shopping: /\bshops?\b|\bshopping\b|買い物/i,
+  // "A good view of the river" is a feature.
+  view: /\b(good|nice|great) views?\b(?! of)|眺め(が|の)(いい|良い|よい)|眺望/i,
 };
+/** A big home is a size, or a wish for space. Which of the two is for the model to say, so it is never told of this. */
+const BIG = /\b(big|large|spacious|roomy) (place|home|house|flat|apartment)\b|広い(部屋|家|物件)/i;
 /** "No garden needed" is not a wish for one, and nor is "rather parks than cafés" for cafés. */
-const NOT = /(\bno|\bnot|\bthan|without|don't (need|want|care about))( an?| any| the)? $/i;
+const NOT = /(\bno|\bnot|\bthan|without|don't (need|want|have|care about))( an?| any| the)? $/i;
 
 const says = (text: string, words: RegExp) => [...text.matchAll(new RegExp(words, `${words.flags}g`))].some((m) => /^no /i.test(m[0]) || !NOT.test(text.slice(0, m.index)));
 const numbers = (text: string, pattern: RegExp, times = 1) => [...text.matchAll(pattern)].map((m) => Math.round(Number(m[1].replaceAll(",", "")) * times));
 
-/**
- * What the request plainly says and the filters leave out: prices, minutes, square metres, pets and features. Models that
- * don't think drop one now and then. It misses much, but it must not object to filters that are right.
- */
-export function overlooked(question: string, args: SearchArgs): string[] {
+/** What a text plainly asks for, and whether the filters have it: prices, minutes, square metres, pets, wishes and features. */
+function plainly(question: string, args: SearchArgs): { name: string; held: boolean; amount?: true }[] {
   const text = question.normalize("NFKC");
   const yen = [
     ...numbers(text, /(?<![\d.,#])(\d{1,3}(?:,\d{3})+|\d{5,7})(?![\d,]*\d)/g),
@@ -55,18 +64,30 @@ export function overlooked(question: string, args: SearchArgs): string[] {
   ];
   const minutes = args.near ? [] : numbers(text, /(\d+)[ -]?(?:min(?:ute)?s?\b|分)/gi);
   const metres = numbers(text, /(\d+) ?(?:m2|sqm|sq\.? ?m|square met|平米)/gi);
-  const among =
-    (...held: (number | undefined)[]) =>
-    (n: number) =>
-      !held.includes(n);
+  const amounts = (found: number[], unit: string, ...held: (number | undefined)[]) => found.map((n) => ({ name: `${n} ${unit}`, held: held.includes(n), amount: true as const }));
+  const wished = (wish: Wish) => !!args.prefer?.[wish] || Object.keys(args.close_to ?? {}).includes(wish) || !!args.vibes?.some((vibe) => vibe === wish);
   return [
-    ...yen.filter(among(args.max_monthly, args.min_monthly, args.max_move_in_cost)).map((n) => `${n} yen`),
-    ...minutes.filter(among(args.max_commute_minutes, args.max_walk_minutes, ...Object.values(args.close_to ?? {}))).map((n) => `${n} minutes`),
-    ...metres.filter(among(args.min_size_m2)).map((n) => `${n} m2`),
-    ...YES_OR_NO.filter(([, words, has]) => says(text, words) && !has(args)).map(([name]) => name),
-    ...(Object.keys(WISH_WORDS) as Vibe[]).filter(
-      (w) => says(text, WISH_WORDS[w] as RegExp) && !(args.prefer && w in args.prefer) && !(args.close_to && w in args.close_to) && !args.vibes?.includes(w),
-    ),
-    ...Object.keys(FEATURE_WORDS).filter((f) => says(text, FEATURE_WORDS[f]) && !args.features?.includes(f)),
+    ...amounts(yen, "yen", args.max_monthly, args.min_monthly, args.max_move_in_cost),
+    ...amounts(minutes, "minutes", args.max_commute_minutes, args.max_walk_minutes, ...Object.values(args.close_to ?? {})),
+    ...amounts(metres, "m2", args.min_size_m2),
+    ...YES_OR_NO.filter(([, words]) => says(text, words)).map(([name, , has]) => ({ name, held: has(args) })),
+    ...(Object.keys(WISH_WORDS) as Wish[]).filter((w) => says(text, WISH_WORDS[w] as RegExp)).map((name) => ({ name, held: wished(name) })),
+    ...featuresIn(text).map((name) => ({ name, held: !!args.features?.includes(name) })),
   ];
 }
+
+/**
+ * What the request plainly says and the filters leave out. Models that don't think drop one now and then. It misses much,
+ * but it must not object to filters that are right.
+ */
+export const overlooked = (question: string, args: SearchArgs) =>
+  plainly(question, args)
+    .filter((x) => !x.held)
+    .map((x) => x.name);
+
+/** Whether these words plainly say something that can be filtered by. An amount can be part of anything, so it only counts if it is set. */
+export const canFilter = (words: string, args: SearchArgs) =>
+  plainly(words, args).some((x) => x.held || !x.amount) || (says(words, BIG) && !!(args.min_size_m2 || args.prefer?.spacious));
+
+/** The features that a text plainly asks for. */
+export const featuresIn = (text: string) => Object.keys(FEATURE_WORDS).filter((f) => says(text, FEATURE_WORDS[f]));

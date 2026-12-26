@@ -94,6 +94,21 @@ describe("asking the model", () => {
     const talks = (): Reply => ({ status: 200, stop: "tool_calls", blocks: [{ text: "Sure!" }, { name: "set_filters", input: { pet: "cat" } }] });
     expect((await run({}, talks)).got).toEqual({ args: { pet: "cat" } });
   });
+  it("quotes what no filter covers from the request, as it was typed", async () => {
+    const question = "A cat flat with a Gym in the building, a sauna, and $900 of pet deposit";
+    const not_covered = ["a gym in  the building", '<|"|>sauna<|"|>', "¥140,000 of pet deposit", "a private cinema", "cat", 5];
+    const { got } = await run({ question }, () => calls({ pet: "cat", not_covered }));
+    expect(got).toEqual({ args: { pet: "cat" }, uncovered: ["Gym in the building", "sauna"] });
+  });
+  it("sets a feature that the model says no filter covers, without asking again", async () => {
+    const { got, asked } = await run({ question: "バストイレ別、サウナ付き" }, () => calls({ not_covered: ["バストイレ別", "サウナ"] }));
+    expect(got).toEqual({ args: { features: ["separate bath and toilet"] }, uncovered: ["サウナ"] });
+    expect(asked).toHaveLength(1);
+  });
+  it("says so when that was all there was", async () => {
+    expect((await run({ question: "just a sauna" }, () => calls({ not_covered: ["sauna"] }))).got).toEqual({ code: "empty", uncovered: ["sauna"] });
+    expect((await run({ question: "just a sauna" }, () => calls({ not_covered: ["pool"] }))).got).toEqual({ code: "empty" });
+  });
   it("takes no filters at all as nothing to search for", async () => {
     expect((await run({}, () => calls({}))).got).toEqual({ code: "empty" });
   });
@@ -132,6 +147,10 @@ describe("asking the model", () => {
       got: { args: { pet: "cat" } },
     });
     expect(await ask("a poem about cats", () => nothing)).toEqual({ got: { code: "empty" }, thought: [false] });
+    // Told of the cats, it still has no filters: then there is nothing to think about.
+    expect(await ask("a poem about cats", () => calls({}))).toEqual({ got: { code: "empty" }, thought: [false, false] });
+    let n = 0;
+    expect(await ask("a poem about cats", () => (n++ ? nothing : calls({})))).toEqual({ got: { code: "empty" }, thought: [false, false] });
   });
   it("survives a tool that doesn't exist", async () => {
     expect((await run({}, () => ({ status: 200, stop: "tool_calls", blocks: [{ name: "rm_rf", input: {} }] }))).got).toEqual({ code: "empty" });
@@ -197,6 +216,7 @@ describe("what the Worker accepts", () => {
   const read = (body: unknown) => readRequest(new Request("http://x/", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), catalogue.engine);
   it("takes what the page sends", async () => {
     expect(await read({ ...base, shape: SHAPE })).toMatchObject({ question: "a cat flat" });
+    expect(await read({ ...base, question: "a gym, under $1,000" })).toMatchObject({ question: expect.stringMatching(/^a gym, under ¥\d/), typed: "a gym, under $1,000" });
   });
   it.each([
     ["text that isn't JSON", "{"],

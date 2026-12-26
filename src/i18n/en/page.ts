@@ -42,6 +42,9 @@ export const page = ({ count, price }: Format) => ({
   ofMatches: (n: number) => `of ${count(n)} matches`,
   ofHomes: (n: number) => `of ${count(n)} homes`,
   nothing: "Nothing matches all of that",
+  /** Above the homes that are listed when none matches, and on each of them. */
+  closestHomes: "Closest homes",
+  missing: (filters: string[]) => `Doesn't match: ${filters.join(", ")}`,
   show: (what: string) => `Show ${what}`,
   noneToShow: "No homes match",
   weakerFits: "Weaker fits",

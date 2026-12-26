@@ -1,4 +1,4 @@
-import { ask, cards, chips, example, expect, named, noSidewaysScroll, onDevice, open, press, type Size, test } from "./page.ts";
+import { ask, cards, chips, example, expect, named, noSidewaysScroll, onDevice, open, press, type Size, searchFor, test } from "./page.ts";
 
 const SIZES: Size[] = [
   { width: 1440, height: 900 },
@@ -37,6 +37,11 @@ for (const size of SIZES)
         await ask(page, question);
         await expect(cards(page).first()).toContainText(/Kabukicho/);
         expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBe(1);
+        // And with what the closest homes lack, when none matches.
+        await open(page, address.replace(/\/$/, "") + searchFor({ areas: ["Shibuya"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000, features: ["sea or river view"] }));
+        await expect(page.locator("#list .miss")).toHaveCount(6);
+        expect(new Set((await page.evaluate(measure)).map((c) => c.button)).size).toBe(1);
+        await noSidewaysScroll(page);
       });
 
     test("the bar stays on screen, and a new order starts at the first home", async ({ page }) => {
@@ -159,7 +164,7 @@ test.describe("cards", () => {
           const found = [...document.querySelectorAll<HTMLElement>(selector as string)].filter((e) => e.offsetParent && !e.closest("[inert]"));
           found[(n as number) % Math.min(found.length, 9)]?.click();
           return new Promise<{ cards: number; count: string }>((done) =>
-            setTimeout(() => done({ cards: document.querySelectorAll("#list article").length, count: document.querySelector("#count")?.textContent ?? "" }), 30),
+            setTimeout(() => done({ cards: document.querySelectorAll("#list article:not(:has(.miss))").length, count: document.querySelector("#count")?.textContent ?? "" }), 30),
           );
         },
         [things[random(things.length)], random(9)] as const,

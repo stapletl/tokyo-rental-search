@@ -13,9 +13,9 @@ const start = (args: SearchArgs) => firstState(args, "");
 describe("undo", () => {
   it("brings back what Clear all wiped, and that it came from words", () => {
     const args: SearchArgs = { pet: "cat", prefer: { quiet: 5 }, sort: "newest" };
-    const cleared = reduce({ ...start(args), fromWords: true }, { type: "clear" });
-    expect(cleared).toMatchObject({ args: {}, fromWords: false, undo: { why: "cleared" } });
-    expect(reduce(cleared, { type: "undo" })).toMatchObject({ args, fromWords: true, undo: null });
+    const cleared = reduce({ ...start(args), fromWords: { uncovered: ["gym"] } }, { type: "clear" });
+    expect(cleared).toMatchObject({ args: {}, fromWords: null, undo: { why: "cleared" } });
+    expect(reduce(cleared, { type: "undo" })).toMatchObject({ args, fromWords: { uncovered: ["gym"] }, undo: null });
   });
 
   it("is not offered when there was nothing to clear, nor after the next change", () => {

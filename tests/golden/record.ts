@@ -3,6 +3,7 @@
 // Since then, 258 drawings in plans.json were recorded from src/: where north points down, the compass moved up by 4. Recording from the artifact would undo that.
 // So were two digests in engine.json, when the search tool's description and the note on the data came to say "example" homes.
 // So was engine.json again, when "fibre internet" became "fiber internet" in the data. With the old spelling put back, every answer was the same.
+// So were three entries in engine.json, when "any" pet and the wish for a view were added: the digest of the tools and two error messages that list the wishes.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

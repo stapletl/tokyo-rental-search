@@ -22,6 +22,7 @@ import { Chips, firmFilters, Wishes } from "./Controls.tsx";
 import { FiltersDialog } from "./FiltersDialog.tsx";
 import { activeFilters, type FieldKey } from "./filters.ts";
 import { Header } from "./Header.tsx";
+import { Loosen } from "./Loosen.tsx";
 import { Reply } from "./Reply.tsx";
 import { ResultsBar } from "./ResultsBar.tsx";
 import { resultsOf } from "./results.ts";
@@ -135,6 +136,7 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
                 <Wishes className="pills row" labelledBy="want" />
               </div>
               <div className="split">
+                <Loosen />
                 <HomeList onHover={(id) => map.current?.hover(id)} />
                 <MapPanel map={map} onFull={onFull} />
               </div>

@@ -1,5 +1,7 @@
 import type { Words } from "../index.ts";
 
+const quoted = (list: string[]) => list.map((words) => `「${words}」`).join("");
+
 export const assistant: Words["assistant"] = {
   problems: {
     off: "ここではAI検索が有効になっていないため、文章での検索は使えません。検索例、地図、絞り込みは使えます。",
@@ -12,6 +14,10 @@ export const assistant: Words["assistant"] = {
     failed: "検索できませんでした。もう一度試すか、絞り込みで条件を設定してください。",
   },
   reading: "ご希望を読み取っています…",
-  read: "ご希望を絞り込み条件に置き換えました。内容を確認し、違うところは変更してください。",
+  read: (uncovered) =>
+    uncovered.length
+      ? `${quoted(uncovered)}では絞り込めません。それ以外は絞り込み条件に置き換えました。内容を確認し、違うところは変更してください。`
+      : "ご希望を絞り込み条件に置き換えました。内容を確認し、違うところは変更してください。",
+  nothingLeft: (uncovered) => `${quoted(uncovered)}では絞り込めません。場所、家賃、広さ、近くにほしいものなど、ほかの条件を入力してください。`,
   stop: "中止",
 };

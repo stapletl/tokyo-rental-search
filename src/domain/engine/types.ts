@@ -1,6 +1,6 @@
 export type Vibe = "quiet" | "nightlife" | "cafes" | "green" | "riverside" | "family" | "shopping" | "old-town" | "international";
 /** What a person can ask to be ranked by: a vibe, or something about the home itself. */
-export type Wish = Vibe | "cheap" | "spacious" | "new" | "short_commute" | "short_walk";
+export type Wish = Vibe | "cheap" | "spacious" | "view" | "new" | "short_commute" | "short_walk";
 export type HomeType = "concrete" | "wood" | "house";
 export type Layout = "1R" | "1K" | "1DK" | "1LDK" | "2LDK" | "3LDK" | "4LDK";
 export type Sort = "best_fit" | "best_value" | "monthly_low" | "monthly_high" | "move_in_low" | "size_large" | "newest" | "walk_short" | "commute";
@@ -104,7 +104,8 @@ export interface SearchArgs {
   max_commute_minutes?: number;
   no_key_money?: boolean;
   no_deposit?: boolean;
-  pet?: "cat" | "dog";
+  /** `any`: a home that takes some pet, for someone who has not said which. */
+  pet?: "cat" | "dog" | "any";
   parking?: boolean;
   furnished?: boolean;
   features?: string[];
@@ -114,6 +115,10 @@ export interface SearchArgs {
   limit?: number;
 }
 export type FilterKey = Exclude<keyof SearchArgs, "prefer" | "commute_to" | "sort" | "limit">;
+/** One test for each filter. */
+export type Filters = { [K in FilterKey]: (home: Listing, value: NonNullable<SearchArgs[K]>, args: SearchArgs) => boolean };
+/** A filter, or one feature of its own as "features:elevator". */
+export type Condition = FilterKey | `features:${string}`;
 
 export type Scores = Record<Vibe, number>;
 
@@ -161,7 +166,15 @@ export type Reason =
   | { kind: "cheap"; percent: number }
   | { kind: "size"; m2: number }
   | { kind: "built"; year: number }
-  | { kind: "walk"; minutes: number };
+  | { kind: "walk"; minutes: number }
+  | { kind: "view" | "not high" }
+  | { kind: "high floor"; floor: number };
+
+/** A home that comes close, and the filters it does not pass. */
+export interface NearMiss {
+  home: Listing;
+  missing: Condition[];
+}
 
 /** What a fit score is made of: the wish, how the home did out of 10, and its weight. */
 export type FitPart = [wish: Wish, score: number, weight: number];
@@ -179,6 +192,8 @@ export interface Match {
   sort: Sort;
   dest?: string;
   loosen?: Loosen[];
+  /** Only when no home passes: the ones that come closest, at most this many. */
+  nearMisses?: (most: number) => NearMiss[];
 }
 
 export interface Summary extends Point {

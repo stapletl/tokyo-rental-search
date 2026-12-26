@@ -13,6 +13,8 @@ export const EXAMPLES: [string, ToolFilters][] = [
   ["2LDK in Adachi, on a low floor", { areas: ["Adachi"], layouts: ["2LDK"], max_floor: 2 }],
   ["2LDK以上、駐車場と庭付き、八王子市", { areas: ["Hachioji"], min_bedrooms: 2, parking: true, features: ["garden"] }],
   ["I paint at home and would rather have old streets than bars", { prefer: { "old-town": 5, quiet: 4 } }],
+  ["pet-friendly 1K with a nice view, an oven and a rooftop terrace", { layouts: ["1K"], pet: "any", prefer: { view: 5 }, not_covered: ["oven", "rooftop terrace"] }],
+  ["ペット可で床下収納のある部屋、11万円以下", { pet: "any", max_monthly: 110_000, not_covered: ["床下収納"] }],
   ["この地図の範囲で家具付きのワンルーム", { in_map_view: true, furnished: true, max_bedrooms: 0 }],
 ];
 
@@ -29,12 +31,15 @@ Every home is scored for each vibe: ${options.vibes.join(", ")}.
 Rules:
 - Add nothing they did not ask for. Most requests need only a few filters. No place named means no areas, not even a region. No date named means no available_by.
 - Firm requirements (a price, bedrooms, a pet, a named place, a time they state) are filters, with their numbers exactly as given: "under 150,000" is 150000, and 15万円 is 150000.
+- "Pet friendly" with no animal named is pet "any".
 - Wishes and feelings (quiet, lively, leafy, cosy, like a village, good for writing) go in prefer with weights, however unusual: work out which vibes add up to what they mean.
 - "Close to" or "near" something like nightlife, cafes or shops is close_to: 20 minutes, or 10 if they want to walk, unless they give a time. Weight it in prefer too. Example: "a quiet area close to nightlife" is prefer {"quiet":5,"nightlife":4} with close_to {"nightlife":20}.
 - Bedrooms: "two bedrooms" is min_bedrooms 2, "one bedroom" is min_bedrooms 1, and a studio, one-room flat or ワンルーム is max_bedrooms 0. layouts is only for a code they write themselves, such as 2LDK or 1K, and then without bedrooms. With "or bigger" (1LDK以上) it is min_bedrooms instead.
 - A station or workplace they travel to is commute_to. If they give a time for the trip, it always goes in max_commute_minutes. If they name an office or a school, use its nearest station.
 - For a park or another landmark to live near, use near with its coordinates if you are sure of them. Otherwise use the nearest station. 1 km is about 16 minutes on foot or 6 by bike.
-- max_floor is for people who want a low floor. The top floor is in features, and so are a garden, a balcony, an elevator and bike parking. Leave out what no filter covers.
+- max_floor is for people who want a low floor. The top floor is in features, and so are a garden, a balcony, an elevator and bike parking.
+- A good view or a high floor is view in prefer. The feature "sea or river view" is only for people who name the sea, a river or other water.
+- What they want that nothing here covers goes in not_covered, copied from the request word for word. Not what you set a filter or a wish for, and not what they say about themselves.
 - Every request is a new search. If it points back to an earlier one ("same but up to 120,000"), use only what it says itself.
 - "Here", "this area", "on the map" or similar, with no place named, is in_map_view: the page knows what its map shows. An area they say they drew is in_drawn_area.
 - Requests come in any language. Values of filters are in English, as in the lists above.

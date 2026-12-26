@@ -52,6 +52,7 @@ Each home scores 0 to 10 for quiet, nightlife, cafes, green, riverside, family, 
 
 - **Quiet** starts at 10 and loses points for expressways, main roads, surface railways and busy stations nearby.
 - **Riverside** is the distance to a main river, the harbour or the sea.
+- **View**, only in `prefer`, is best for a sea or river view and otherwise goes by the floor. What the windows really look out on is not recorded.
 - **The rest** mostly depend on the time, on foot or by train, to the closest area known for it. Those areas are a hand-made list in `scripts/listings/data/rail.js`.
 
 These are estimates, not measurements. Counts of real bars, cafes and parks would improve them without changing how the search works.

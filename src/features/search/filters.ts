@@ -10,7 +10,22 @@ const FEATURE = "features:";
 export const featureOf = (key: string) => (key.startsWith(FEATURE) ? key.slice(FEATURE.length) : undefined);
 
 // ---- what matters: on or off by hand; the model can also weigh one above another ----
-export const MATTERS: Wish[] = ["quiet", "nightlife", "cafes", "green", "riverside", "shopping", "old-town", "family", "international", "cheap", "spacious", "new", "short_walk"];
+export const MATTERS: Wish[] = [
+  "quiet",
+  "nightlife",
+  "cafes",
+  "green",
+  "riverside",
+  "shopping",
+  "old-town",
+  "family",
+  "international",
+  "cheap",
+  "spacious",
+  "view",
+  "new",
+  "short_walk",
+];
 export const wishName = (wish: Wish, { words }: Lang) => words.filters.wishes[wish];
 
 /** Filters where "no" means something too. */
@@ -171,6 +186,7 @@ export function choicesFor(key: FieldKey, { currency, words: { filters, format }
       return numbers([5, 7, 10, 15], filters.walkChoice);
     case "pet":
       return [
+        ["any", filters.pets.any],
         ["cat", filters.pets.cat],
         ["dog", filters.pets.dog],
       ];

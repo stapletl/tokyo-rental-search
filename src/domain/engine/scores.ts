@@ -1,9 +1,10 @@
+import { GOOD_FIT, viewScore } from "./fit.ts";
 import { metres, monthly, walkMinutes } from "./geo.ts";
 import type { Names } from "./names.ts";
 import { shortStation } from "./reasons.ts";
 import type { Reach, Travel } from "./travel.ts";
 import type { Dataset, Listing, Reason, Scores, Vibe, Wish } from "./types.ts";
-import { PLACE_NOUN } from "./words.ts";
+import { PLACE_NOUN, WATER_VIEW } from "./words.ts";
 
 const clamp = (v: number) => Math.max(0, Math.min(10, v));
 const oneDecimal = (v: number) => Math.round(v * 10) / 10;
@@ -131,6 +132,9 @@ export function createScoring({ stations, listings }: Dataset, names: Names, tra
         return dearer(home) >= 50 ? { kind: "cheap", percent: dearer(home) } : { kind: "not cheap" };
       case "spacious":
         return { kind: "size", m2: home.size_m2 };
+      case "view":
+        if (home.features.includes(WATER_VIEW)) return { kind: "view" };
+        return viewScore(home) * 10 >= GOOD_FIT ? { kind: "high floor", floor: home.floor } : { kind: "not high" };
       case "new":
         return { kind: "built", year: home.year_built };
       case "short_walk":

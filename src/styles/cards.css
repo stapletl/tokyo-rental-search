@@ -226,6 +226,11 @@ body:has(#tray:not([hidden])) .homes button {
   margin-inline-end: 3px;
   color: var(--soft);
 }
+.miss {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hot);
+}
 .because {
   margin: 0;
   padding: 0;
@@ -329,7 +334,6 @@ dd {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 18px;
-  margin-bottom: 18px;
 }
 #loose:empty,
 #trace:empty {

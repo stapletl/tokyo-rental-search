@@ -2,6 +2,7 @@ import { type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
 import type { AskRequest } from "~/features/assistant/protocol.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { settleRooms } from "./rooms.ts";
+import { settleView } from "./view.ts";
 
 const search = TOOLS.find((t) => t.name === "search_listings");
 if (!search) throw new Error("The engine has no search");
@@ -27,6 +28,15 @@ export const FILTER_TOOL = {
       layouts: also("layouts", "Only for a code they write themselves. A studio is max_bedrooms 0, and one bedroom is min_bedrooms 1"),
       min_bedrooms: also("min_bedrooms", '"Two bedrooms" is 2 here and no max_bedrooms'),
       max_bedrooms: { type: "integer", description: 'Only for "exactly" or "at most", and 0 for a studio' },
+      pet: { ...properties.pet, description: '"any" if they name no animal, as in "pet friendly"' },
+      prefer: also("prefer", "view is a high floor, or the sea or a river in sight"),
+      features: also("features", '"sea or river view" is only for people who name the water: any other good view is view in prefer'),
+      not_covered: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "What they want in or near the home that no filter, vibe or wish here covers, such as a gas stove. Copy each from the request word for word, as few words as will do",
+      },
       in_map_view: { type: "boolean", description: 'Keep to what the map shows now. Only if they say "here", "this area", "on the map" or similar' },
       in_drawn_area: {
         type: "boolean",
@@ -36,15 +46,15 @@ export const FILTER_TOOL = {
   },
 };
 
-/** What the model fills in: the engine's filters, and two places that the page knows and it does not. */
-export type ToolFilters = SearchArgs & { in_drawn_area?: boolean; in_map_view?: boolean };
+/** What the model fills in: the engine's filters, two places that the page knows and it does not, and what is left over (see `uncovered.ts`). */
+export type ToolFilters = SearchArgs & { in_drawn_area?: boolean; in_map_view?: boolean; not_covered?: string[] };
 
 const EDGES = /^[\s"'`{}<|>]+|[\s"'`{}<|>]+$/g;
 /**
  * A model's call can reach us with bits of its own notation left in it, most of all without thinking: '<|"|>riverside<|"|>'
  * or '"Shibuya"' for a name, and "5" for 5. No filter has a text that looks like a number.
  */
-function tidy(value: unknown): unknown {
+export function tidy(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(tidy);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k.replace(EDGES, ""), tidy(v)]));
   if (typeof value !== "string") return value;
@@ -54,10 +64,10 @@ function tidy(value: unknown): unknown {
 
 /** The model's filters as the engine reads them: Japanese names in English, and nothing empty. Throws an error the model can act on. */
 export function readFilters({ engine, options }: Catalogue, input: unknown, { question, shape, view }: AskRequest): SearchArgs {
-  const { in_drawn_area, in_map_view, limit: _, map_shape: __, map_area: ___, ...args } = tidy(input ?? {}) as ToolFilters;
+  const { in_drawn_area, in_map_view, not_covered: ____, limit: _, map_shape: __, map_area: ___, ...args } = tidy(input ?? {}) as ToolFilters;
   const place = { ...(in_map_view && view ? { map_area: view } : {}), ...(in_drawn_area && shape ? { map_shape: shape } : {}) };
   const { layouts, min_bedrooms, max_bedrooms, ...rest } = engine.match({ ...args, ...place }).args;
   // Some models give a studio a lowest of 0 bedrooms too, which hides nothing.
   const rooms = settleRooms(question, { layouts, min_bedrooms: min_bedrooms || undefined, max_bedrooms }, options.layouts);
-  return Object.fromEntries(Object.entries({ ...rest, ...rooms }).filter(([, v]) => v !== undefined));
+  return Object.fromEntries(Object.entries({ ...rest, ...settleView(question, rest), ...rooms }).filter(([, v]) => v !== undefined));
 }

@@ -4,6 +4,7 @@ import { checkSearch, createCheck } from "./check.ts";
 import { createFit, GOOD_FIT } from "./fit.ts";
 import { km, legs, metres, monthly, moveIn, walkMinutes, wholeMinutes, within } from "./geo.ts";
 import { createNames } from "./names.ts";
+import { nearMisses } from "./nearMisses.ts";
 import { sayReason } from "./reasons.ts";
 import { createScoring, FAR } from "./scores.ts";
 import { createTravel } from "./travel.ts";
@@ -13,6 +14,7 @@ import type {
   Dataset,
   Details,
   FilterKey,
+  Filters,
   Listing,
   Match,
   Options,
@@ -37,8 +39,6 @@ export { featureSpelled, isJapanese, plainJapanese } from "./words.ts";
 export { GOOD_FIT };
 
 export type Engine = ReturnType<typeof createEngine>;
-
-type Filters = { [K in FilterKey]: (home: Listing, value: NonNullable<SearchArgs[K]>, args: SearchArgs) => boolean };
 
 const unique = <T>(list: T[]) => [...new Set(list)];
 const median = (v: number[]) => [...v].sort((x, y) => x - y)[v.length >> 1];
@@ -89,7 +89,7 @@ export function createEngine(data: Dataset) {
       max_commute_minutes: (l, v, a) => commute(l, a.commute_to as string) <= v,
       no_key_money: (l, v) => !v || l.key_money_months === 0,
       no_deposit: (l, v) => !v || l.deposit_months === 0,
-      pet: (l, v) => (v === "cat" ? /cat/ : /dog/).test(l.pets),
+      pet: (l, v) => (v === "any" ? l.pets !== "none" : l.pets.includes(v)),
       parking: (l, v) => !v || l.parking !== "none",
       furnished: (l, v) => l.furnished === v,
       features: (l, v) => v.every((x) => l.features.includes(x)),
@@ -182,7 +182,14 @@ export function createEngine(data: Dataset) {
         .sort((x, y) => y.matches_without_it - x.matches_without_it)
         .slice(0, 4);
     }
-    return { args, hits, passed: passed.length, fits, parts, good: fits ? hits.filter((l) => fitOf(l) >= GOOD_FIT).length : null, sort, dest, loosen };
+    /** How well a home does on everything but the filters, as in the order of the list. */
+    const meritAmong = (homes: Listing[]) => {
+      const f = prefer && createFit(prefer, { among: homes, scores, commute: (l) => commute(l, dest as string) });
+      const value = createValue(homes, dest);
+      return (l: Listing) => (f?.fit(l) ?? 0) - 0.9 * value(l);
+    };
+    const near = passed.length ? {} : { nearMisses: (most: number) => nearMisses(args, { listings, filters, commute, meritAmong }, most) };
+    return { args, hits, ...near, passed: passed.length, fits, parts, good: fits ? hits.filter((l) => fitOf(l) >= GOOD_FIT).length : null, sort, dest, loosen };
   }
 
   /** One home as the tools and the cards describe it. */

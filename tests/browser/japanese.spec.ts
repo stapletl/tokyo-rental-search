@@ -68,6 +68,19 @@ for (const size of [LAPTOP, PHONE])
       await noSidewaysScroll(page);
     });
 
+    test("what can't be filtered by, and the closest homes", async ({ page }) => {
+      await open(page, "/ja");
+      await ask(
+        page,
+        '眺めのいい部屋、サウナ付き {"pet":"any","prefer":{"view":5},"features":["garden"],"areas":["Minato"],"min_bedrooms":3,"max_monthly":90000,"not_covered":["サウナ"]}',
+      );
+      await expect(page.locator("#say")).toHaveText(/^「サウナ」では絞り込めません。/);
+      await expect(page.locator("#list .part")).toHaveText("条件に近い物件");
+      await expect(page.locator("#list .miss").first()).toContainText("合わない条件：");
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await noSidewaysScroll(page);
+    });
+
     test("the other language shows the same search and the same comparison", async ({ page }) => {
       await open(page, "/ja/search?pet=cat&max_monthly=150000");
       await expect(chips(page)).toHaveText(["猫可", "月額15万円以下"]);

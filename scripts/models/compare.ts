@@ -37,12 +37,31 @@ const plain = (v: unknown) => JSON.stringify(Array.isArray(v) ? v.toSorted() : v
 const same = (a: unknown, b: unknown) => plain(a) === plain(b);
 
 /** What the filters get wrong for a request. */
-export function mistakes({ want, wishes = [] }: Case, args: SearchArgs | null, engine: Engine): string[] {
+export function mistakes(one: Case, args: SearchArgs | null, engine: Engine, uncovered: string[] = []): string[] {
+  return [...wrongFilters(one, args, engine), ...wrongQuotes(one, uncovered)];
+}
+
+/** What the page would wrongly say that it can't filter by, or fail to say. */
+function wrongQuotes({ cannot = [] }: Case, uncovered: string[]): string[] {
+  const about = (quote: string, words: string) => quote.toLowerCase().includes(words.toLowerCase());
+  return [
+    ...cannot.filter((words) => !uncovered.some((quote) => about(quote, words))).map((words) => `doesn't say that it can't filter by: ${words}`),
+    ...uncovered.filter((quote) => !cannot.some((words) => about(quote, words))).map((quote) => `says that it can't filter by: ${quote}`),
+  ];
+}
+
+function wrongFilters({ want, wishes = [], cannot }: Case, args: SearchArgs | null, engine: Engine): string[] {
+  // Nothing to search for is right if no filter covers any of it.
+  if (!args && cannot && want && !Array.isArray(want) && !Object.keys(want).length && !wishes.length) return [];
   if (!want) return args ? [`found filters in it: ${JSON.stringify(args)}`] : [];
   if (!args) return ["found no filters in it"];
   // As the engine reads them: checked, and nothing empty.
   const got = engine.match(args).args;
-  const missed = wishes.filter((w) => !(got.prefer && w in got.prefer) && !(got.close_to && w in got.close_to) && !got.vibes?.includes(w)).map((w) => `missed the wish: ${w}`);
+  const missed = wishes
+    .filter((w) => !(got.prefer && w in got.prefer) && !(got.close_to && w in got.close_to) && !got.vibes?.some((v) => v === w))
+    .map((w) => `missed the wish: ${w}`);
+  // Other wishes are a matter of taste, but models take many things for a view.
+  if (got.prefer?.view && !wishes.includes("view")) missed.push("wishes for a view that nobody asked for");
   const readings = [want].flat().map((reading) => {
     const right = engine.match(reading).args as Record<string, unknown>;
     const chosen = got as Record<string, unknown>;
@@ -72,7 +91,7 @@ async function ask(modelWith: (onTwice: () => void) => LanguageModel, one: Case,
   const seconds = (performance.now() - start) / 1000;
   const failed = "code" in reply && reply.code !== "empty" ? [seconds > 89 ? "took too long" : `error: ${reply.code}`] : null;
   const args = "args" in reply ? reply.args : null;
-  const wrong = failed ?? mistakes(one, args, catalogue.engine);
+  const wrong = failed ?? mistakes(one, args, catalogue.engine, reply.uncovered);
   return {
     ask: one.ask,
     wrong,

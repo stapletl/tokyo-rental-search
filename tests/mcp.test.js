@@ -226,6 +226,13 @@ test("compare finds the cheapest over the stay", async () => {
   assert.equal(r.winners.lowest_effective_monthly_cost, [...r.listings].sort((a, b) => a.effective_monthly_cost - b.effective_monthly_cost)[0].id);
 });
 
+test("any pet takes in cats and dogs, and a view is a wish that hides nothing", async () => {
+  const total = async (args) => (await call("search_listings", args)).total_matches;
+  const [any, cat, dog] = [await total({ pet: "any" }), await total({ pet: "cat" }), await total({ pet: "dog" })];
+  assert.ok(any > cat && any > dog && any < cat + dog, `${any}, ${cat}, ${dog}`);
+  assert.equal(await total({ pet: "any", prefer: { view: 5 } }), any);
+});
+
 // Everything here is read by the model on every request, so it costs time and money. Some hosts also cap it.
 test("tools and results stay small", async () => {
   const bytes = (x) => Buffer.byteLength(typeof x === "string" ? x : JSON.stringify(x));

@@ -1,11 +1,11 @@
 import type { Reason, Wish } from "./types.ts";
-import { PLACE_NOUN } from "./words.ts";
+import { PLACE_NOUN, WATER_VIEW } from "./words.ts";
 
 /** "Asakusa (Tsukuba Express)" as "Asakusa": in a sentence the line would only confuse. */
 export const shortStation = (name: string) => name.replace(/ \(.*/, "");
 
 /** Reasons that count against a home, or only half for it. They are marked differently. */
-const AGAINST: Reason["kind"][] = ["noisy", "no water", "not family", "not cheap"];
+const AGAINST: Reason["kind"][] = ["noisy", "no water", "not family", "not cheap", "not high"];
 export const isAgainst = ({ kind }: Reason) => AGAINST.includes(kind);
 export const isDrawback = (reason: Reason) => reason.kind === "fairly quiet" || isAgainst(reason);
 
@@ -47,5 +47,11 @@ export function sayReason(r: Reason): string {
       return `built ${r.year}`;
     case "walk":
       return `${r.minutes} min to the station`;
+    case "view":
+      return WATER_VIEW;
+    case "high floor":
+      return `high up, on floor ${r.floor}`;
+    case "not high":
+      return "not high up";
   }
 }

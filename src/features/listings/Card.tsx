@@ -26,6 +26,12 @@ export function Reasons({ list }: { list: Fact[] }) {
   );
 }
 
+/** What a home doesn't match, if none does and it is one of the closest. */
+export function Missing({ id }: { id: string }) {
+  const text = useSearch().results.missing.get(id);
+  return text ? <p className="miss">{text}</p> : null;
+}
+
 export function Tags({ list }: { list: string[] }) {
   if (!list.length) return null;
   return (
@@ -87,6 +93,7 @@ function CardView({ home, listing, pinned }: { home: Summary; listing: Listing; 
           </span>{" "}
           <span>{format.size(home.size_m2)}</span> <span>{homes.built(home.year_built)}</span>
         </p>
+        <Missing id={id} />
         <Reasons list={reasonsFor(catalogue.engine.reasonsFor(listing, results.args), waysTo(catalogue, listing, results.args), lang)} />
         <div className="foot">
           <Tags list={tagsOf(home, words)} />

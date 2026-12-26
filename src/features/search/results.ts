@@ -23,6 +23,8 @@ export interface Results {
   /** The button that closes the filters. */
   showButton: string;
   loosen: { key: ChipKey; label: string; homes: string }[];
+  /** When no home matches, the closest ones are listed instead. This has what each of them does not match, by its id. */
+  missing: Map<string, string>;
   /** Homes that match but fit less well, when they are left out of the list. */
   weaker: { hidden: number; listed: string; onTop: boolean } | null;
   map: MapInfo;
@@ -40,6 +42,9 @@ export interface MapInfo {
   total: string;
 }
 
+/** How many homes to list when none matches. */
+const CLOSEST = 6;
+
 type Input = { [K in "args" | "limit" | "everything"]: SearchState[K] };
 
 export function resultsOf({ engine }: Catalogue, { args, limit, everything }: Input, lang: Lang): Results {
@@ -51,7 +56,8 @@ export function resultsOf({ engine }: Catalogue, { args, limit, everything }: In
   const isGood = (l: Listing) => !fits || (fits.get(l.id) ?? 0) >= GOOD_FIT;
 
   const mixed = !!(fits && good && good < hits.length && sort === "best_fit");
-  const order = mixed ? [...hits.filter(isGood), ...hits.filter((l) => !isGood(l))] : hits;
+  const near = match.nearMisses?.(CLOSEST) ?? [];
+  const order = near.length ? near.map((x) => x.home) : mixed ? [...hits.filter(isGood), ...hits.filter((l) => !isGood(l))] : hits;
   const weakAt = mixed ? good : -1;
   const shown = order.slice(0, limit).map((l) => engine.summary(l, dest, args, fitOf(l)));
 
@@ -63,13 +69,14 @@ export function resultsOf({ engine }: Catalogue, { args, limit, everything }: In
     args,
     sort,
     order,
-    parts: partsIn(shown, weakAt, lang),
+    parts: near.length ? [{ title: page.closestHomes, homes: shown }] : partsIn(shown, weakAt, lang),
     shown: shown.length,
     passed,
     dest,
     heading: headingFor(match, narrowed, lang),
     showButton: passed ? page.show(fits && good ? page.goodFits(good) : page.homes(fits ? hits.length : passed)) : page.noneToShow,
     loosen: (match.loosen ?? []).map((x) => ({ key: x.drop, label: lang.words.filters.without(filterLabel(x.drop, args, lang)), homes: page.homes(x.matches_without_it) })),
+    missing: new Map(near.map(({ home, missing }) => [home.id, page.missing([...new Set(missing.map((key) => filterLabel(key, args, lang)))])])),
     weaker: left > 0 && (onTop || order.length <= limit) ? { hidden: left, onTop, listed: (good ? page.goodFits : page.closest)(hits.length) } : null,
     map: {
       stars: fits ? (sort === "best_fit" ? hits : engine.match({ ...args, sort: "best_fit" }).hits).slice(0, 5).map((l) => l.id) : [],

@@ -35,7 +35,7 @@ export const TOOLS: Tool[] = [
           "Any of: a region (Tokyo 23 wards, Western Tokyo, Yokohama, Kawasaki, Saitama, Chiba), a ward or city (Meguro, Urayasu), or another city's ward (Yokohama Naka)",
         ),
         stations: list("Any of these nearest stations"),
-        map_area: { type: "array", items: { type: "number" }, description: "Inside this box: [west, south, east, north] in degrees" },
+        map_area: { type: "array", items: { type: "number" }, description: "Inside [west, south, east, north] in degrees" },
         near: {
           type: "object",
           required: ["lat", "lng"],
@@ -54,7 +54,7 @@ export const TOOLS: Tool[] = [
         prefer: {
           type: "object",
           description:
-            'Ranks homes by fit and rules none out. What matters, 1 (nice) to 5 (most), e.g. {"quiet": 5, "cafes": 2}. Keys: any vibe, cheap, spacious, new, short_commute, short_walk',
+            'Ranks homes by fit and rules none out. What matters, 1 (nice) to 5 (most), e.g. {"quiet": 5, "cafes": 2}. Keys: any vibe, cheap, spacious, view, new, short_commute, short_walk',
         },
         home_types: list("concrete: apartment in a concrete building. wood: in a small wood one, usually cheaper", ["concrete", "wood", "house"]),
         two_floors: { type: "boolean", description: "Has an upstairs" },
@@ -71,7 +71,7 @@ export const TOOLS: Tool[] = [
         max_commute_minutes: int("Door to station"),
         no_key_money: { type: "boolean" },
         no_deposit: { type: "boolean" },
-        pet: { type: "string", enum: ["cat", "dog"] },
+        pet: { type: "string", enum: ["cat", "dog", "any"] },
         parking: { type: "boolean", description: "Has a space, included or for a fee" },
         furnished: { type: "boolean" },
         features: list(

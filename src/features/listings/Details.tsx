@@ -4,7 +4,7 @@ import { wishName } from "~/features/search/filters.ts";
 import { waysTo } from "~/features/search/results.ts";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { Dialog } from "~/ui/Dialog.tsx";
-import { FitBadge, Reasons, Tags } from "./Card.tsx";
+import { FitBadge, Missing, Reasons, Tags } from "./Card.tsx";
 import { furnitureNote, hasFeature, isHouse, layoutName, reasonsFor, tagsOf } from "./describe.ts";
 import { Gallery } from "./Gallery.tsx";
 
@@ -144,6 +144,7 @@ function Home({ id }: { id: string }) {
           {meaning && <br />}
           {homes.rent(home.rent, home.management_fee)}
         </p>
+        <Missing id={id} />
         <Reasons list={reasonsFor(engine.reasonsFor(home, args), waysTo(catalogue, home, args), lang)} />
         <Tags list={tagsOf(summary, words, true)} />
         <WhyFit fit={summary.fit} parts={results.partsOf(home)} />

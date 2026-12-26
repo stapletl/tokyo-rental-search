@@ -1,5 +1,5 @@
 {
- "tools": "73a9e128f439269e",
+ "tools": "2a0355889ac7ef36",
  "search {\"available_by\":\"2027-01-15\",\"limit\":20}": {
   "total": 791,
   "first": "TR-1882 TR-2181 TR-1422 TR-1765 TR-2415",
@@ -1424,7 +1424,7 @@
  "refuse [\"search_listings\",{\"map_shape\":[[1,2]]}]": "\"map_shape\" must be at least 3 corner points, each [longitude, latitude].",
  "refuse [\"search_listings\",{\"near\":{\"lat\":139.7,\"lng\":35.6}}]": "\"near\" needs \"lat\" and \"lng\" in degrees, such as {\"lat\": 35.7148, \"lng\": 139.7737, \"km\": 1, \"place\": \"Ueno Park\"}.",
  "refuse [\"search_listings\",{\"near\":{\"lat\":35.7,\"lng\":139.7,\"km\":90}}]": "\"near.km\" must be between 0 and 50.",
- "refuse [\"search_listings\",{\"prefer\":{\"sunny\":3}}]": "\"prefer\" does not know \"sunny\". Choose from: cafes, family, green, international, nightlife, old-town, quiet, riverside, shopping, cheap, spacious, new, short_commute, short_walk.",
+ "refuse [\"search_listings\",{\"prefer\":{\"sunny\":3}}]": "\"prefer\" does not know \"sunny\". Choose from: cafes, family, green, international, nightlife, old-town, quiet, riverside, shopping, cheap, spacious, view, new, short_commute, short_walk.",
  "refuse [\"search_listings\",{\"prefer\":{\"quiet\":9}}]": "\"prefer.quiet\" must be a weight from 1 to 5.",
  "refuse [\"search_listings\",{\"prefer\":[1]}]": "\"prefer\" must be an object.",
  "refuse [\"search_listings\",{\"close_to\":{\"nightlife\":500}}]": "\"close_to.nightlife\" must be minutes from 1 to 120.",
@@ -1432,7 +1432,7 @@
  "refuse [\"search_listings\",{\"colour\":\"red\"}]": "Unknown filter \"colour\". Choose from: areas, stations, map_area, near, map_shape, vibes, close_to, prefer, home_types, two_floors, max_monthly, min_monthly, max_move_in_cost, min_bedrooms, max_bedrooms, min_size_m2, layouts, max_floor, max_walk_minutes, commute_to, max_commute_minutes, no_key_money, no_deposit, pet, parking, furnished, features, built_since, available_by, sort, limit.",
  "refuse [\"search_listings\",{\"max_monthly\":\"cheap\"}]": "\"max_monthly\" must be a integer.",
  "refuse [\"search_listings\",{\"max_monthly\":-1}]": "\"max_monthly\" cannot be negative.",
- "refuse [\"search_listings\",{\"pet\":\"horse\"}]": "\"pet\" must be one of: cat, dog.",
+ "refuse [\"search_listings\",{\"pet\":\"horse\"}]": "\"pet\" must be one of: cat, dog, any.",
  "refuse [\"search_listings\",{\"home_types\":[\"castle\"]}]": "\"home_types\" can only hold: concrete, wood, house.",
  "refuse [\"search_listings\",{\"layouts\":[\"9LDK\"]}]": "Unknown layout \"9LDK\". Choose from: 1R, 1K, 1DK, 1LDK, 2LDK, 3LDK, 4LDK.",
  "refuse [\"search_listings\",{\"vibes\":[\"sunny\"]}]": "Unknown vibe \"sunny\". Choose from: cafes, family, green, international, nightlife, old-town, quiet, riverside, shopping.",

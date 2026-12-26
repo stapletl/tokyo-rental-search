@@ -11,9 +11,21 @@ const problems: Record<AskErrorCode, string> = {
   failed: "That search didn't go through. Try again, or set filters by hand.",
 };
 
+/** “gym”, “sauna” or “pool” */
+const quoted = (list: string[]) => {
+  const all = list.map((words) => `“${words}”`);
+  return all.length > 1 ? `${all.slice(0, -1).join(", ")} or ${all.at(-1)}` : all[0];
+};
+
 export const assistant = {
   problems,
   reading: "Reading your request…",
-  read: "We turned your request into filters. Check them, and change anything that's off.",
+  /** `uncovered`: what the person asked for that no filter covers, in their own words. */
+  read: (uncovered: string[]) =>
+    uncovered.length
+      ? `We can't filter by ${quoted(uncovered)}. We turned the rest into filters. Check them, and change anything that's off.`
+      : "We turned your request into filters. Check them, and change anything that's off.",
+  /** The same when that was all they asked for. */
+  nothingLeft: (uncovered: string[]) => `We can't filter by ${quoted(uncovered)}. Try something else you want: a place, a price, a size, or what should be nearby.`,
   stop: "Stop",
 };
