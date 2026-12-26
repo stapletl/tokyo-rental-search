@@ -13,7 +13,7 @@ const wishes: Record<Wish, string> = {
   shopping: "Shops",
   "old-town": "Old town",
   family: "Families",
-  international: "International",
+  international: "International area",
   cheap: "Low cost",
   spacious: "Space",
   new: "Newer",
@@ -61,7 +61,7 @@ export type Chips = { [K in keyof SearchArgs]-?: ((value: NonNullable<SearchArgs
 const chips = ({ price, size }: Format): Chips => ({
   close_to: (v) =>
     `Within ${Object.entries(v)
-      .map(([k, m]) => `${m} min of ${thing(k)}`)
+      .map(([k, m]) => `${m} min of ${k === "international" ? "an " : ""}${thing(k)}`)
       .join(", ")}`,
   prefer: (v) =>
     `Best for: ${Object.entries(v)

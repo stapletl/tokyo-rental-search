@@ -176,6 +176,10 @@ h2 small {
 .chip {
   max-width: min(420px, calc(100vw - 48px));
   overflow: hidden;
+  /* A long one takes a second line, so that its cross stays in sight. */
+  white-space: normal;
+  text-align: start;
+  line-height: 1.2;
 }
 .chip svg {
   flex: none;
