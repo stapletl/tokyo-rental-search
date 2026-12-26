@@ -1,7 +1,7 @@
 import type { HomeType, Vibe, Wish } from "./types.ts";
 
 /** Wishes about the home itself, next to the vibes of its surroundings. */
-export const HOME_WISHES: Wish[] = ["cheap", "spacious", "new", "short_commute", "short_walk"];
+export const HOME_WISHES: Wish[] = ["cheap", "spacious", "view", "new", "short_commute", "short_walk"];
 
 /** Vibes measured by the time to the closest area known for them, and what to call that area. */
 export const PLACE_NOUN: Partial<Record<Wish, string>> = {
@@ -18,6 +18,9 @@ export const HOME_TYPES: Record<HomeType, string> = {
   wood: "apartment in a small wood or light-steel building",
   house: "house",
 };
+
+/** The one feature about what can be seen from the windows. */
+export const WATER_VIEW = "sea or river view";
 
 /** Every surrounding worth describing. */
 export const AROUND = ["quiet", "riverside", ...Object.keys(PLACE_NOUN)] as Vibe[];

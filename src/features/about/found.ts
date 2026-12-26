@@ -18,8 +18,8 @@ interface Traced {
 }
 export const REQUESTS: Record<"cat" | "house" | "yokohama", Traced> = {
   cat: { example: 2, steps: [["max_monthly", "commute_to"], ["prefer"], ["pet"]], plain: ["prefer", "max_monthly", "commute_to", "pet"], station: "Shibuya" },
-  house: { example: 3, steps: [["max_monthly", "commute_to"], ["min_bedrooms"], ["home_types", "parking"]], plain: ["parking", "max_monthly"], station: "Tokyo" },
-  yokohama: { example: 4, steps: [["min_bedrooms", "max_monthly"], ["areas"], ["prefer"]], plain: ["max_monthly"], station: "Yokohama" },
+  house: { example: 3, steps: [["max_monthly", "commute_to"], ["min_bedrooms"], ["home_types", "parking"]], plain: ["parking", "home_types", "max_monthly"], station: "Tokyo" },
+  yokohama: { example: 4, steps: [["min_bedrooms", "max_monthly"], ["areas"], ["prefer"]], plain: ["prefer", "max_monthly"], station: "Yokohama" },
 };
 /** The filter of the first request that the AI leaves out in the story. It is the last step, so that what it takes out is what would be wrong without it. */
 export const FORGOTTEN: Filter = "pet";

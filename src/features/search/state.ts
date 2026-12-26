@@ -9,8 +9,8 @@ export interface SearchState {
   question: string;
   /** What the model is doing, or what went wrong. */
   notice: string | null;
-  /** The filters are what the model made of a typed request. The page says so until they change. */
-  fromWords: boolean;
+  /** The filters are what the model made of a typed request, and this is what they don't cover. The page says so until they change. */
+  fromWords: { uncovered: string[] } | null;
   waiting: boolean;
   /** Homes to compare. These survive a new search. */
   pinned: string[];
@@ -26,7 +26,7 @@ export interface SearchState {
   /** The map may keep its view, because the place did not change. */
   stay: boolean;
   /** What the last change wiped, until the filters change again: all filters, or the place that a new one took over from. */
-  undo: { why: "cleared" | "replaced"; args: SearchArgs; fromWords: boolean } | null;
+  undo: { why: "cleared" | "replaced"; args: SearchArgs; fromWords: SearchState["fromWords"] } | null;
   /** Whether the last change gets its own step in the browser's history. */
   step: "push" | "replace";
   /** Where to scroll once the change is on screen. `n` tells one request from the next. */
@@ -42,7 +42,8 @@ export type SearchAction =
   | { type: "undo" }
   | { type: "example"; index: number; question: string }
   | { type: "asking"; question: string; notice: string }
-  | { type: "read"; args: SearchArgs }
+  /** `uncovered`: what the request asks for that no filter covers, in its own words. */
+  | { type: "read"; args: SearchArgs; uncovered: string[] }
   | { type: "failed"; notice: string }
   | { type: "stopped" }
   | { type: "sort"; sort: Sort }
@@ -65,7 +66,7 @@ export function firstState(args: SearchArgs | null, question: string): SearchSta
     args: args ?? EXAMPLES[0],
     question: args ? "" : question,
     notice: null,
-    fromWords: false,
+    fromWords: null,
     waiting: false,
     pinned: [],
     limit: PAGE,
@@ -85,7 +86,7 @@ const fresh = (state: SearchState, args: SearchArgs): SearchState => ({
   ...state,
   args,
   notice: null,
-  fromWords: false,
+  fromWords: null,
   waiting: false,
   limit: PAGE,
   everything: false,
@@ -125,7 +126,7 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
     case "stopped":
       return { ...state, notice: null, waiting: false };
     case "read":
-      return { ...fresh(state, action.args), fromWords: true, stay: false, lead: action.args.prefer, step: "push", scroll: scrollTo("results") };
+      return { ...fresh(state, action.args), fromWords: { uncovered: action.uncovered }, stay: false, lead: action.args.prefer, step: "push", scroll: scrollTo("results") };
     case "sort":
       return { ...settled(state), args: sortedBy(state.args, action.sort), step: "replace", scroll: scrollTo("list") };
     case "pin":

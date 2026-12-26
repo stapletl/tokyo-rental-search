@@ -21,21 +21,22 @@ const loadMap = () => (import.meta.env.SSR ? Promise.reject(new Error("no map on
 const esc = (text: unknown) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A home in the strip under the full-screen map. The map writes this itself, so it is HTML and not a component. */
-function miniCard(catalogue: Catalogue, { args, fitOf }: Results, home: Listing, lang: Lang) {
+function miniCard(catalogue: Catalogue, { args, fitOf, missing }: Results, home: Listing, lang: Lang) {
   const { words, names } = lang;
   const { homes, format } = words;
   const fit = fitOf(home);
   const [first] = waysTo(catalogue, home, args);
-  const way = first ? homes.way(first, names, true) : names.building(home.building);
+  const way = missing.get(home.id) ?? (first ? homes.way(first, names, true) : names.building(home.building));
   return `<button type="button" class="mini" data-home="${home.id}">${catalogue.drawing(home, lang)}<div><b>${format.price(catalogue.engine.monthly(home))}${fit === undefined ? "" : ` <em>${homes.fit(fit)}</em>`}</b>${homes.layoutAndSize(layoutName(home, words), home.size_m2)}<span>${esc(homes.walkTo(home.walk_minutes, names.station(home.station)))}</span><span>${esc(way)}</span></div></button>`;
 }
 
-const placesOf = ({ args, order, dest, map, loosen }: Results, pinned: string[]): Places => ({
+const placesOf = ({ args, order, dest, map, loosen, passed }: Results, pinned: string[]): Places => ({
   args,
   hits: order,
   dest,
   picks: map.stars.map((id) => ({ id })),
   pinned,
+  none: !passed,
   allGood: map.allGood,
   total: map.total,
   best: map.starLabel,

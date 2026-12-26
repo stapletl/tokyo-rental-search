@@ -21,6 +21,22 @@ for (const size of [LAPTOP, PHONE])
       await noSidewaysScroll(page);
     });
 
+    test("when nothing matches, the way out comes first, and then the closest homes with what they lack", async ({ page }) => {
+      await open(page, searchFor({ prefer: { quiet: 5 }, pet: "dog", features: ["sea or river view"], min_bedrooms: 1, max_monthly: 200_000 }));
+      await expect(count(page)).toContainText("Nothing");
+      await expect(page.locator("#list .part")).toHaveText("Closest homes");
+      await expect(cards(page)).toHaveCount(6);
+      await expect(page.locator("#list .miss")).toHaveCount(6);
+      await expect(page.locator("#list .miss").first()).toHaveText(/^Doesn't match: (Sea or river view|Small dog allowed|1 bedroom or more)$/);
+      await expect(page.locator("#list .badge")).toHaveCount(0);
+      const top = (selector: string) => page.locator(selector).evaluate((e) => e.getBoundingClientRect().top);
+      expect(await top("#loose")).toBeLessThanOrEqual(await top("#map"));
+      expect(await top("#loose")).toBeLessThan(size.height);
+      await press(page.locator("#loose button").first(), size);
+      await expect(page.locator("#list .miss")).toHaveCount(0);
+      await expect(count(page)).toContainText("115");
+    });
+
     test("clear all, then what matters most", async ({ page }) => {
       await open(page);
       await example(page, 0);
@@ -100,6 +116,18 @@ test.describe("filters", () => {
     await page.locator(".ctl [data-filters]").click();
     await expect(lift).not.toBeChecked();
     await expect(bikes).toBeChecked();
+  });
+
+  test("any pet, and a good view, by hand", async ({ page }) => {
+    await open(page, "/search");
+    await page.locator(".ctl [data-filters]").click();
+    await page.locator("#h-pet").selectOption("any");
+    await page.keyboard.press("Escape");
+    await expect(chips(page)).toHaveText(["Pets allowed"]);
+    await expect(count(page)).toHaveText(matching((l) => l.pets !== "none"));
+    await page.locator(".want [data-m=view]").click();
+    await expect(count(page)).toContainText("of 368 matches");
+    await expect(cards(page).first()).toContainText(/High up, on floor \d+|Sea or river view/i);
   });
 
   test("the station box helps with a misspelt name", async ({ page }) => {

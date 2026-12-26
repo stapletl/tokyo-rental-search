@@ -8,6 +8,8 @@ export interface Places {
   dest?: string;
   picks: { id: string }[];
   pinned: string[];
+  /** None match, and these are the homes that come closest. */
+  none: boolean;
   /** Every home on the map fits well. */
   allGood: boolean;
   total: string;

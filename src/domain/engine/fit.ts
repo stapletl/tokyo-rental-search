@@ -1,10 +1,14 @@
 import { monthly } from "./geo.ts";
 import type { FitPart, Listing, Scores, Vibe, Wish } from "./types.ts";
+import { WATER_VIEW } from "./words.ts";
 
 /** Homes from here up count as a good fit. */
 export const GOOD_FIT = 65;
 
 const clamp = (v: number) => Math.max(0, Math.min(10, v));
+
+/** Nobody looked out of the windows, so apart from the sea and rivers it goes by the floor: the 6th is good, and from the 8th up is full marks. */
+export const viewScore = (l: Listing) => (l.features.includes(WATER_VIEW) ? 10 : clamp((l.floor - 1) * 1.5));
 
 interface Context {
   /** The homes that passed the filters. "Cheap" and "spacious" are judged against these. */
@@ -32,6 +36,7 @@ export function createFit(prefer: Partial<Record<Wish, number>>, { among, scores
   const own: Partial<Record<Wish, (home: Listing) => number>> = {
     cheap: rank((l) => -monthly(l)),
     spacious: rank((l) => l.size_m2),
+    view: viewScore,
     new: (l) => clamp((l.year_built - 1980) / 4.5),
     short_walk: (l) => clamp(10 - (l.walk_minutes - 1) * 0.6),
     short_commute: (l) => clamp(10 - (commute(l) - 10) * 0.2),

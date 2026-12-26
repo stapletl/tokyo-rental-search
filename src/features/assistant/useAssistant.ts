@@ -33,12 +33,13 @@ export function useAssistant(state: SearchState, dispatch: Dispatch<SearchAction
     }
     if (mine.signal.aborted) return;
     running.current = null;
-    if ("args" in reply) return dispatch({ type: "read", args: reply.args });
+    const { uncovered = [] } = reply;
+    if ("args" in reply) return dispatch({ type: "read", args: reply.args, uncovered });
     const { code } = reply;
     const example = page.examples.findIndex((x) => x.question === question);
     // The examples come with their filters, so they work without a model.
     if (example >= 0 && (code === "off" || code === "daily_limit" || code === "visitor_limit")) dispatch({ type: "example", index: example, question });
-    else dispatch({ type: "failed", notice: assistant.problems[code] });
+    else dispatch({ type: "failed", notice: uncovered.length ? assistant.nothingLeft(uncovered) : assistant.problems[code] });
   }
   return { ask, stop: () => dispatch({ type: "stopped" }) };
 }

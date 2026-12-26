@@ -11,7 +11,7 @@ These are settled. Ask before you change one.
 - **None of the 1,500 homes are real.** Call them "example homes" or "examples, not real listings", never "made up". In Japanese they are 架空. Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any real estate agency without its written permission. The staff page speaks of "a real estate agency" (不動産会社), not "rental agency", and names none.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
 - **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. That goes for the chat window on the staff page too: no brand name and no logo, and "Illustration" stays.
-- **The model only turns a request into filters.** Nothing it writes is shown, and it does not see or pick homes: the engine does that, and the page has its own words for the rest.
+- **The model only turns a request into filters.** It does not see or pick homes: the engine does that, and the page has its own words for the rest. Nothing it writes is shown, with one exception: it names what no filter covers, and the page quotes that. The Worker cuts the quote out of the typed request (`uncovered.ts`), so it is always the person's own words, never the model's.
 - **Every typed search starts fresh.** The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
@@ -77,10 +77,12 @@ They draw in 3D without a graphics card here too, which is slow. So the page's t
 
 1. `useAssistant` posts the request, the map view and any area drawn on the map to `/api/ask` (`src/features/assistant/protocol.ts`).
 2. The Worker checks it, turns prices typed in dollars into yen (`dollars.ts`), counts it against the limits, and runs `askModel`: the model calls `set_filters` once, without thinking first. If the engine turns a filter down, or the request plainly says something that the filters leave out (`overlooked.ts`), the model is told and tries again. If that doesn't help, it is asked once more with thinking.
-3. The reply is the filters, or a code for what went wrong, which the page words.
+3. The reply is the filters, or a code for what went wrong, which the page words. With either come the words of the request that no filter covers.
 4. The reducer in `src/features/search/state.ts` takes the filters, the same as if they were set by hand, and the page draws cards, chips and map from the engine.
 
 A filter set by hand is one reducer action and never needs a model. The filters live in the address, so a search can be shared, reloaded and stepped back through (`useAddress.ts`).
+
+**When no home matches**, the page says which filter to drop, and lists the closest homes with what each doesn't match (`nearMisses.ts` in the engine). They are not matches, so nothing counts them.
 
 **The homes being compared are not in the address.** They stay in the tab (`useKeptHomes.ts`), because each pick would be a step for Back to undo. Only the link that "Copy shortlist" makes has them, and the page takes them out of the address when it opens.
 

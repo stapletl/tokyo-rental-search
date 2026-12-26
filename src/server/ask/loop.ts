@@ -6,6 +6,7 @@ import { requestMessage, systemPrompt } from "./brief.ts";
 import { codeOf } from "./model.ts";
 import { overlooked } from "./overlooked.ts";
 import { FILTER_TOOL, readFilters } from "./tools.ts";
+import { uncovered, withFeatures } from "./uncovered.ts";
 
 /** Each round is one request to the model. It takes one, and another if the engine turned a filter down or something was left out. */
 const MOST_ROUNDS = 3;
@@ -43,7 +44,8 @@ export interface Round {
 export interface AskOptions {
   model: LanguageModel;
   catalogue: Catalogue;
-  request: AskRequest;
+  /** `typed`: as in `Asked`. */
+  request: AskRequest & { typed?: string };
   signal: AbortSignal;
   now?: Date;
   thinking?: Thinking;
@@ -56,6 +58,8 @@ const logRound = (round: Round) => console.log(JSON.stringify({ at: "ask", ...ro
 export async function askModel({ model, catalogue, request, signal, now = new Date(), thinking = THINKING, onRound = logRound }: AskOptions): Promise<AskReply> {
   /** The last filters that the engine took, and whether to leave it at that. */
   let args: SearchArgs | undefined;
+  /** What the request asks for that they don't cover, in its own words. */
+  let rest: string[] = [];
   let done = false;
   let told = false;
   const start = Date.now();
@@ -65,7 +69,8 @@ export async function askModel({ model, catalogue, request, signal, now = new Da
     inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
     // The AI SDK passes an error on to the model, which can then correct the filter.
     execute: (input: unknown) => {
-      args = readFilters(catalogue, input, request);
+      args = withFeatures(request.question, input, readFilters(catalogue, input, request));
+      rest = uncovered(request.typed ?? request.question, input, args);
       const missed = overlooked(request.question, args);
       if (missed.length && !told) {
         told = true;
@@ -75,8 +80,12 @@ export async function askModel({ model, catalogue, request, signal, now = new Da
       return "Set.";
     },
   });
-  // Without a single filter there was nothing in the request to search for.
-  const reply = (): AskReply | null => (args && Object.keys(args).length ? { args } : null);
+  // Without a single filter there was nothing in the request to search for, but it may be worth saying why.
+  const reply = (): AskReply | null => {
+    const left = rest.length ? { uncovered: rest } : {};
+    if (args && Object.keys(args).length) return { args, ...left };
+    return rest.length ? { code: "empty", ...left } : null;
+  };
   /** Asks once, and says how the last round ended. */
   async function attempt(thinking: Thinking) {
     done = false;
@@ -126,7 +135,8 @@ export async function askModel({ model, catalogue, request, signal, now = new Da
     }
     // Still not all of it: thinking takes several seconds, but finds what is missing. If it doesn't, the filters stay as they are.
     // A model that gave none and just stopped has said that there is nothing to search for, as in "a poem about cats".
-    const gaveUp = !args && ended === "stop";
+    // So has one that was told of the cats, and still had none.
+    const gaveUp = args ? !Object.keys(args).length && ended !== "length" : ended === "stop";
     if (thinking === "none" && !gaveUp && overlooked(request.question, args ?? {}).length) await attempt("low");
     return reply() ?? { code: "empty" };
   } catch (error) {

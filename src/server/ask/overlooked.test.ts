@@ -27,6 +27,16 @@ it.each<[string, SearchArgs, string[]]>([
   ["near shops, and quiet", { prefer: { quiet: 5 } }, ["shopping"]],
   ["parks rather than cafés", { prefer: { green: 5 } }, []],
   ["20 minutes on foot from Yoyogi Park", { near: { lat: 35.67, lng: 139.69, km: 1.25 } }, []],
+  ["pet friendly, with a good view", {}, ["a pet", "view"]],
+  ["ペット可、眺めのいい部屋", { pet: "any" }, ["view"]],
+  ["pet-free building, I don't have pets, a great view of the river", {}, []],
+  ["ペット不可でも大丈夫", {}, []],
+  ["two-storey house in Saitama", { two_floors: true }, ["a house"]],
+  ["一軒家、水辺", {}, ["a house", "riverside"]],
+  ["house hunting, a flat or house, a house or flat, moving house, no house shares, a townhouse", {}, []],
+  ["a flat near the water", { prefer: { riverside: 4 } }, []],
+  ["one bedroom near the water", { min_bedrooms: 1 }, ["riverside"]],
+  ["a big place", {}, []],
   ["built since 2010, moving on 2027-03-01, phone 2", {}, []],
 ])("%s, as %j, leaves out %j", (ask, args, missed) => {
   expect(overlooked(ask, args)).toEqual(missed);

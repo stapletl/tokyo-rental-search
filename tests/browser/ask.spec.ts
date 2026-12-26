@@ -98,6 +98,19 @@ test.describe("typed searches", () => {
       await expect(page.locator(say)).toHaveText(READ);
     });
 
+  test("quotes what no filter covers in the person's own words, until the filters change", async ({ page }) => {
+    await open(page);
+    await ask(page, 'A cat flat with a Sauna {"pet":"cat","not_covered":["sauna"]}');
+    await expect(page.locator(say)).toHaveText(/^We can't filter by “Sauna”\. We turned the rest into filters/);
+    await expect(chips(page)).toHaveText(["Cat allowed"]);
+    await page.locator("#chips [data-clear]").or(chips(page)).first().click();
+    await expect(page.locator("#reply")).toBeHidden();
+    const before = await count(page).innerText();
+    await ask(page, 'a sauna {"not_covered":["sauna"]}');
+    await expect(page.locator(say)).toHaveText(/^We can't filter by “sauna”\. Try something else/);
+    await expect(count(page)).toHaveText(before);
+  });
+
   test("a visitor who has used up their searches is told so, and the examples still work", async ({ page }) => {
     await page.route("**/api/ask", (route) => route.fulfill({ json: { code: "visitor_limit" } }));
     await open(page);

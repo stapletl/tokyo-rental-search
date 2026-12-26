@@ -46,6 +46,12 @@ function reason(r: Reason, names: Names): string {
       return `${r.year}年築`;
     case "walk":
       return `駅徒歩${r.minutes}分`;
+    case "view":
+      return feature("sea or river view");
+    case "high floor":
+      return `高めの階（${r.floor}階）`;
+    case "not high":
+      return "高層階ではない";
   }
 }
 

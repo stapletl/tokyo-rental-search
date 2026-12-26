@@ -1,21 +1,21 @@
 # The AI model
 
-A model turns each typed request into filters, and does nothing else. The engine finds and scores the homes, and nothing the model writes is shown. It runs through Cloudflare, so there is no key to keep, and changing it means changing one name.
+A model turns each typed request into filters, and does nothing else. The engine finds and scores the homes. The model also names what no filter covers, such as a gym, and the page quotes those words from the request as they were typed. Nothing else it writes is shown. It runs through Cloudflare, so there is no key to keep, and changing it means changing one name.
 
 **Now: Gemma 4 26B**, an open model on Cloudflare's own machines. It took over from GLM 4.7 Flash in December 2026. GLM did poorly when the model also picked homes and wrote about them, and has not been measured since that was dropped.
 
 ## Is it good enough?
 
-`npm run compare-models` asks a model 115 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for. One wrong filter makes the whole request count as wrong, though the list says so if it finds the same homes. 62 of the 115 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
+`npm run compare-models` asks a model 126 requests with the site's own prompt, tool and loop, and lists every filter that is missing, wrong or was not asked for, and every wrong or missing quote. One wrong filter makes the whole request count as wrong, though the list says so if it finds the same homes. 70 of the 126 were never used to word the prompt, so they show how a model does on something new. The requests and their right answers are in `scripts/models/cases.ts`. When a real request goes wrong, add it there.
 
-Two runs each, on 23 December 2026:
+Two runs each. The site was last measured on 25 December 2026, the other two on 23 December, when there were 115 requests:
 
 | | Gemma 4 26B, not thinking (the site) | Gemma, thinking a little | GPT-OSS 120B, older prompt |
 | --- | --- | --- | --- |
-| Right | 115 and 115 of 115 | 114 and 114 of 115 | 50 and 48 of 55 |
-| Usual time | 1.1 s | 5.5 and 5.7 s | 10.1 and 2.1 s |
-| Over 5 seconds | 2 and 4 | 67 and 71 | not counted |
-| Tokens for each search | 2,800 in, 40 out | 2,700 in, 330 out | 2,230 in, 110 out |
+| Right | 126 and 126 of 126 | 114 and 114 of 115 | 50 and 48 of 55 |
+| Usual time | 1.0 s | 5.5 and 5.7 s | 10.1 and 2.1 s |
+| Over 5 seconds | 0 and 2 | 67 and 71 | not counted |
+| Tokens for each search | 3,100 in, 35 out | 2,700 in, 330 out | 2,230 in, 110 out |
 
 - **The test and the checks have the same author**, so expect real requests to go wrong more often than this. The last 28 were written when everything else was done, and Gemma got them right on the first go, but for one name in quotes that found the same homes.
 - **GPT-OSS** was asked when follow-ups still got the filters on the page, and before the prompt had examples.
@@ -34,6 +34,11 @@ Without thinking Gemma first got 75 and 76 of 87 right, against 85 with it. Thes
 | A second request after 3 seconds of silence (`twice.ts`) | 86, 87 and 87 | About 1 in 70 searches waited in line at Cloudflare for over 10 seconds, up to 66 |
 | Names and numbers cleared of stray signs (`tools.ts`) | | Good filters came garbled, as in `<|"|>riverside<|"|>`, and were turned down |
 
+- **Pets of any kind, a good view as a wish, and quotes of what no filter covers** came on 25 December 2026, after "A quiet area, pet friendly, good view" found nothing. The 11 new requests were right at once, but of the 115 old ones, which `main` still got all right, 112 and 113 were. The prompt stayed as it was, and the checks took care of the rest:
+  - `uncovered.ts` sets a feature that the model says no filter covers, such as バストイレ別, and doesn't quote "big place" when the size is set.
+  - `overlooked.ts` also looks for a house and for "near the water".
+  - `view.ts` turns a sea or river view into a wish for a view when nobody named the water, and a view into a wish for water when they only want to be near it. The second came after the last run, and was checked on the answers recorded in it.
+- **An extra wish is not counted as a mistake**, as many are a matter of taste. Only a view that nobody asked for is.
 - **A short note before the filters** was tried too. It got 85, 84 and 84 right and took half a second longer, so it is not used.
 - **Tell the model nothing that it should not use.** Told that an area was drawn on the map, Gemma kept to it unasked in 7 of 8 tries. The same happened with the part of the map in view. It is told of neither.
 
@@ -73,7 +78,7 @@ Change `MODEL` in `cloudflare.config.ts` to another name from [Cloudflare's cata
 
 Prices are from December 2026, with nothing cached. The first two use the token counts measured above, and the estimates take 2,500 in and 250 out.
 
-- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 380 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
+- **Names that begin with `@cf/`** run at Cloudflare. The first 10,000 neurons a day are free, which is about 350 searches with Gemma 4 26B or 130 with GPT-OSS 120B. After that they fail until 00:00 UTC on the free plan, and cost $0.011 per 1,000 on the paid plan. Some larger ones always need the paid plan.
 - **The others** are paid from credits bought in advance in the dashboard, plus a 5% fee.
 
 ## What limits the cost

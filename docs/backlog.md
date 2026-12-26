@@ -32,6 +32,9 @@ Ask before you build one of these.
 
 ## Decided
 
+- **What no filter covers is said, in the person's own words** (December 2026), such as “gym in the building”. It used to be left out without a word. The model only points at the words, and the Worker cuts them out of the request.
+- **An empty search shows the closest homes** (December 2026), each with what it doesn't match, below the filter to drop.
+- **"Pet friendly" is any pet, and "good view" is a wish** (December 2026). The model used to guess a dog, and took a good view for a sea or river view, which 9 of the 1,500 homes have.
 - **Prices can be shown in dollars** (December 2026), at a fixed rate with its date in the settings. Live rates would need another service, and none of the homes are real anyway. Filters and links stay in yen.
 - **The model doesn't think first** (December 2026). A search takes about 1 second instead of 6 to 8 and is as often right, thanks to examples in the prompt and checks on the filters: see [models.md](models.md).
 - **Every typed search starts fresh** (December 2026). The model used to get the filters on the page, for "same but cheaper", and sometimes kept them in a new search. An area drawn on the map is kept only if the request mentions it.

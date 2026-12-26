@@ -1,12 +1,14 @@
 // What people might type, and the filters a good reading of it gives. Used by compare.ts.
-import type { SearchArgs, Vibe } from "../../src/domain/engine/index.ts";
+import type { SearchArgs, Wish } from "../../src/domain/engine/index.ts";
 
 export interface Case {
   ask: string;
   /** The filters it asks for, no more and no less. With several, any one of them will do. Null if there is nothing to search for. */
   want: SearchArgs | SearchArgs[] | null;
   /** Feelings and wishes. Each must show up in prefer, vibes or close_to. */
-  wishes?: Vibe[];
+  wishes?: Wish[];
+  /** What no filter covers. The page has to quote something with each of these in it, and nothing else. */
+  cannot?: string[];
   /** There is an area drawn on the map. */
   drawn?: boolean;
 }
@@ -127,6 +129,11 @@ export const CASES: Case[] = [
   { ask: "I have a small dog, and I cycle everywhere so I need bike parking", want: { pet: "dog", features: ["bike parking"] } },
   { ask: "最上階の角部屋、板橋区", want: { areas: ["Itabashi"], features: ["top floor", "corner unit"] } },
   { ask: "静かで緑が多いところ、家賃12万円以下", want: { max_monthly: 120_000 }, wishes: ["quiet", "green"] },
+  // A real request that found nothing: "good view" had become a sea or river view, and "pet friendly" a dog
+  { ask: "A quiet area, pet friendly, good view", want: { pet: "any" }, wishes: ["quiet", "view"] },
+  // What no filter covers, which used to be left out without a word
+  { ask: "a flat with a gym in the building and a swimming pool, under ¥200,000", want: { max_monthly: 200_000 }, cannot: ["gym", "swimming pool"] },
+  { ask: "Quiet, with air conditioning and a gas stove", want: {}, wishes: ["quiet"], cannot: ["air conditioning", "gas stove"] },
 ];
 
 /** Never used to word the prompt, so they show how a model does on requests it was not tuned for. Keep it that way. */
@@ -244,4 +251,13 @@ export const UNSEEN: Case[] = [
   { ask: "Un studio meublé à Shibuya, moins de 150 000 yens", want: { areas: ["Shibuya"], furnished: true, max_bedrooms: 0, max_monthly: 150_000 } },
   { ask: "신주쿠까지 30분 이내, 고양이 가능, 12만엔 이하", want: { commute_to: "Shinjuku", max_commute_minutes: 30, pet: "cat", max_monthly: 120_000 } },
   { ask: "how do I cancel my gym membership", want: null },
+  // December 2026, after pets of any kind, views and what no filter covers were added to the prompt
+  { ask: "Pets allowed, two bedrooms, Suginami", want: { areas: ["Suginami"], min_bedrooms: 2, pet: "any" } },
+  { ask: "ペットと住める、眺めのいい部屋、15万円以下", want: { pet: "any", max_monthly: 150_000 }, wishes: ["view"] },
+  { ask: "A high floor with a great view of the city, up to ¥220,000", want: { max_monthly: 220_000 }, wishes: ["view"] },
+  { ask: "River view in Sumida, up to ¥180,000", want: { areas: ["Sumida"], features: ["sea or river view"], max_monthly: 180_000 } },
+  { ask: "Somewhere in Minato with a sauna and a concierge", want: { areas: ["Minato"] }, cannot: ["sauna", "concierge"] },
+  { ask: "防音室のある部屋、渋谷区、30万円以下", want: { areas: ["Shibuya"], max_monthly: 300_000 }, cannot: ["防音"] },
+  { ask: "under ¥130,000 with a dishwasher and a balcony", want: { max_monthly: 130_000, features: ["balcony"] }, cannot: ["dishwasher"] },
+  { ask: "A place with a fireplace", want: {}, cannot: ["fireplace"] },
 ];

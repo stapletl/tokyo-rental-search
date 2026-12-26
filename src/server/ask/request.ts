@@ -13,15 +13,18 @@ const Schema = z.object({
   view: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable(),
 });
 
-/** The request with every price in yen, or null if anything in it is not what the page would send. */
-export async function readRequest(raw: Request, engine: Engine): Promise<AskRequest | null> {
+/** `typed` is the question as it was typed: in `question` every price is in yen. */
+export type Asked = AskRequest & { typed: string };
+
+/** The request, or null if anything in it is not what the page would send. */
+export async function readRequest(raw: Request, engine: Engine): Promise<Asked | null> {
   if (Number(raw.headers.get("content-length")) > MOST_BYTES) return null;
   const body = await raw.text();
   if (body.length > MOST_BYTES) return null;
   try {
     const request: AskRequest = Schema.parse(JSON.parse(body));
     if (request.shape) engine.match({ map_shape: request.shape });
-    return { ...request, question: dollarsInYen(request.question) };
+    return { ...request, question: dollarsInYen(request.question), typed: request.question };
   } catch {
     return null;
   }

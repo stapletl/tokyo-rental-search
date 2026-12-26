@@ -1,6 +1,5 @@
 import { Fragment, useRef } from "react";
 import { Tray } from "~/features/compare/Tray.tsx";
-import { Loosen } from "~/features/search/Loosen.tsx";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { useFocusNewHome } from "~/features/search/useKeptFocus.ts";
 import { preloadViewer } from "~/features/viewer3d/viewer.ts";
@@ -35,7 +34,6 @@ export function HomeList({ onHover }: { onHover(id: string | null): void }) {
 
   return (
     <div className="homes">
-      <Loosen />
       {weaker?.onTop && everything}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: marks the home on the map, and fetches the 3D code early */}
       <div

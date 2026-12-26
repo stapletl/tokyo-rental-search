@@ -19,6 +19,7 @@
   font-size: 17px;
   flex: 1;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .spark {
   width: 24px;
@@ -58,7 +59,7 @@
 .wait .stop {
   display: block;
 }
-.waiting :is(.homes, #count, .tools, .want, #m-chips, #m-strip, .pin) {
+.waiting :is(.homes, #loose, #count, .tools, .want, #m-chips, #m-strip, .pin) {
   opacity: 0.45;
   transition: opacity 0.2s;
 }
@@ -245,8 +246,12 @@ h2 small {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Narrow enough for all of them to stay on one line on a laptop. */
+.want .pills {
+  gap: 7px;
+}
 .want .pill {
-  padding: 0 11px;
+  padding: 0 8px;
 }
 .pill[aria-pressed="true"] {
   background: var(--ink);
