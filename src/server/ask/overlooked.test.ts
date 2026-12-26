@@ -26,6 +26,8 @@ it.each<[string, SearchArgs, string[]]>([
   ["I don't need parking, no garden, unfurnished, near a kindergarten", {}, []],
   ["near shops, and quiet", { prefer: { quiet: 5 } }, ["shopping"]],
   ["parks rather than cafés", { prefer: { green: 5 } }, []],
+  ["an old neighbourhood, near parks", { prefer: { "old-town": 4 } }, ["green"]],
+  ["near Yoyogi Park, with a car park, 公園通り", { near: { lat: 35.67, lng: 139.69, km: 1 } }, []],
   ["20 minutes on foot from Yoyogi Park", { near: { lat: 35.67, lng: 139.69, km: 1.25 } }, []],
   ["pet friendly, with a good view", {}, ["a pet", "view"]],
   ["ペット可、眺めのいい部屋", { pet: "any" }, ["view"]],
@@ -37,6 +39,10 @@ it.each<[string, SearchArgs, string[]]>([
   ["a flat near the water", { prefer: { riverside: 4 } }, []],
   ["one bedroom near the water", { min_bedrooms: 1 }, ["riverside"]],
   ["a big place", {}, []],
+  ["on the Tokyu Toyoko Line, second floor or higher, with A/C", {}, ["a train line", "a lowest floor", "air conditioning"]],
+  ["田園都市線沿線、2階以上、エアコン付き", { min_floor: 2 }, ["a train line", "air conditioning"]],
+  ["not on the ground floor, 25 to 40 m2", { min_size_m2: 25 }, ["40 m2", "a lowest floor"]],
+  ["not near a railway line, something along the lines of a loft, second floor, on the same line", {}, []],
   ["built since 2010, moving on 2027-03-01, phone 2", {}, []],
 ])("%s, as %j, leaves out %j", (ask, args, missed) => {
   expect(overlooked(ask, args)).toEqual(missed);

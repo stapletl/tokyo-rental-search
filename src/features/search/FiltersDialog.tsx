@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import { Dialog } from "~/ui/Dialog.tsx";
 import { Chips, Wishes } from "./Controls.tsx";
-import { choicesFor, FIELDS, type FieldKey, fieldValue, isTicked, otherFilters, TICKS, valueLabel, withField, withTick } from "./filters.ts";
+import { choicesFor, FIELDS, type FieldKey, fieldValue, isTicked, otherFilters, TICKS, type TickGroup, tickName, valueLabel, withField, withTick } from "./filters.ts";
 import { useSearch, useWords } from "./SearchContext.tsx";
 import { similarStations } from "./stations.ts";
 
@@ -25,10 +25,10 @@ function SelectField({ field, args, onChange }: { field: FieldKey; args: SearchA
   const { catalogue, lang } = useSearch();
   const { engine } = catalogue;
   const { filters } = lang.words;
-  const { area } = lang.names;
+  const { area, line } = lang.names;
   const value = fieldValue(field, args);
   const choices = choicesFor(field, lang);
-  const known = choices ? choices.some(([v]) => v === value) : [...engine.regions, ...engine.wards].includes(value);
+  const known = choices ? choices.some(([v]) => v === value) : [...engine.regions, ...engine.wards, ...engine.lines.flatMap(([, lines]) => lines)].includes(value);
   return (
     <select id={`h-${field}`} data-k={field} value={value} disabled={field === "max_commute_minutes" && !args.commute_to} onChange={(e) => onChange(e.target.value)}>
       <option value="">{field === "pet" ? filters.noPet : filters.any}</option>
@@ -46,6 +46,18 @@ function SelectField({ field, args, onChange }: { field: FieldKey; args: SearchA
               .map((ward) => (
                 <option key={ward} value={ward}>
                   {area(ward)}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      {field === "lines" &&
+        engine.lines.map(([operator, lines]) => (
+          <optgroup key={operator} label={filters.operators[operator]}>
+            {lines
+              .toSorted((a, b) => line(a).localeCompare(line(b), lang.locale))
+              .map((name) => (
+                <option key={name} value={name}>
+                  {line(name)}
                 </option>
               ))}
           </optgroup>
@@ -172,15 +184,20 @@ function Form({ field: startAt }: { field?: FieldKey }) {
           ))}
         </div>
       </section>
-      <section>
-        <div className="ticks" id="ticks">
-          {TICKS.map((k) => (
-            <label className="pill tick" key={k}>
-              <input type="checkbox" data-k={k} checked={isTicked(args, k)} onChange={(e) => filter(withTick(args, k, e.target.checked))} />
-              {filters.ticks[k]}
-            </label>
-          ))}
-        </div>
+      <section id="ticks">
+        {(Object.keys(TICKS) as TickGroup[]).map((group) => (
+          <fieldset key={group}>
+            <legend>{filters.tickGroups[group]}</legend>
+            <div className="ticks">
+              {TICKS[group].map((k) => (
+                <label className="pill tick" key={k}>
+                  <input type="checkbox" data-k={k} checked={isTicked(args, k)} onChange={(e) => filter(withTick(args, k, e.target.checked))} />
+                  {tickName(k, lang)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
       </section>
       {others.length > 0 && (
         <section id="also">

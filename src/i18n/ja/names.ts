@@ -10,6 +10,7 @@ export const FEATURES: Record<string, string> = {
   "delivery box": "宅配ボックス",
   "bath dryer": "浴室乾燥機",
   "separate bath and toilet": "バス・トイレ別",
+  "air conditioning": "エアコン",
   "floor heating": "床暖房",
   "bike parking": "駐輪場",
   "corner unit": "角部屋",

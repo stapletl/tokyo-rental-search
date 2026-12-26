@@ -7,7 +7,7 @@ import { capital, type Format, format, plural } from "./format.ts";
 const { duration, size } = format;
 
 /** Features whose name in the data is not what the page says. */
-const FEATURES: Record<string, string> = { "home office nook": "room for a desk", "bike parking": "bicycle parking" };
+const FEATURES: Record<string, string> = { "home office nook": "room for a desk", "bike parking": "bicycle parking", "auto-lock": "auto-lock entrance" };
 const pets: Record<Listing["pets"], { card: string; full: string; compare: string }> = {
   none: { card: "", full: "", compare: "No" },
   "small dog or cat": { card: "Small pet OK", full: "Small dog or cat OK", compare: "Small dog or cat" },
@@ -61,6 +61,7 @@ export const homes = ({ exact, price }: Format) => ({
   layoutAndSize: (layout: string, m2: number) => `${layout}, ${size(m2)}`,
   layoutMeaning: (layout: Layout) => `${layoutMeaning(layout)}.`,
   built: (year: number) => `Built ${year}`,
+  listed: (date: string) => `Listed ${format.day(date)}`,
   walkTo: (minutes: number, station: string) => `${minutes} min walk to ${station}`,
   /** The same after the area. The station in the middle is kept on one line. */
   address: (area: string, minutes: number, station: string): [string, string, string] => [`${area}, ${minutes} min walk to `, station, ""],
@@ -121,6 +122,7 @@ export const homes = ({ exact, price }: Format) => ({
   bathSeparate: "Separate",
   bathTogether: "In the same room",
   availableFrom: "Available from",
+  listedOn: "Listed on",
   nearby: "What's nearby",
   goodToKnow: "Also good to know",
   sample: (id: string) => `Sample home ${id}.`,

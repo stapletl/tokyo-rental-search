@@ -133,13 +133,17 @@ export const CASES: Case[] = [
   { ask: "A quiet area, pet friendly, good view", want: { pet: "any" }, wishes: ["quiet", "view"] },
   // What no filter covers, which used to be left out without a word
   { ask: "a flat with a gym in the building and a swimming pool, under ¥200,000", want: { max_monthly: 200_000 }, cannot: ["gym", "swimming pool"] },
-  { ask: "Quiet, with air conditioning and a gas stove", want: {}, wishes: ["quiet"], cannot: ["air conditioning", "gas stove"] },
+  { ask: "Quiet, with air conditioning and a gas stove", want: { features: ["air conditioning"] }, wishes: ["quiet"], cannot: ["gas stove"] },
+  // Once unseen too: a date in the past, parks left out, and a line that is only for the trip
+  { ask: "furnished, moving in by the 15th of January, less than ¥180,000", want: { furnished: true, available_by: "2027-01-15", max_monthly: 180_000 } },
+  { ask: "Something with character in an old neighbourhood, near parks, under ¥140,000", want: { max_monthly: 140_000 }, wishes: ["old-town", "green"] },
+  { ask: "a small place, 35 square meters at most, near parks", want: { max_size_m2: 35 }, wishes: ["green"] },
+  { ask: "I take the Hibiya Line to Ginza every day, half an hour at most", want: { commute_to: "Ginza", max_commute_minutes: 30 } },
 ];
 
 /** Never used to word the prompt, so they show how a model does on requests it was not tuned for. Keep it that way. */
 export const UNSEEN: Case[] = [
   { ask: "3 bed house in Urayasu with a garden", want: { areas: ["Urayasu"], home_types: ["house"], min_bedrooms: 3, features: ["garden"] } },
-  { ask: "furnished, moving in by the 15th of January, less than ¥180,000", want: { furnished: true, available_by: "2027-01-15", max_monthly: 180_000 } },
   { ask: "I work nights and sleep all day", want: {}, wishes: ["quiet"] },
   { ask: "武蔵野市の1LDK、12万円まで", want: { areas: ["Musashino"], layouts: ["1LDK"], max_monthly: 120_000 } },
   {
@@ -215,7 +219,6 @@ export const UNSEEN: Case[] = [
   { ask: "Need to move in by January 20, 2027, studio, Shinagawa ward", want: { areas: ["Shinagawa"], max_bedrooms: 0, available_by: "2027-01-20" } },
   { ask: "Lots of cafés, an international crowd, not too noisy", want: {}, wishes: ["cafes", "international", "quiet"] },
   { ask: "furnished, 5 minutes on foot to the station at most, under 130k", want: { furnished: true, max_walk_minutes: 5, max_monthly: 130_000 } },
-  { ask: "Something with character in an old neighbourhood, near parks, under ¥140,000", want: { max_monthly: 140_000 }, wishes: ["old-town", "green"] },
   { ask: "1DK or 1LDK in Toshima, up to ¥125,000", want: { areas: ["Toshima"], layouts: ["1DK", "1LDK"], max_monthly: 125_000 } },
   { ask: "Somewhere in this area for less than ¥100,000", want: { map_area: VIEW, max_monthly: 100_000 } },
   { ask: "No key money and fibre internet, Kawasaki", want: { areas: ["Kawasaki"], no_key_money: true, features: ["fiber internet"] } },
@@ -260,4 +263,11 @@ export const UNSEEN: Case[] = [
   { ask: "防音室のある部屋、渋谷区、30万円以下", want: { areas: ["Shibuya"], max_monthly: 300_000 }, cannot: ["防音"] },
   { ask: "under ¥130,000 with a dishwasher and a balcony", want: { max_monthly: 130_000, features: ["balcony"] }, cannot: ["dishwasher"] },
   { ask: "A place with a fireplace", want: {}, cannot: ["fireplace"] },
+  // December 2026, after train lines, a lowest floor, a largest size and air conditioning were added to the prompt
+  { ask: "Somewhere on the Odakyu Line, not on the ground floor, up to ¥140,000", want: { lines: ["Odakyu"], min_floor: 2, max_monthly: 140_000 } },
+  { ask: "a 1LDK along the Chuo line with a/c", want: { lines: ["Chuo Rapid", "Chuo-Sobu"], layouts: ["1LDK"], features: ["air conditioning"] } },
+  { ask: "東横線沿線で2階以上、15万円以下", want: { lines: ["Tokyu Toyoko"], min_floor: 2, max_monthly: 150_000 } },
+  { ask: "エアコン付き、30平米以下のワンルーム、中野区", want: { areas: ["Nakano"], features: ["air conditioning"], max_size_m2: 30, max_bedrooms: 0 } },
+  { ask: "5th floor or higher with an elevator, in Koto", want: { areas: ["Koto"], min_floor: 5, features: ["elevator"] } },
+  { ask: "Cheapest homes on the Yamanote Line for someone who cycles", want: { lines: ["Yamanote"] } },
 ];

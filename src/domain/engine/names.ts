@@ -1,3 +1,4 @@
+import { createLines } from "./lines.ts";
 import type { Dataset, Layout } from "./types.ts";
 import { fail, isJapanese, plain, plainJapanese } from "./words.ts";
 
@@ -115,7 +116,9 @@ export function createNames({ stations, areas, listings, jp }: Dataset) {
     },
   };
 
-  return { indexOf, stationAt, regions, wards, wardRegion, layouts, station, wardsIn, areaNames, japanese };
+  const { linesIn, byOperator } = createLines({ stations, listings, jp });
+
+  return { indexOf, stationAt, linesIn, linesByOperator: byOperator, regions, wards, wardRegion, layouts, station, wardsIn, areaNames, japanese };
 }
 
 export function pick<T extends string>(value: string, options: readonly T[], label: string): T {

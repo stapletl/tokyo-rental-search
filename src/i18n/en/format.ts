@@ -30,6 +30,11 @@ export const format = {
     const [y, m, d] = date.split("-").map(Number);
     return `${d} ${MONTHS[m - 1]} ${y}`;
   },
+  /** The same without the year. */
+  day(date: string) {
+    const [, m, d] = date.split("-").map(Number);
+    return `${d} ${MONTHS[m - 1].slice(0, 3)}`;
+  },
   sentence: (text: string) => `${text}.`,
 };
 export type Format = typeof format & Money;

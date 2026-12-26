@@ -1,8 +1,11 @@
 import { type SearchArgs, TOOLS } from "~/domain/engine/index.ts";
 import type { AskRequest } from "~/features/assistant/protocol.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
+import { tokyoDate } from "./brief.ts";
+import { settleLines } from "./ride.ts";
 import { settleRooms } from "./rooms.ts";
 import { settleView } from "./view.ts";
+import { settleDate } from "./when.ts";
 
 const search = TOOLS.find((t) => t.name === "search_listings");
 if (!search) throw new Error("The engine has no search");
@@ -28,6 +31,7 @@ export const FILTER_TOOL = {
       layouts: also("layouts", "Only for a code they write themselves. A studio is max_bedrooms 0, and one bedroom is min_bedrooms 1"),
       min_bedrooms: also("min_bedrooms", '"Two bedrooms" is 2 here and no max_bedrooms'),
       max_bedrooms: { type: "integer", description: 'Only for "exactly" or "at most", and 0 for a studio' },
+      lines: also("lines", 'For a line they name, such as "Ginza" or "Tokyu Toyoko". The line alone, without its stations'),
       pet: { ...properties.pet, description: '"any" if they name no animal, as in "pet friendly"' },
       prefer: also("prefer", "view is a high floor, or the sea or a river in sight"),
       features: also("features", '"sea or river view" is only for people who name the water: any other good view is view in prefer'),
@@ -63,11 +67,14 @@ export function tidy(value: unknown): unknown {
 }
 
 /** The model's filters as the engine reads them: Japanese names in English, and nothing empty. Throws an error the model can act on. */
-export function readFilters({ engine, options }: Catalogue, input: unknown, { question, shape, view }: AskRequest): SearchArgs {
+export function readFilters({ engine, options }: Catalogue, input: unknown, { question, shape, view }: AskRequest, now: Date): SearchArgs {
   const { in_drawn_area, in_map_view, not_covered: ____, limit: _, map_shape: __, map_area: ___, ...args } = tidy(input ?? {}) as ToolFilters;
   const place = { ...(in_map_view && view ? { map_area: view } : {}), ...(in_drawn_area && shape ? { map_shape: shape } : {}) };
   const { layouts, min_bedrooms, max_bedrooms, ...rest } = engine.match({ ...args, ...place }).args;
+  const available_by = settleDate(question, rest.available_by, tokyoDate(now));
   // Some models give a studio a lowest of 0 bedrooms too, which hides nothing.
   const rooms = settleRooms(question, { layouts, min_bedrooms: min_bedrooms || undefined, max_bedrooms }, options.layouts);
-  return Object.fromEntries(Object.entries({ ...rest, ...settleView(question, rest), ...rooms }).filter(([, v]) => v !== undefined));
+  return Object.fromEntries(
+    Object.entries({ ...rest, available_by, lines: settleLines(question, rest), ...settleView(question, rest), ...rooms }).filter(([, v]) => v !== undefined),
+  );
 }

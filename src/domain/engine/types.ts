@@ -3,7 +3,9 @@ export type Vibe = "quiet" | "nightlife" | "cafes" | "green" | "riverside" | "fa
 export type Wish = Vibe | "cheap" | "spacious" | "view" | "new" | "short_commute" | "short_walk";
 export type HomeType = "concrete" | "wood" | "house";
 export type Layout = "1R" | "1K" | "1DK" | "1LDK" | "2LDK" | "3LDK" | "4LDK";
-export type Sort = "best_fit" | "best_value" | "monthly_low" | "monthly_high" | "move_in_low" | "size_large" | "newest" | "walk_short" | "commute";
+export type Sort = "best_fit" | "best_value" | "monthly_low" | "monthly_high" | "move_in_low" | "size_large" | "newest" | "newly_listed" | "walk_short" | "commute";
+/** Who runs a train line. */
+export type Operator = "JR" | "Tokyo Metro" | "Toei" | "Tokyu" | "Keio" | "Odakyu" | "Seibu" | "Tobu" | "Keisei" | "Keikyu" | "Sotetsu" | "Other";
 
 export interface Point {
   lat: number;
@@ -37,6 +39,8 @@ export interface Listing extends Point {
   furnished: boolean;
   features: string[];
   available_from: string;
+  /** When it was first offered. */
+  listed_on: string;
   last_checked: string;
 }
 
@@ -83,6 +87,8 @@ export interface Near extends Point {
 export interface SearchArgs {
   areas?: string[];
   stations?: string[];
+  /** Train lines that the home's nearest station is on. */
+  lines?: string[];
   map_area?: [west: number, south: number, east: number, north: number];
   near?: Near;
   map_shape?: [lng: number, lat: number][];
@@ -97,7 +103,9 @@ export interface SearchArgs {
   min_bedrooms?: number;
   max_bedrooms?: number;
   min_size_m2?: number;
+  max_size_m2?: number;
   layouts?: Layout[];
+  min_floor?: number;
   max_floor?: number;
   max_walk_minutes?: number;
   commute_to?: string;
@@ -219,6 +227,7 @@ export interface Summary extends Point {
   features: string[];
   scores: Scores;
   available_from: string;
+  listed_on: string;
   fit?: number;
   why?: string[];
   commute?: { to: string; minutes: number; walk_minutes: number; bike_minutes: number };

@@ -1,5 +1,5 @@
-import type { HomeType, Layout, SearchArgs, Sort, Wish } from "~/domain/engine/index.ts";
-import type { FieldKey, TickKey } from "~/features/search/filters.ts";
+import type { HomeType, Layout, Operator, SearchArgs, Sort, Wish } from "~/domain/engine/index.ts";
+import type { FieldKey, TickGroup, TickKey } from "~/features/search/filters.ts";
 import type { Names } from "../index.ts";
 import { type Format, format, ordinal, plural } from "./format.ts";
 import { features } from "./homes.ts";
@@ -69,6 +69,7 @@ const chips = ({ price, size }: Format): Chips => ({
       .sort((a, b) => b[1] - a[1])
       .map(([k]) => thing(k))
       .join(", ")}`,
+  lines: (v, _, names) => `On the ${anyOf(v.map(names.line))} line`,
   map_area: () => "This map area",
   map_shape: () => "Area you drew",
   near: (v) => `Within ${v.km ?? 1} km of ${v.place ?? "a point"}`,
@@ -84,6 +85,7 @@ const chips = ({ price, size }: Format): Chips => ({
   min_bedrooms: (v, a) => bedrooms(v, a.max_bedrooms),
   max_bedrooms: (v, a) => bedrooms(a.min_bedrooms, v),
   min_size_m2: (v) => `${size(v)} or more`,
+  max_size_m2: (v) => `Up to ${size(v)}`,
   max_walk_minutes: (v) => `${v} min walk or less`,
   commute_to: (v, a, names) => (a.max_commute_minutes ? `${a.max_commute_minutes} min to ${names.stop(v)}` : `Commute to ${names.stop(v)}`),
   no_key_money: () => "No key money",
@@ -93,6 +95,7 @@ const chips = ({ price, size }: Format): Chips => ({
   features,
   built_since: (v) => `Built since ${v}`,
   layouts: (v) => anyOf(v),
+  min_floor: (v) => `${ordinal(v)} floor or higher`,
   max_floor: (v) => (v === 1 ? "1st floor only" : `${ordinal(v)} floor or lower`),
   available_by: (v) => `Available by ${format.date(v)}`,
   max_commute_minutes: null,
@@ -108,22 +111,28 @@ const sorts: Record<Sort, string> = {
   move_in_low: "Lowest move-in cost",
   size_large: "Largest",
   newest: "Newest building",
+  newly_listed: "Newest listing",
   walk_short: "Closest to a station",
   commute: "Shortest commute",
 };
 
 const fields: Record<FieldKey, string> = {
   areas: "Area",
+  lines: "Train line",
+  min_monthly: "Monthly cost, at least",
   home_types: "Type of home",
   max_monthly: "Monthly cost, up to",
   max_move_in_cost: "Move-in cost, up to",
   beds: "Bedrooms",
   layouts: "Layout",
   min_size_m2: "Size, at least",
+  max_size_m2: "Size, up to",
+  min_floor: "Lowest floor",
   max_floor: "Highest floor",
   commute_to: "Commute to",
   max_commute_minutes: "Commute, up to",
   max_walk_minutes: "Walk to the station",
+  built_since: "Built since",
   pet: "Pet",
   available_by: "Available by",
 };
@@ -133,8 +142,21 @@ const ticks: Record<TickKey, string> = {
   parking: "Parking",
   furnished: "Furnished",
   two_floors: "Two floors inside",
-  "features:elevator": "Elevator",
-  "features:bike parking": "Bicycle parking",
+};
+const tickGroups: Record<TickGroup, string> = { costs: "Costs", building: "Building", inside: "Inside", outside: "Position and outdoors" };
+const operators: Record<Operator, string> = {
+  JR: "JR",
+  "Tokyo Metro": "Tokyo Metro",
+  Toei: "Toei",
+  Tokyu: "Tokyu",
+  Keio: "Keio",
+  Odakyu: "Odakyu",
+  Seibu: "Seibu",
+  Tobu: "Tobu",
+  Keisei: "Keisei",
+  Keikyu: "Keikyu",
+  Sotetsu: "Sotetsu",
+  Other: "Other lines",
 };
 
 export const filters = (format: Format) => ({
@@ -167,12 +189,17 @@ export const filters = (format: Format) => ({
   needsCommute: (name: string) => `${name} (set a commute in Filters first)`,
   fields,
   ticks,
+  tickGroups,
+  operators,
   any: "Any",
   noPet: "No pet",
   pets: { any: "Any pet", cat: "Cat", dog: "Small dog" },
   allOf: (region: string) => `All of ${region}`,
   beds: { "0-0": "Studio", "1-1": "1 bedroom", "2-2": "2 bedrooms", "1-": "1 or more", "2-": "2 or more", "3-": "3 or more" } as Record<string, string>,
   floor: (n: number) => (n === 1 ? "1st floor only" : ordinal(n)),
+  floorUp: (n: number) => `${ordinal(n)} or higher`,
+  /** 1982 is a choice of its own because of the code. */
+  since: (year: number) => (year === 1982 ? "1982 (newer earthquake code)" : `${year}`),
   commuteChoice: (n: number) => `${n} minutes`,
   walkChoice: (n: number) => `${n} minutes or less`,
   anyStation: "Any station",

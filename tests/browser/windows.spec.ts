@@ -164,6 +164,8 @@ test.describe("windows", () => {
     // From here on it is theirs: what they take out stays out.
     await other.locator("#cmp [data-pin]").first().click();
     await expect(other.locator("#compare")).toBeHidden();
+    // The window takes its step in the history back a moment after it closes, which would cut the reload short.
+    await expect.poll(() => other.evaluate(() => !!history.state?.over)).toBe(false);
     await other.reload();
     await expect(other.locator("#t-text")).toHaveText("Pick one more");
     await expect(other.locator("#compare")).toBeHidden();

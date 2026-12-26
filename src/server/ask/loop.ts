@@ -69,7 +69,7 @@ export async function askModel({ model, catalogue, request, signal, now = new Da
     inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
     // The AI SDK passes an error on to the model, which can then correct the filter.
     execute: (input: unknown) => {
-      args = withFeatures(request.question, input, readFilters(catalogue, input, request));
+      args = withFeatures(request.question, input, readFilters(catalogue, input, request, now));
       rest = uncovered(request.typed ?? request.question, input, args);
       const missed = overlooked(request.question, args);
       if (missed.length && !told) {

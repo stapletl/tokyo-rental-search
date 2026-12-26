@@ -89,7 +89,7 @@ export function toggleWish(args: SearchArgs, wish: Wish): SearchArgs {
 }
 
 /** The ways to say where. A new place on the map replaces any earlier one. */
-const PLACES = ["areas", "stations", "near", "map_area", "map_shape"] as const;
+const PLACES = ["areas", "stations", "lines", "near", "map_area", "map_shape"] as const;
 export function withoutPlace(args: SearchArgs): SearchArgs {
   const next = { ...args };
   for (const k of PLACES) delete next[k];
@@ -107,7 +107,7 @@ export function placeLost(from: SearchArgs, to: SearchArgs): "cleared" | "replac
 }
 
 // ---- order ----
-export const SORTS: Sort[] = ["best_fit", "best_value", "monthly_low", "monthly_high", "move_in_low", "size_large", "newest", "walk_short", "commute"];
+export const SORTS: Sort[] = ["best_fit", "best_value", "monthly_low", "monthly_high", "move_in_low", "size_large", "newly_listed", "newest", "walk_short", "commute"];
 export const usualSort = (args: SearchArgs): Sort => (args.prefer ? "best_fit" : "best_value");
 export const sortOf = (args: SearchArgs): Sort => args.sort ?? usualSort(args);
 export function sortedBy({ sort: _, ...args }: SearchArgs, sort: Sort): SearchArgs {
@@ -117,33 +117,47 @@ export function sortedBy({ sort: _, ...args }: SearchArgs, sort: Sort): SearchAr
 // ---- the filters window ----
 export type FieldKey =
   | "areas"
-  | "home_types"
+  | "lines"
+  | "min_monthly"
   | "max_monthly"
   | "max_move_in_cost"
+  | "home_types"
   | "beds"
   | "layouts"
   | "min_size_m2"
+  | "max_size_m2"
+  | "min_floor"
   | "max_floor"
   | "commute_to"
   | "max_commute_minutes"
   | "max_walk_minutes"
+  | "built_since"
   | "pet"
   | "available_by";
-export type TickKey = "no_key_money" | "no_deposit" | "parking" | "furnished" | "two_floors" | "features:elevator" | "features:bike parking";
+type FeatureKey = `features:${string}`;
+/** Those that are not a feature. A feature has the same name here as everywhere else. */
+export type TickKey = "no_key_money" | "no_deposit" | "parking" | "furnished" | "two_floors";
+export type TickGroup = "costs" | "building" | "inside" | "outside";
 type Choice = [value: string, label: string];
 
+/** Two to a row, so the lowest and the highest of something stand side by side. */
 export const FIELDS: FieldKey[] = [
   "areas",
-  "home_types",
+  "lines",
+  "min_monthly",
   "max_monthly",
   "max_move_in_cost",
+  "home_types",
   "beds",
   "layouts",
   "min_size_m2",
+  "max_size_m2",
+  "min_floor",
   "max_floor",
   "commute_to",
   "max_commute_minutes",
   "max_walk_minutes",
+  "built_since",
   "pet",
   "available_by",
 ];
@@ -152,34 +166,46 @@ const LAYOUTS: Layout[] = ["1R", "1K", "1DK", "1LDK", "2LDK", "3LDK", "4LDK"];
 const BEDS = ["0-0", "1-1", "2-2", "1-", "2-", "3-"];
 /** Round amounts in each currency, in yen, as the filters are. */
 const thousands = (amounts: number[]) => amounts.map((n) => n * 1000);
-const AMOUNTS: Record<"max_monthly" | "max_move_in_cost", Record<Currency, number[]>> = {
-  max_monthly: {
+const AMOUNTS: Record<"monthly" | "move_in", Record<Currency, number[]>> = {
+  monthly: {
     yen: thousands([50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 250, 300, 350, 400, 500]),
     usd: [300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2500, 3000].map(toYen),
   },
-  max_move_in_cost: {
+  move_in: {
     yen: thousands([200, 300, 400, 500, 750, 1000]),
     usd: [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000].map(toYen),
   },
 };
 
-/** What a field offers. None for the areas, which come from the data, and for the two that are typed. */
+/** Square meters, for the smallest and the largest. */
+const SIZES = [20, 25, 30, 40, 50, 60, 80];
+
+/** What a field offers. None for the areas and train lines, which come from the data, and for the two that are typed. */
 export function choicesFor(key: FieldKey, { currency, words: { filters, format } }: Lang): Choice[] | undefined {
   const numbers = (values: number[], label: (n: number) => string) => values.map((n): Choice => [String(n), label(n)]);
   switch (key) {
     case "home_types":
       return HOME_TYPES.map((t) => [t, filters.homeTypeChoices[t]]);
+    case "min_monthly":
+      // No home costs as much as the last one.
+      return numbers(AMOUNTS.monthly[currency].slice(0, -1), format.price);
     case "max_monthly":
+      return numbers(AMOUNTS.monthly[currency], format.price);
     case "max_move_in_cost":
-      return numbers(AMOUNTS[key][currency], format.price);
+      return numbers(AMOUNTS.move_in[currency], format.price);
     case "beds":
       return BEDS.map((k) => [k, filters.beds[k]]);
     case "layouts":
       return LAYOUTS.map((l) => [l, filters.layoutChoices[l]]);
     case "min_size_m2":
-      return numbers([20, 25, 30, 40, 50, 60, 80], format.size);
+    case "max_size_m2":
+      return numbers(SIZES, format.size);
+    case "min_floor":
+      return numbers([2, 3, 5, 10], filters.floorUp);
     case "max_floor":
       return numbers([1, 2, 3, 5, 10], filters.floor);
+    case "built_since":
+      return numbers([2021, 2016, 2006, 1982], filters.since);
     case "max_commute_minutes":
       return numbers([10, 15, 20, 25, 30, 40, 50, 60, 75], filters.commuteChoice);
     case "max_walk_minutes":
@@ -193,11 +219,30 @@ export function choicesFor(key: FieldKey, { currency, words: { filters, format }
   }
 }
 
-export const TICKS: TickKey[] = ["no_key_money", "no_deposit", "parking", "furnished", "two_floors", "features:elevator", "features:bike parking"];
+/** Not the sea or river view, which 9 homes have: next to any other filter it would leave none. It can still be asked for in words. */
+export const TICKS: Record<TickGroup, (TickKey | FeatureKey)[]> = {
+  costs: ["no_key_money", "no_deposit"],
+  building: ["features:elevator", "features:auto-lock", "features:delivery box", "features:fiber internet", "parking", "features:bike parking"],
+  inside: [
+    "furnished",
+    "features:air conditioning",
+    "features:separate bath and toilet",
+    "features:bath dryer",
+    "features:floor heating",
+    "features:walk-in closet",
+    "features:home office nook",
+    "two_floors",
+  ],
+  outside: ["features:balcony", "features:garden", "features:south-facing", "features:corner unit", "features:top floor"],
+};
+export const tickName = (key: TickKey | FeatureKey, { words }: Lang) => {
+  const feature = featureOf(key);
+  return feature ? words.homes.feature(feature) : words.filters.ticks[key as TickKey];
+};
 
 /** Filters in use that the window has no control for, such as a place the model chose. */
 export function otherFilters(args: SearchArgs): ChipKey[] {
-  const shown = new Set<string>([...FIELDS, ...TICKS, "min_bedrooms", "max_bedrooms", "prefer"]);
+  const shown = new Set<string>([...FIELDS, ...Object.values(TICKS).flat(), "min_bedrooms", "max_bedrooms", "prefer"]);
   return activeFilters(args).filter((k) => !shown.has(k));
 }
 
@@ -214,11 +259,17 @@ export function valueLabel(key: FieldKey, args: SearchArgs, lang: Lang): string 
   switch (key) {
     case "beds":
       return filters.bedrooms(args.min_bedrooms, args.max_bedrooms);
+    case "min_monthly":
     case "max_monthly":
     case "max_move_in_cost":
       return format.price(args[key] ?? 0);
     case "min_size_m2":
+    case "max_size_m2":
       return format.size(args[key] ?? 0);
+    case "min_floor":
+      return filters.floorUp(args[key] ?? 0);
+    case "built_since":
+      return filters.since(args[key] ?? 0);
     case "max_commute_minutes":
       return filters.commuteChoice(args[key] ?? 0);
     case "max_walk_minutes":
@@ -227,6 +278,7 @@ export function valueLabel(key: FieldKey, args: SearchArgs, lang: Lang): string 
       return filters.floor(args[key] ?? 0);
     case "home_types":
     case "areas":
+    case "lines":
       return filterLabel(key, args, lang);
     default:
       return filters.anyOf([args[key] ?? ""].flat());
@@ -241,7 +293,7 @@ export function withField(args: SearchArgs, key: FieldKey, value: string): Searc
     return { ...rest, ...(Number(lo) ? { min_bedrooms: Number(lo) } : {}), ...(hi ? { max_bedrooms: Number(hi) } : {}) };
   }
   if (!value) return without(args, key);
-  if (key === "areas" || key === "home_types" || key === "layouts") return { ...args, [key]: value.split("|") };
+  if (key === "areas" || key === "lines" || key === "home_types" || key === "layouts") return { ...args, [key]: value.split("|") };
   return { ...args, [key]: /^\d+$/.test(value) ? Number(value) : value };
 }
 
