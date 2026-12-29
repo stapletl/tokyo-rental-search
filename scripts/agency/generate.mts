@@ -1,7 +1,7 @@
 // Writes data/agency.json: the requests, counts and network of an example agency. Nobody in it is real. Same seed, same data.
 // The clients in the chats of the staff page are written by hand (CAST), and dice make the rest.
 import { readFileSync, writeFileSync } from "node:fs";
-import type { AgencyData, Client, Reached, Request, Source, Wanted } from "../../src/domain/agency/index.ts";
+import type { AgencyData, Client, Guide, Reached, Request, Source, Wanted } from "../../src/domain/agency/index.ts";
 import { createEngine, type SearchArgs } from "../../src/domain/engine/index.ts";
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), "utf8"));
@@ -40,12 +40,53 @@ const DECEMBER: Record<Source, [inquiries: number, viewings: number, contracts: 
   ads: [75, 24, 6],
 };
 const costs: AgencyData["costs"] = { friends: 0, guides: 240_000, listingSites: 960_000, ads: 600_000 };
-const guides = [
-  { id: "cat-or-dog", title: "Renting with a cat or dog", visits: 1840, asked: 24 },
-  { id: "first-costs", title: "What you pay when you move in", visits: 1520, asked: 16 },
-  { id: "no-key-money", title: "Homes without key money", visits: 960, asked: 11 },
-  { id: "quiet-west", title: "Quiet places west of Shinjuku", visits: 610, asked: 6 },
-  { id: "first-year", title: "Furnished homes for a first year", visits: 280, asked: 3 },
+/** The weekly email on the staff page takes the three that it hasn't had for a month. The facts of the last one are due for a check. */
+const guides: (Guide & { asked: number })[] = [
+  {
+    id: "cat-or-dog",
+    title: "Renting with a cat or dog: what to ask before the viewing",
+    topics: ["Rent", "Pets"],
+    facts_checked: "2026-11-16",
+    last_emailed: "2026-12-21",
+    visits: 1840,
+    asked: 24,
+  },
+  {
+    id: "first-costs",
+    title: "What you pay before you get the keys, fee by fee",
+    topics: ["Rent", "Costs"],
+    facts_checked: "2026-12-10",
+    last_emailed: "2026-10-12",
+    visits: 1520,
+    asked: 16,
+  },
+  {
+    id: "no-key-money",
+    title: "No key money: where to find it, and what it can cost instead",
+    topics: ["Rent", "Costs"],
+    facts_checked: "2026-12-07",
+    last_emailed: "2026-12-14",
+    visits: 960,
+    asked: 11,
+  },
+  {
+    id: "quiet-streets",
+    title: "Quiet streets near busy stations, and how to spot them",
+    topics: ["Area"],
+    facts_checked: "2026-12-18",
+    last_emailed: null,
+    visits: 610,
+    asked: 6,
+  },
+  {
+    id: "first-year",
+    title: "Furnished for the first year: is it worth it?",
+    topics: ["Rent", "Market"],
+    facts_checked: "2026-06-30",
+    last_emailed: "2026-09-28",
+    visits: 280,
+    asked: 3,
+  },
 ];
 
 type Cast = Omit<Client, "agreed_to_news"> & { received: string; source: Source; guide?: string; news: boolean };
@@ -307,7 +348,7 @@ const { requests: _, ...data }: AgencyData = {
   today: TODAY,
   month: MONTH,
   costs,
-  guides: guides.map(({ id, title, visits }) => ({ id, title, visits })),
+  guides: guides.map(({ asked: _, ...guide }) => guide),
   searches,
   network,
   requests: [],

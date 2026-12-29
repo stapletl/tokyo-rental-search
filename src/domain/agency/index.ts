@@ -1,16 +1,38 @@
 // What staff ask the agency's own data. Who may see what is decided here, never by the AI: see docs/privacy.md.
-import type { Engine } from "../engine/index.ts";
+import { moveIn } from "../engine/geo.ts";
+import type { Engine, Layout, Listing } from "../engine/index.ts";
 import { fail } from "../engine/words.ts";
 import { toolsFor } from "./tools.ts";
-import type { Access, AgencyData, AgencyResults, AgencyTool, Checked, Client, ClientRecord, Count, Matched, MostWanted, Request, Source, Sources, Suited, ToDo } from "./types.ts";
+import type {
+  Access,
+  AgencyData,
+  AgencyResults,
+  AgencyTool,
+  Averages,
+  Checked,
+  Client,
+  ClientRecord,
+  Count,
+  Matched,
+  MostWanted,
+  Request,
+  Source,
+  Sources,
+  Suited,
+  ToDo,
+} from "./types.ts";
 
 export { toolsFor } from "./tools.ts";
 export type * from "./types.ts";
 
 /** Below this many people a count could point to one of them. The law gives no number: this one is ours. */
 export const SMALLEST = 5;
+/** Below this many homes an average says more about one of them than about the area. Our own number too. */
+export const ENOUGH_HOMES = 5;
 /** After this many days without a word, staff check in. */
 const QUIET_DAYS = 7;
+/** After this many days the facts of a guide are due for a check. */
+export const CHECK_DAYS = 180;
 
 /** Who is asking in the examples, on the staff page and on the command line. */
 export const STAFF: Record<Access["team"], string> = { sales: "Aiko", listings: "Ken", marketing: "Maria", management: "Hiro" };
@@ -37,6 +59,26 @@ export function guarded(counts: number[]): Count[] {
   }
   return counts.map((n, i) => (hidden.has(i) ? "too few to show" : n));
 }
+/** What our data has against a home that a reader should learn from the ad, and not at the door. */
+function openly({ year_built, floor, home_type, features, nearby }: Listing): string[] {
+  const without = (feature: string) => !features.includes(feature);
+  const close = ([distance, what]: [number, string]) => (distance < 50 ? [`${distance} m from ${what}`] : []);
+  return [
+    ...(year_built < 1982 ? [`built in ${year_built}, by the older earthquake standard`] : []),
+    ...(floor === 1 && home_type !== "house" ? ["on the ground floor"] : []),
+    ...(floor > 3 && without("elevator") ? [`floor ${floor} without an elevator`] : []),
+    ...(without("separate bath and toilet") ? ["bath and toilet in one room"] : []),
+    ...(without("air conditioning") ? ["no air conditioning"] : []),
+    ...(
+      [
+        [nearby.highway_m, "an expressway"],
+        [nearby.main_road_m, "a main road"],
+        [nearby.rail_m, "a railway"],
+      ] as [number, string][]
+    ).flatMap(close),
+  ];
+}
+const average = (values: number[], step: number) => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length / step) * step;
 const URGENT: ToDo[] = ["answer", "confirm viewing", "ask about viewing", "check in"];
 
 export type Agency = ReturnType<typeof createAgency>;
@@ -139,10 +181,49 @@ export function createAgency(engine: Engine, data: AgencyData, seen: (look: Look
       return {
         checked: today,
         homes: asked.map((each) => {
-          const { id, building } = home(each);
+          const found = home(each);
+          const { id, building } = found;
           const free = !network.applied_for.includes(id);
-          return { id, building, status: free ? "open" : "applied for", may_advertise: free && !network.no_ads.includes(id) };
+          return { id, building, status: free ? "open" : "applied for", may_advertise: free && !network.no_ads.includes(id), ad_should_say: openly(found) };
         }),
+      };
+    },
+
+    average_rents({ areas, layouts, around_monthly: around, furnished }): Averages {
+      const places = areas as string[];
+      const kinds = layouts as Layout[] | undefined;
+      if (!places.length || places.length > 10) fail('"areas" needs 1 to 10 places.');
+      if (!kinds?.length && !around) fail('Give "layouts" or "around_monthly" too: an average of studios and family homes says little.');
+      const between = around ? ([Math.round((around as number) * 0.9), Math.round((around as number) * 1.1)] as [number, number]) : undefined;
+      const groups = places.flatMap((area) =>
+        (kinds?.length ? kinds : [undefined]).map((kind) => {
+          const { hits, args } = engine.match({
+            areas: [area],
+            ...(kind ? { layouts: [kind] } : {}),
+            ...(between ? { min_monthly: between[0], max_monthly: between[1] } : {}),
+            ...(furnished === undefined ? {} : { furnished: furnished as boolean }),
+          });
+          return { among: { area, ...(args.layouts ? { layout: args.layouts[0] as Layout } : {}), homes: hits.length }, hits };
+        }),
+      );
+      return {
+        as_of: today,
+        ...(between ? { monthly_between: between } : {}),
+        averages: groups
+          .filter(({ hits }) => hits.length >= ENOUGH_HOMES)
+          .map(({ among, hits }) => ({
+            ...among,
+            monthly_total: average(hits.map(engine.monthly), 100),
+            size_m2: average(
+              hits.map((home) => home.size_m2),
+              1,
+            ),
+            move_in_cost: average(
+              hits.map((home) => moveIn(home).total),
+              1000,
+            ),
+          })),
+        too_few_homes: groups.filter(({ hits }) => hits.length < ENOUGH_HOMES).map(({ among }) => among),
       };
     },
 
@@ -163,7 +244,7 @@ export function createAgency(engine: Engine, data: AgencyData, seen: (look: Look
       const asked = data.guides.map(({ id }) => inMonth.filter(({ guide }) => guide === id).length);
       const inquiries = guarded(asked);
       const order = data.guides.map((_, i) => i).sort((a, b) => asked[b] - asked[a]);
-      return { month, guides: order.map((i) => ({ ...data.guides[i], inquiries: inquiries[i] })) };
+      return { month, guides: order.map((i) => ({ ...data.guides[i], check_facts: daysBetween(data.guides[i].facts_checked, today) >= CHECK_DAYS, inquiries: inquiries[i] })) };
     },
 
     compare_sources() {

@@ -25,8 +25,8 @@ afterAll(() => Promise.all(clients.map((client) => client.close())));
 const OWN: Record<Team, string[]> = {
   sales: ["list_follow_ups", "get_client", "match_clients", "check_homes"],
   listings: ["check_homes"],
-  marketing: ["check_homes", "most_wanted", "compare_guides", "compare_sources"],
-  management: ["list_follow_ups", "get_client", "match_clients", "check_homes", "most_wanted", "compare_guides", "compare_sources"],
+  marketing: ["check_homes", "average_rents", "most_wanted", "compare_guides", "compare_sources"],
+  management: ["list_follow_ups", "get_client", "match_clients", "check_homes", "average_rents", "most_wanted", "compare_guides", "compare_sources"],
 };
 
 describe("the agency's server", () => {

@@ -4,7 +4,7 @@ import { type Call, CHEAPER_HOME, NEW_HOME, type Step } from "./asks.ts";
 import type { Found } from "./desk.ts";
 import { PHOTOS, type SceneId } from "./scenes.ts";
 
-const TODAY = "2027-01-07";
+export const TODAY = "2027-01-07";
 const SATURDAY = "2027-01-09";
 
 type Answers = Record<string, [args: Record<string, unknown>, received: unknown]>;
@@ -41,14 +41,34 @@ const examples = ({ stories }: Found): Partial<Record<SceneId, Answers>> => ({
     update_ad: [{ id: CHEAPER_HOME, rent: 106_000, move_in_cost: 426_100, pets: "small dog or cat", languages: ["en", "ja"] }, { status: "online" }],
   },
   guide: {
-    draft_guide: [{ topic: "A dog and two bedrooms near Shibuya", languages: ["en", "ja"] }, { status: "draft" }],
-    draft_newsletter: [{ from: "guide", max_words: 80 }, { status: "draft" }],
-    send_to_editor: [{ drafts: ["guide", "newsletter"] }, { status: "sent", online: false }],
+    draft_guide: [
+      { topic: "How much room a budget pays for", averages: stories.guide?.[0].averages, languages: ["en", "ja"] },
+      { status: "draft", online: false },
+    ],
+    send_to_editor: [
+      { drafts: ["guide"], check_facts_by: "2027-07-06" },
+      { status: "sent", online: false },
+    ],
   },
-  budget: { send_message: [{ to: "budget owners", attach: "proposal" }, { status: "sent" }] },
-  newsletter: {
-    draft_newsletter: [{ homes: stories.newsletter?.[0].homes.map(({ id }) => id), languages: ["en", "ja"] }, { status: "draft" }],
-    send_to_editor: [{ drafts: ["newsletter"] }, { status: "sent", online: false }],
+  weekly: {
+    // The guide as it was when someone last checked its facts.
+    read_guide: [{ id: "first-year" }, { id: "first-year", facts_checked: "2026-06-30", layout: "1K", furnished_costs_more: 16_000 }],
+    draft_guide: [
+      { id: "first-year", changed: { furnished_costs_more: 19_700 }, as_of: TODAY, languages: ["en", "ja"] },
+      { status: "draft", online: false },
+    ],
+    draft_email: [
+      { guides: ["first-costs", "quiet-streets", "first-year"], languages: ["en", "ja"] },
+      { status: "draft", sent: false },
+    ],
+    send_to_editor: [{ drafts: ["email", "guide"] }, { status: "sent", online: false }],
+  },
+  fourHomes: {
+    draft_email: [
+      { homes: stories.fourHomes?.[0].homes.map(({ id }) => id), contact: "Aiko", languages: ["en", "ja"] },
+      { status: "draft", sent: false },
+    ],
+    send_to_editor: [{ drafts: ["email"] }, { status: "sent", online: false }],
   },
   report: { send_report: [{ to: "managers", report: "sources", month: "2026-12" }, { status: "sent" }] },
 });

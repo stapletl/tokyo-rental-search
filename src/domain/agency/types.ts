@@ -1,5 +1,5 @@
 // What an agency knows beside its homes. All of it is made up of examples: see scripts/agency/generate.mts.
-import type { SearchArgs } from "../engine/index.ts";
+import type { Layout, SearchArgs } from "../engine/index.ts";
 
 export type Team = "sales" | "listings" | "marketing" | "management";
 /** Who is asking. A login would say this, never the AI. */
@@ -48,9 +48,15 @@ export interface Request {
   client?: Client;
 }
 
+export type Topic = "Rent" | "Costs" | "Area" | "Market" | "Pets";
 export interface Guide {
   id: string;
   title: string;
+  topics: Topic[];
+  /** The day someone last compared what it says with the data. Rents and fees go out of date. */
+  facts_checked: string;
+  /** The day the weekly email last had it, or null if it never did. */
+  last_emailed: string | null;
   /** Visits in the month. */
   visits: number;
 }
@@ -75,7 +81,7 @@ export interface AgencyData {
   network: { applied_for: string[]; no_ads: string[] };
 }
 
-export type AgencyTool = "list_follow_ups" | "get_client" | "match_clients" | "check_homes" | "most_wanted" | "compare_guides" | "compare_sources";
+export type AgencyTool = "list_follow_ups" | "get_client" | "match_clients" | "check_homes" | "average_rents" | "most_wanted" | "compare_guides" | "compare_sources";
 
 export type ToDo = "answer" | "confirm viewing" | "ask about viewing" | "check in";
 export interface FollowUp {
@@ -118,7 +124,23 @@ export interface Matched {
 }
 export interface Checked {
   checked: string;
-  homes: { id: string; building: string; status: "open" | "applied for"; may_advertise: boolean }[];
+  /** `ad_should_say`: what readers would rather know before they come, from our data. */
+  homes: { id: string; building: string; status: "open" | "applied for"; may_advertise: boolean; ad_should_say: string[] }[];
+}
+/** Which homes a figure is about: those of one area, and of one layout if layouts were asked for. */
+interface Among {
+  area: string;
+  layout?: Layout;
+  homes: number;
+}
+export interface Averages {
+  /** Rents move, so a figure needs its day. */
+  as_of: string;
+  /** The lowest and highest monthly cost, if only homes around one price count. */
+  monthly_between?: [from: number, to: number];
+  /** Rent plus management fee, and move-in cost with the first month in it, both in yen. */
+  averages: (Among & { monthly_total: number; size_m2: number; move_in_cost: number })[];
+  too_few_homes: Among[];
 }
 export interface MostWanted {
   month: string;
@@ -129,7 +151,7 @@ export interface MostWanted {
 export type Count = number | "too few to show";
 export interface Guides {
   month: string;
-  guides: { id: string; title: string; visits: number; inquiries: Count }[];
+  guides: (Guide & { check_facts: boolean; inquiries: Count })[];
 }
 export interface Sources {
   month: string;
@@ -140,6 +162,7 @@ export interface AgencyResults {
   get_client: ClientRecord;
   match_clients: Matched;
   check_homes: Checked;
+  average_rents: Averages;
   most_wanted: MostWanted;
   compare_guides: Guides;
   compare_sources: Sources;
