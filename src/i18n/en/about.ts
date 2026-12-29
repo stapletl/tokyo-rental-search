@@ -138,7 +138,7 @@ export const about = ({ price }: Format) => ({
       ["Find the best angle", "The best of about 7,000 views"],
       ["Render the photo", "From eye level, one for every main room"],
     ],
-    note: "No 3D files and no AI pictures. The furniture is placed ahead of time, and your browser builds the rest.",
+    note: "No 3D files and no AI pictures. The furniture positions are calculated ahead of time, and your browser builds the rest.",
   },
 
   /** The byline at the top of every page leads here. The name and the links are in features/site/Maker.tsx. */
