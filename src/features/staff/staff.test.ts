@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { STAFF, type Team, toolsFor } from "~/domain/agency/index.ts";
+import { CHECK_DAYS, STAFF, type Team, toolsFor } from "~/domain/agency/index.ts";
 import { moveIn } from "~/domain/engine/geo.ts";
 import { type Listing, TOOLS } from "~/domain/engine/index.ts";
 import { briefOf } from "~/features/brief/brief.ts";
@@ -12,8 +12,8 @@ import data from "../../../data/agency.json" with { type: "json" };
 import { CHEAPER_HOME, NEW_HOME, type Step, type Stories } from "./asks.ts";
 import { chatApp, chatIn, progressOf, START, search, viewOf } from "./chatApp.ts";
 import { askAgency } from "./desk.ts";
-import { exchanges } from "./exchanges.ts";
-import { ACCOUNTS, CLOSED, type Item, PERSONAL, PHOTOS, PROJECTS, SCENES, type Scene, type SceneId, type System, scenesOf, type Turn } from "./scenes.ts";
+import { exchanges, TODAY } from "./exchanges.ts";
+import { ACCOUNTS, CLOSED, type Item, type Mail, PERSONAL, PHOTOS, PROJECTS, SCENES, type Scene, type SceneId, type System, scenesOf, type Turn } from "./scenes.ts";
 
 const inEnglish = english(wordsIn("en").format);
 const inJapanese = japanese(wordsIn("ja").format);
@@ -41,7 +41,7 @@ describe("what the chats say", () => {
     expect(open.received.homes.map(({ status }) => status)).toEqual(["open", "open", "open"]);
     expect(stories.ad[0].calls[0].received).toEqual(engine.call("get_listing", { id: NEW_HOME }));
     const { plans } = await askAgency("en", "management");
-    for (const { id } of [...homes, ...stories.followUps[1].homes, ...stories.newsletter[0].homes]) expect(plans[id]).toMatch(/^<svg/);
+    for (const { id } of [...homes, ...stories.followUps[1].homes, ...stories.fourHomes[0].homes]) expect(plans[id]).toMatch(/^<svg/);
   });
 
   it("has the homes for Emma that the search really finds", () => {
@@ -172,57 +172,135 @@ describe("what the chats say", () => {
     }
   });
 
-  it.each(PAGES)("counts in %s for the guide what the data counts", (locale, words) => {
-    const [nowhere, near, inSetagaya] = stories.guide[0].calls;
-    const [{ looking_for, people, homes_that_match }] = nowhere.received.searches;
-    expect(looking_for).toEqual({ min_bedrooms: 2, pet: "dog", max_monthly: 300_000, areas: ["Shibuya"] });
-    expect([people, homes_that_match, near.received.total_matches, inSetagaya.received.total_matches]).toEqual([41, 0, 11, 3]);
-    const [first] = chat(words, "guide");
-    expect(first.say).toContain("41");
-    expect(first.say).toContain(wordsIn(locale).format.price(300_000));
-    expect(items(first)[1].note).toMatch(/11.*3/);
+  it.each(PAGES)("gives in %s the averages for the guide that the data gives, and leaves out what rests on too few homes", (locale, words) => {
+    const { format } = wordsIn(locale);
+    const { names } = languageFor(locale, engine);
+    const [{ calls, averages }] = stories.guide;
+    const [{ looking_for, people }] = calls[0].received.searches;
+    expect(looking_for).toEqual({ min_bedrooms: 1, max_bedrooms: 1, max_monthly: 150_000, commute_to: "Shinjuku", max_commute_minutes: 30 });
+    const [first, second, last] = chat(words, "guide");
+    // From the center outward homes get bigger, so the first and the last are the ones to name.
+    const rows = averages.averages;
+    expect(rows.map(({ size_m2 }) => size_m2)).toEqual(rows.map(({ size_m2 }) => size_m2).toSorted((x, y) => x - y));
+    const [small, big] = [rows[0], rows[rows.length - 1]];
+    for (const text of [first.say, second.draft?.text as string])
+      for (const said of [format.price(150_000), ...[small, big].flatMap(({ area, size_m2 }) => [names.area(area), format.size(size_m2)])]) expect(text).toContain(said);
+    expect(first.say).toContain(`${people}`);
+    expect(averages.too_few_homes).toEqual([{ area: "Minato", homes: 3 }]);
+    expect(first.say).toContain(names.area("Minato"));
+    expect(first.shows).toBe("sizes");
+    // What moving in costs, from the lowest average to the highest, and how many homes and what day are behind the figures.
+    const costs = rows.map(({ move_in_cost }) => Math.round(move_in_cost / 10_000) * 10_000);
+    for (const cost of [Math.min(...costs), Math.max(...costs)]) expect(second.draft?.text).toContain(format.price(cost));
+    expect(second.draft?.text).toMatch(new RegExp(`\\b${rows.reduce((sum, { homes }) => sum + homes, 0)}`));
+    expect(second.draft?.text).toContain(format.date(averages.as_of));
+    for (const said of [format.price(150_000), names.area(small.area), names.area(big.area)]) expect(last.draft?.text).toContain(said);
   });
 
-  it.each(PAGES)("says in %s about the budget and the report only what the numbers say", (locale, words) => {
-    const { friends, guides, listingSites, ads } = stories.budget[0].sources;
-    expect(chat(words, "budget")[0].ask).toContain(wordsIn(locale).format.price(ads.cost));
-    expect([guides.cost_per_contract, ads.cost_per_contract]).toEqual([20_000, 100_000]);
-    expect([ads.contracts, guides.inquiries]).toEqual([6, 60]);
-    // The proposal moves no more than there is.
-    expect(ads.cost).toBeGreaterThan(200_000);
-    // The guides, best first. The small numbers are not given.
-    const best = stories.budget[1].calls[0].received.guides;
+  it("asks for another check of the new guide when its facts would be due", async () => {
+    const [{ sent }] = exchanges("guide", 2, "send_to_editor", await askAgency("en", "marketing"));
+    expect(Date.parse(sent.arguments.check_facts_by as string) - Date.parse(TODAY)).toBe(CHECK_DAYS * 86_400_000);
+    expect(chat(inEnglish, "guide")[2].approve?.makes.note).toContain("6 July");
+    expect(chat(inJapanese, "guide")[2].approve?.makes.note).toContain("7月6日");
+  });
+
+  it.each(PAGES)("puts in %s the guides into the weekly email that readers haven't had for a month", async (locale, words) => {
     const { format } = wordsIn(locale);
-    const shown = items(chat(words, "budget")[1]);
-    expect(best.map(({ inquiries }) => typeof inquiries)).toEqual(["number", "number", "number", "string", "string"]);
-    for (const [i, { visits, inquiries }] of best.slice(0, 3).entries()) {
-      expect(shown[i].note).toContain(format.count(visits));
-      expect(shown[i].note).toContain(`${inquiries}`);
-      if (locale === "en") expect(shown[i].title).toBe(best[i].title);
+    const { guides } = stories.weekly[0].calls[0].received;
+    const due = guides.filter(({ last_emailed }) => !last_emailed || Date.parse(TODAY) - Date.parse(last_emailed) > 31 * 86_400_000);
+    const [first, second, last] = chat(words, "weekly");
+    const mail = last.mail as Mail;
+    expect(due).toHaveLength(3);
+    expect(due.map(({ check_facts }) => check_facts)).toEqual([false, false, true]);
+    expect(items(first).map(({ sign }) => sign)).toEqual([undefined, undefined, "look"]);
+    for (const [i, { title, topics, last_emailed, facts_checked, check_facts }] of due.entries()) {
+      const day = check_facts ? facts_checked : last_emailed;
+      if (day) expect(items(first)[i].note).toContain(format.day(day));
+      expect(mail.guides?.[i].title).toBe(items(first)[i].title);
+      if (locale === "en") expect([mail.guides?.[i].title, mail.guides?.[i].topics]).toEqual([title, topics.join(", ")]);
     }
-    expect(shown).toHaveLength(4);
-    // The bars go from the cheapest contract to the dearest, and from the best share to the worst, for viewings as for contracts.
+    // The guide says what was right half a year ago, and the email what is right today.
+    const [furnished, not] = stories.weekly[1].calls.map(({ received }) => received.averages[0]);
+    const more = furnished.monthly_total - not.monthly_total;
+    const found = await askAgency(locale, "marketing");
+    const before = (exchanges("weekly", 1, "read_guide", found)[0].received as { furnished_costs_more: number }).furnished_costs_more;
+    expect(before).toBeLessThan(more);
+    expect(exchanges("weekly", 2, "draft_guide", found)[0].sent.arguments.changed).toEqual({ furnished_costs_more: more });
+    expect(exchanges("weekly", 2, "draft_email", found)[0].sent.arguments.guides).toEqual(due.map(({ id }) => id));
+    const [old, now] = items(second);
+    expect(old.note).toContain(format.exact(before));
+    for (const amount of [more, furnished.monthly_total, not.monthly_total]) expect(now.note).toContain(format.exact(amount));
+    expect(mail.subject).toBe(second.draft?.text);
+    expect(mail.subject).toContain(format.exact(more * 12));
+    for (const amount of [not.monthly_total, not.move_in_cost]) expect(mail.guides?.[0].text).toContain(format.exact(amount));
+    expect(mail.guides?.[2].text).toContain(format.exact(more));
+    expect(mail.small).toContain(format.date(TODAY));
+  });
+
+  it.each(PAGES)("puts in %s only homes into the email that may be advertised, and says what speaks against each", (locale, words) => {
+    const { format } = wordsIn(locale);
+    const { names } = languageFor(locale, engine);
+    const [{ calls, homes }, { calls: compared }] = stories.fourHomes;
+    const [common, newest, checked] = calls;
+    expect(common.received.searches[0].looking_for).toEqual({ min_bedrooms: 1, max_bedrooms: 1, max_monthly: 150_000, commute_to: "Shinjuku", max_commute_minutes: 30 });
+    const left = checked.received.homes.filter(({ may_advertise }) => !may_advertise);
+    expect(left).toMatchObject([{ status: "open" }]);
+    expect(newest.received.results.map(({ id }) => id)).toContain(left[0].id);
+    expect(homes.map(({ id }) => id)).toEqual(checked.received.homes.flatMap(({ id, may_advertise }) => (may_advertise ? [id] : [])));
+    expect(homes).toHaveLength(4);
+    expect(stories.fourHomes[2].homes).toEqual(homes);
+    const [first, second, last] = chat(words, "fourHomes");
+    const mail = last.mail as Mail;
+    expect(first.say).toContain(names.building(left[0].building));
+    expect(items(second).map(({ title }) => title)).toEqual(homes.map(({ building }) => names.building(building)));
+    expect(mail.homes).toHaveLength(homes.length);
+    const lowest = Math.min(...homes.map(({ monthly_total }) => monthly_total));
+    expect(mail.subject).toContain(format.price(lowest));
+    for (const { commute } of homes) expect(commute?.minutes).toBeLessThanOrEqual(30);
+    const OLD = locale === "en" ? "older earthquake standard" : "旧耐震基準";
+    const GROUND = locale === "en" ? "ground floor" : /(^|[、。の])1階/;
+    for (const [i, home] of homes.entries()) {
+      const line = (mail.homes as string[])[i];
+      const { ad_should_say } = checked.received.homes.find(({ id }) => id === home.id) as (typeof checked.received.homes)[number];
+      for (const point of ad_should_say) {
+        expect(point).toMatch(/^(built in|on the ground)/);
+        expect(line).toMatch(point.startsWith("built in") ? OLD : GROUND);
+        if (point.startsWith("built in")) for (const text of [line, items(second)[i].note]) expect(text).toContain(`${home.year_built}`);
+      }
+      // What only one of the four has: the longest walk, the highest cost of moving in, the lowest rent.
+      const { walk_minutes, move_in_cost, monthly_total, furnished, features, pets, key_money_months } = home;
+      const only = (is: boolean, en: string, ja: string) => expect([home.id, en, line.includes(locale === "en" ? en : ja)]).toEqual([home.id, en, is]);
+      only(walk_minutes === Math.max(...homes.map((other) => other.walk_minutes)), "longest of the four", "いちばん長く");
+      only(monthly_total === lowest, "lowest rent", "いちばん低い");
+      only(furnished, "urnished", "家具付き");
+      only(features.includes("corner unit"), "corner home", "角部屋");
+      only(pets === "small dog only", "small dog", "小型犬");
+      only(key_money_months === 2, "two months of key money", "礼金が2か月分");
+      if (move_in_cost === Math.max(...compared[0].received.listings.map((other) => other.move_in_cost))) expect(items(second)[i].note).toContain(format.price(move_in_cost));
+    }
+    expect(mail.small).toContain(format.date(TODAY));
+  });
+
+  it("tells whoever gets an email why they get it, and how to stop it", () => {
+    for (const [locale, { scenes }] of PAGES) {
+      const mails = scenes("marketing").flatMap(({ turns }) => turns.flatMap(({ mail }) => (mail ? [mail.small] : [])));
+      expect(mails).toHaveLength(2);
+      for (const small of mails) expect(small).toMatch(locale === "en" ? /you signed up, and can unsubscribe/ : /登録した方.*停止できます/);
+    }
+  });
+
+  it.each(PAGES)("says in %s about the report only what the numbers say", (_locale, words) => {
+    expect(chat(words, "report").map(({ shows }) => shows)).toEqual(["became", "viewed", undefined]);
+    const { friends, guides, listingSites, ads } = stories.report[0].sources;
+    // The bars go from the best share to the worst, for viewings as for contracts.
     const all = [friends, guides, listingSites, ads];
     expect(Object.values(stories.report[0].sources)).toEqual(all);
-    const costs = all.map(({ cost_per_contract }) => cost_per_contract as number);
-    expect(costs).toEqual(costs.toSorted((a, b) => a - b));
     for (const went of ["viewings", "contracts"] as const) {
       const shares = all.map((source) => Number(source[went]) / Number(source.inquiries));
       expect(shares).toEqual(shares.toSorted((a, b) => b - a));
       if (went === "viewings") expect(shares.map((share) => share > 0.5)).toEqual([true, true, false, false]);
     }
     expect(Math.max(...all.map(({ inquiries }) => Number(inquiries)))).toBe(listingSites.inquiries);
-  });
-
-  it.each(PAGES)("puts in %s only homes in the newsletter that may be advertised", (locale, words) => {
-    const [{ calls, homes }] = stories.newsletter;
-    const [common, newest, checked] = calls;
-    expect(common.received.searches[0].looking_for).toEqual({ min_bedrooms: 1, max_bedrooms: 1, max_monthly: 150_000, commute_to: "Shinjuku", max_commute_minutes: 30 });
-    const left = checked.received.homes.filter(({ may_advertise }) => !may_advertise);
-    expect(left).toMatchObject([{ status: "open" }]);
-    expect(items(chat(words, "newsletter")[1]).map(({ title }) => title)).toEqual([languageFor(locale, engine).names.building(left[0].building)]);
-    expect(newest.received.results.map(({ id }) => id)).toContain(left[0].id);
-    expect(homes.map(({ id }) => id)).toEqual(checked.received.homes.flatMap(({ id, may_advertise }) => (may_advertise ? [id] : [])).slice(0, 3));
   });
 
   it.each(ACCOUNTS)("can be opened call by call as %s, and what is an example agrees with the homes", async (account) => {
@@ -298,7 +376,13 @@ describe("the chats", () => {
     const shape = ({ scenes }: Words) =>
       scenes("management").map(({ id, turns }) => [
         id,
-        ...turns.map(({ calls = [], shows, approve }) => [calls.map(([tool, , system]) => `${tool} ${system}`), typeof shows, approve?.tool, approve?.system]),
+        ...turns.map(({ calls = [], shows, mail, approve }) => [
+          calls.map(([tool, , system]) => `${tool} ${system}`),
+          typeof shows,
+          Object.keys(mail ?? {}),
+          approve?.tool,
+          approve?.system,
+        ]),
       ]);
     expect(shape(inJapanese)).toEqual(shape(inEnglish));
     expect(inEnglish.scenes("management").map(({ id }) => id)).toEqual(Object.keys(SCENES));
@@ -308,6 +392,7 @@ describe("the chats", () => {
       get_client: "requests",
       match_clients: "requests",
       check_homes: "network",
+      average_rents: "homes",
       most_wanted: "figures",
       compare_guides: "figures",
       compare_sources: "figures",
@@ -397,7 +482,11 @@ describe("the chat app", () => {
     const find = (request: string, words: Words = inEnglish, app = START) => search(words, app, request).map(({ title }) => title);
     expect(find("")).toHaveLength(13);
     expect(find("emma")).toEqual(["Get ready for a client", "Follow up with clients"]);
-    expect(find("  MARKETING budget ")).toEqual(["Plan the ad budget"]);
+    expect(find("  MARKETING email ")).toEqual(["Fill the weekly email", "Email four homes"]);
+    // What an email says is found once it is there.
+    expect([find("corner home"), find("corner home", inEnglish, chatApp(START, { type: "send", id: "fourHomes", turns: 3 }))]).toEqual([[], []]);
+    const sent = [1, 2].reduce((app) => chatApp(app, { type: "send", id: "fourHomes", turns: 3 }), START);
+    expect(find("corner home", inEnglish, sent)).toEqual(["Email four homes"]);
     expect(find("エマ", inJapanese)).toEqual(["お客様への返信の準備", "今日連絡するお客様"]);
     expect(find("nothing like this")).toEqual([]);
     // Lost Mitten Corner is named in the second reply only.

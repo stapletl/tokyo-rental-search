@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import type { Source, Sources } from "~/domain/agency/index.ts";
+import type { Averages, Source, Sources } from "~/domain/agency/index.ts";
 import type { SearchArgs, Summary } from "~/domain/engine/index.ts";
 import { Brief } from "~/features/brief/Brief.tsx";
 import type { Format } from "~/i18n/en/format.ts";
@@ -13,6 +13,7 @@ import type { Call, Step } from "./asks.ts";
 import type { Found } from "./desk.ts";
 import { exchanges } from "./exchanges.ts";
 import { Glyph } from "./Glyph.tsx";
+import { Mail } from "./Mail.tsx";
 import bath from "./photos/bath.webp";
 import bedroom from "./photos/bedroom.webp";
 import kitchen from "./photos/kitchen.webp";
@@ -61,7 +62,7 @@ export function Chat({ scene: { id, turns }, sent, ...shared }: Shared & { scene
 /** A message, and the reply to it. */
 function Message({ id, i, turn, still, ...shared }: Shared & { id: SceneId; i: number; turn: Turn; still: boolean }) {
   const { words, locale, format, found, allowed, onAnswer } = shared;
-  const { photos, ask, brief, calls, say, shows, draft, approve } = turn;
+  const { photos, ask, brief, calls, say, shows, mail, draft, approve } = turn;
   const { day } = words;
   const real = typeof found === "object" ? found : undefined;
   const step = real?.stories[id]?.[i] as Step | undefined;
@@ -102,8 +103,19 @@ function Message({ id, i, turn, still, ...shared }: Shared & { id: SceneId; i: n
             <p className="s">{found === "failed" ? day.failed : day.loading}</p>
           ) : shows === "homes" ? (
             <Homes step={step} found={real} words={words} locale={locale} format={format} />
+          ) : shows === "sizes" ? (
+            step?.averages && <Sizes averages={step.averages} found={real} words={words} format={format} />
           ) : (
-            step?.sources && <Bars shows={shows} sources={step.sources} words={words} format={format} />
+            step?.sources && <Went shows={shows} sources={step.sources} words={words} />
+          )}
+        </div>
+      )}
+      {mail && (
+        <div className="turn" style={at(calls ? 4 : 2.5)}>
+          {mail.homes && !real ? (
+            <p className="s">{found === "failed" ? day.failed : day.loading}</p>
+          ) : (
+            <Mail mail={mail} homes={step?.homes} found={real} day={day} format={format} />
           )}
         </div>
       )}
@@ -219,29 +231,45 @@ const List = ({ items }: { items: Item[] }) => (
   </ul>
 );
 
-/** A bar for each source of inquiries: how many of them went on, or what one contract cost. The longest bar fills its row. */
-function Bars({ shows, sources, words, format }: { shows: "became" | "viewed" | "costs"; sources: Sources["sources"]; words: StaffWords; format: Format }) {
-  const { day } = words;
-  const rows = Object.entries(sources).map(([source, { cost, inquiries, viewings, contracts, cost_per_contract }]) => {
-    if (shows === "costs") {
-      const one = Number(cost_per_contract);
-      return { source, value: one, label: format.price(one), note: day.contractsFor(Number(contracts), format.price(cost)) };
-    }
-    const [asked, went] = [Number(inquiries), Number(shows === "became" ? contracts : viewings)];
-    return { source, value: went / asked, label: `${Math.round((went / asked) * 100)}%`, note: day.of(went, asked) };
-  });
+interface Row {
+  key: string;
+  name: string;
+  value: number;
+  label: string;
+  note: string;
+}
+/** A bar for each row. The longest one fills its row. */
+function Bars({ title, rows }: { title: string; rows: Row[] }) {
   const most = Math.max(...rows.map(({ value }) => value));
   return (
     <figure className="sources">
-      <figcaption>{day[shows]}</figcaption>
+      <figcaption>{title}</figcaption>
       <ul>
-        {rows.map(({ source, value, label, note }) => (
-          <li key={source}>
-            <b>{words.sources[source as Source]}</b> <small>{note}</small> <strong>{label}</strong>
+        {rows.map(({ key, name, value, label, note }) => (
+          <li key={key}>
+            <b>{name}</b> <small>{note}</small> <strong>{label}</strong>
             <i style={{ "--share": value / most } as CSSProperties} />
           </li>
         ))}
       </ul>
     </figure>
   );
+}
+
+/** How many of the inquiries from each source went on. */
+function Went({ shows, sources, words }: { shows: "became" | "viewed"; sources: Sources["sources"]; words: StaffWords }) {
+  const rows = Object.entries(sources).map(([source, { inquiries, viewings, contracts }]): Row => {
+    const [asked, went] = [Number(inquiries), Number(shows === "became" ? contracts : viewings)];
+    return { key: source, name: words.sources[source as Source], value: went / asked, label: `${Math.round((went / asked) * 100)}%`, note: words.day.of(went, asked) };
+  });
+  return <Bars title={words.day[shows]} rows={rows} />;
+}
+
+/** How big homes around one price are in each area. */
+function Sizes({ averages: { monthly_between, averages }, found, words, format }: { averages: Averages; found: Found; words: StaffWords; format: Format }) {
+  const [from, to] = (monthly_between ?? []).map(format.price);
+  const rows = averages.map(
+    ({ area, homes, size_m2 }): Row => ({ key: area, name: found.lang.names.area(area), value: size_m2, label: format.size(size_m2), note: words.day.homes(homes) }),
+  );
+  return <Bars title={words.day.sizes(from, to)} rows={rows} />;
 }

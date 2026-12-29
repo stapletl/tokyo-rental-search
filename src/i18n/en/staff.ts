@@ -1,4 +1,5 @@
 import type { Source, Team } from "~/domain/agency/index.ts";
+import type { Summary } from "~/domain/engine/index.ts";
 import type { GlyphName } from "~/features/staff/Glyph.tsx";
 import type { Scene, System } from "~/features/staff/scenes.ts";
 import { type Format, plural } from "./format.ts";
@@ -43,8 +44,8 @@ const teams: Record<Team, { name: string; user: string; about: string; instructi
     name: "Marketing",
     user: "Maria",
     about: "Learn what people look for, and show them what we have.",
-    instructions: "Use counts. Never look for names.",
-    scheduled: "Mondays: what people can't find",
+    instructions: "Counts, never names. Give every number its date, and say the drawbacks too.",
+    scheduled: "Mondays: guides that need a check",
   },
 };
 
@@ -52,7 +53,7 @@ const teams: Record<Team, { name: string; user: string; about: string; instructi
  * The chats, in a setup that is complete. What our data answers in them is real: see features/staff/asks.ts. A manager reads and types the
  * same as the team, but says whose clients they mean.
  */
-const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "Aiko's" : "your"): Scene[] => [
+const scenes = ({ price, exact, day }: Format, manager: boolean, whose = manager ? "Aiko's" : "your"): Scene[] => [
   {
     id: "ad",
     name: "Put a new home online",
@@ -278,115 +279,160 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
   },
   {
     id: "guide",
-    name: "Find the next guide",
+    name: "Write the next guide",
     turns: [
       {
-        ask: "I'm planning the next guide for our website, and want it to help with something people really look for. What did they search for last month and not find?",
+        ask: "I'm planning the next guide for our website. It should answer a question that many people have, with real numbers. What do most of them search for, and how much room does that budget get them in different wards?",
         calls: [
-          ["most_wanted", "Looked up what people can't find", "figures"],
-          ["search_listings", "Looked for what there is instead", "homes"],
+          ["most_wanted", "Looked up what people want most", "figures"],
+          ["average_rents", "Worked out averages for six wards", "homes"],
         ],
-        say: `Last month 41 people looked for two bedrooms that take a dog, up to ${price(300_000)}. In Shibuya they found nothing:`,
-        shows: [
-          { title: "In Shibuya", note: "No homes", sign: "look" },
-          { title: "Up to 40 minutes away", note: "11 homes, 3 of them in Setagaya" },
-        ],
+        say: `Most often, one bedroom within 30 minutes of Shinjuku for up to ${price(150_000)}: 96 people last month. That budget gets them 26 m² in Shibuya, and 67 m² in Nerima. I left out Minato, as three homes are too few for an average:`,
+        shows: "sizes",
       },
       {
-        ask: "Write a draft.",
+        ask: "Write the opening, and be open about what else they have to pay.",
         calls: [["draft_guide", "Drafted the guide", "site"]],
-        say: "It is in English and Japanese, and starts like this:",
+        say: "It is in English and Japanese. It starts with the numbers, and says how many homes are behind them:",
         draft: {
           to: "The guide's first lines",
           lang: "en",
-          text: "Two bedrooms in Shibuya, and a dog? That is hard to find. Up to 40 minutes away there is more to choose from. Start with Setagaya.",
+          text: `For ${price(150_000)} a month you get about 26 m² in Shibuya, or 67 m² in Nerima. Plan for the move too: it costs about ${price(580_000)} to ${price(670_000)}, including the first month. These are averages of 46 homes, as of 7 January 2027.`,
         },
       },
       {
-        ask: "Make a short version for the newsletter too.",
-        calls: [["draft_newsletter", "Drafted the short version", "email"]],
-        say: "Done, in 80 words. An editor should read both first.",
+        ask: "Good. Give it a title, and get it checked.",
+        say: "Rents change, so the numbers need another check by July.",
+        draft: { to: "Title", lang: "en", text: `How much room you get for ${price(150_000)}, from Shibuya to Nerima` },
+        approve: {
+          tool: "send_to_editor",
+          system: "messages",
+          title: "Send the guide to the editor?",
+          makes: { title: "The guide, in English and Japanese", note: "Team message to the editor, with 6 July as the day to check its numbers again" },
+          what: "Sent the guide",
+          done: "The editor has it. It goes online only after their yes.",
+        },
+      },
+    ],
+  },
+  {
+    id: "weekly",
+    name: "Fill the weekly email",
+    turns: [
+      {
+        ask: "I'm putting together next week's email to our readers, and it has room for three guides. Which ones should go in, and is what they say still right?",
+        calls: [["compare_guides", "Compared our guides", "figures"]],
+        say: "These three, as readers haven't had them for a month or more. The last one is due for a check:",
+        shows: [
+          { title: "What you pay before you get the keys, fee by fee", note: `Last sent ${day("2026-10-12")}` },
+          { title: "Quiet streets near busy stations, and how to spot them", note: "Never sent" },
+          { title: "Furnished for the first year: is it worth it?", note: `Last checked ${day("2026-06-30")}`, sign: "look" },
+        ],
+      },
+      {
+        ask: "Check that one against our data. And what would be a good subject line?",
+        calls: [
+          ["read_guide", "Read the guide on our website", "site"],
+          ["average_rents", "Worked out today's averages", "homes"],
+        ],
+        say: "Its number is out of date. These are averages for a 1K, one room and a kitchen, in Tokyo's 23 wards:",
+        shows: [
+          { title: "The guide", note: `Furnished costs ${exact(16_000)} more a month`, sign: "look" },
+          { title: "Our data", note: `${exact(19_700)} more: ${exact(117_900)} instead of ${exact(98_200)}`, sign: "homes" },
+        ],
+        draft: { to: "Subject line", lang: "en", text: `Is a furnished home worth ${exact(236_400)} a year?` },
+      },
+      {
+        ask: "Good. Correct the guide, and show me the email.",
+        calls: [
+          ["draft_guide", "Drafted the correction", "site"],
+          ["draft_email", "Drafted the email", "email"],
+        ],
+        say: "Both are drafts, in English and Japanese. This is the email:",
+        mail: {
+          subject: `Is a furnished home worth ${exact(236_400)} a year?`,
+          heading: "Three guides for your move",
+          guides: [
+            {
+              cover: "costs",
+              topics: "Rent, Costs",
+              title: "What you pay before you get the keys, fee by fee",
+              text: `A 1K at ${exact(98_200)} a month takes about ${exact(431_000)} to move into. Which part you may get back, and which you never do.`,
+            },
+            {
+              cover: "quiet",
+              topics: "Area",
+              title: "Quiet streets near busy stations, and how to spot them",
+              text: "One street behind the main road can be a different world. What to look for on the map, and why to come back after dark.",
+            },
+            {
+              cover: "furnished",
+              topics: "Rent, Market",
+              title: "Furnished for the first year: is it worth it?",
+              text: `A furnished 1K costs ${exact(19_700)} more a month. When that beats buying your own furniture, and when it doesn't.`,
+            },
+          ],
+          small: "Averages of our homes in Tokyo's 23 wards, as of 7 January 2027. You get this because you signed up, and can unsubscribe at any time.",
+        },
         approve: {
           tool: "send_to_editor",
           system: "messages",
           title: "Send both drafts to the editor?",
-          makes: { title: "The guide and its short version", note: "Team message to the editor, in English and Japanese" },
+          makes: { title: "The weekly email and the corrected guide", note: "Team message to the editor, in English and Japanese" },
           what: "Sent the drafts",
-          done: "The editor has them. Nothing goes online before their yes.",
+          done: "The editor has both. After their yes, the email goes only to readers who signed up.",
         },
       },
     ],
   },
   {
-    id: "budget",
-    name: "Plan the ad budget",
+    id: "fourHomes",
+    name: "Email four homes",
     turns: [
       {
-        ask: `I'm preparing next month's ad budget. We spent ${price(600_000)} on ads in December, and I'm not sure it was worth it. Where should the money go?`,
-        calls: [["compare_sources", "Compared costs and contracts", "figures"]],
-        say: "To our guides. Last month a contract from ads cost five times as much:",
-        shows: "costs",
-      },
-      {
-        ask: "Which guide works best?",
-        calls: [["compare_guides", "Compared our guides", "figures"]],
-        say: "The one about pets. It brought 24 of the 60 inquiries:",
-        shows: [
-          { title: "Renting with a cat or dog", note: `${count(1840)} visits, 24 inquiries`, sign: "figures" },
-          { title: "What you pay when you move in", note: `${count(1520)} visits, 16 inquiries`, sign: "figures" },
-          { title: "Homes without key money", note: `${count(960)} visits, 11 inquiries`, sign: "figures" },
-          { title: "Two more guides", note: "Too few inquiries to show", sign: "lock" },
-        ],
-      },
-      {
-        ask: "Write it up as a proposal.",
-        say: "A short one, with what we don't know yet:",
-        draft: {
-          to: "Proposal",
-          lang: "en",
-          text: `Move ${price(200_000)} from ads to guides, and write more about pets. Ads led to only six contracts, so we should look again after a month.`,
-        },
-        approve: {
-          tool: "send_message",
-          system: "messages",
-          title: "Send this proposal?",
-          makes: { title: "Next month's ad budget", note: "Team message to those who decide on it" },
-          what: "Sent the proposal",
-          done: "They have it. No budget has changed: that is for them to decide.",
-        },
-      },
-    ],
-  },
-  {
-    id: "newsletter",
-    name: "Fill the newsletter",
-    turns: [
-      {
-        ask: "I'm putting together our next newsletter, and have room for three homes. Which new ones fit what most people are looking for?",
+        ask: "I'm planning an email that shows four new homes to our readers. What are most of them looking for, and which homes may we advertise?",
         calls: [
           ["most_wanted", "Looked up what people want most", "figures"],
           ["search_listings", "Found the newest homes for it", "homes"],
           ["check_homes", "Looked up which may be advertised", "network"],
         ],
-        say: `Most often people look for one bedroom within 30 minutes of Shinjuku, up to ${price(150_000)}. These are new, still open, and may be advertised:`,
+        say: `Most look for one bedroom within 30 minutes of Shinjuku, up to ${price(150_000)}. These four are new, still open, and may be advertised. I left out Mossy Step Heights: it is another agency's home, and they allow no ads by others.`,
         shows: "homes",
       },
       {
-        ask: "Did you leave any out?",
-        say: "One of the newest, as we may not advertise it:",
-        shows: [{ title: "Mossy Step Heights", note: "Another agency's home, no ads by others", sign: "lock" }],
+        ask: "What should the email be open about?",
+        calls: [["compare_listings", "Compared the four homes", "homes"]],
+        say: "Each has something that readers should know before they come to see it:",
+        shows: [
+          { title: "Pocket Watch Residence", note: "From 1977, older earthquake standard", sign: "look" },
+          { title: "Long Shadow Park Residence", note: "11 minutes on foot from the station", sign: "look" },
+          { title: "Round Window Park Residence", note: `Ground floor, ${price(795_300)} to move in`, sign: "look" },
+          { title: "Steady Anchor Rooms", note: "From 1972, older earthquake standard", sign: "look" },
+        ],
       },
       {
-        ask: "Then write it with those three.",
-        calls: [["draft_newsletter", "Drafted the newsletter", "email"]],
-        say: "The draft is ready, in English and Japanese.",
+        ask: "Good. Write it that way, with Aiko as the person to ask.",
+        calls: [["draft_email", "Drafted the email", "email"]],
+        say: "The draft is in English and Japanese. The plans and facts come from our data:",
+        mail: {
+          subject: `Four homes within 30 minutes of Shinjuku, from ${price(115_000)}`,
+          heading: "Four one-bedroom homes for rent",
+          homes: [
+            "Furnished, on the 4th of 5 floors. The building is from 1977, by the older earthquake standard.",
+            "A corner home that faces south. The walk to the station is the longest of the four.",
+            "Three minutes from the station, and a small dog is welcome. It is on the ground floor and has two months of key money.",
+            "The lowest rent of the four. It is on the ground floor of a building from 1972, by the older earthquake standard.",
+          ],
+          contact: "Questions, or want to see one? Aiko from our Sales team answers.",
+          small: "Rents and dates as of 7 January 2027. You get this because you signed up, and can unsubscribe at any time.",
+        },
         approve: {
           tool: "send_to_editor",
           system: "messages",
-          title: "Send the newsletter to the editor?",
-          makes: { title: "Newsletter draft with three homes", note: "Team message to the editor, in English and Japanese" },
+          title: "Send the email to the editor?",
+          makes: { title: "Email with four homes", note: "Team message to the editor, in English and Japanese" },
           what: "Sent the draft",
-          done: "The editor has it. After their yes, it goes only to readers who signed up.",
+          done: "The editor has it. After their yes, and a last check that all four homes are still open, it goes only to readers who signed up.",
         },
       },
     ],
@@ -467,8 +513,16 @@ export const staff = (format: Format) => ({
     became: "Inquiries that became contracts",
     viewed: "Inquiries that led to a viewing",
     of: (some: number, inquiries: number) => `${some} of ${inquiries}`,
-    costs: "Cost of one contract",
-    contractsFor: (contracts: number, cost: string) => `${cost} for ${contracts}`,
+    sizes: (from: string, to: string) => `Average size of homes at ${from} to ${to} a month`,
+    homes: (n: number) => plural(n, "home"),
+    /** An email that the AI drafted, and the facts of each home in it */
+    subject: "Subject",
+    facts: ({ walk_minutes, year_built, available_from, move_in_cost }: Summary, station: string, now: boolean): [name: string, fact: string][] => [
+      ["Station", `${station}, ${walk_minutes} min on foot`],
+      ["Built", `${year_built}`],
+      ["Free", now ? "Now" : `From ${format.day(available_from)}`],
+      ["To move in", format.exact(move_in_cost)],
+    ],
     allow: "Allow once",
     deny: "Deny",
     denied: "OK, I won't.",

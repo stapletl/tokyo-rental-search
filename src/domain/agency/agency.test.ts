@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import raw from "../../../data/agency.json" with { type: "json" };
 import listings from "../../../data/listings.json" with { type: "json" };
 import region from "../../../data/region.json" with { type: "json" };
-import { createEngine, type Dataset } from "../engine/index.ts";
-import { type Access, type AgencyData, type AgencyTool, createAgency, guarded, type Look, SMALLEST, type Team, toolsFor } from "./index.ts";
+import { moveIn } from "../engine/geo.ts";
+import { createEngine, type Dataset, type Listing } from "../engine/index.ts";
+import { type Access, type AgencyData, type AgencyTool, CHECK_DAYS, createAgency, ENOUGH_HOMES, guarded, type Look, SMALLEST, type Team, toolsFor } from "./index.ts";
 
 const data = raw as unknown as AgencyData;
 const engine = createEngine({ ...region, listings } as unknown as Dataset);
@@ -23,6 +24,7 @@ const SAMPLE: Record<AgencyTool, Record<string, unknown>> = {
   get_client: { client: "Emma" },
   match_clients: { home: NEW_HOME },
   check_homes: { ids: [NEW_HOME] },
+  average_rents: { areas: ["Shibuya"], around_monthly: 150_000 },
   most_wanted: { limit: 10 },
   compare_guides: {},
   compare_sources: {},
@@ -155,7 +157,61 @@ describe("counts", () => {
   });
 });
 
+describe("averages of homes", () => {
+  const homes = listings as unknown as Listing[];
+  const mean = (all: Listing[], of: (home: Listing) => number) => all.reduce((sum, home) => sum + of(home), 0) / all.length;
+
+  it("are those of the homes themselves, with how many there are and the day", () => {
+    const { as_of, monthly_between, averages } = agency.call("average_rents", OTHERS[1], { areas: ["Setagaya", "Nerima"], around_monthly: 150_000 });
+    expect([as_of, monthly_between]).toEqual([data.today, [135_000, 165_000]]);
+    expect(averages.map(({ area }) => area)).toEqual(["Setagaya", "Nerima"]);
+    for (const { area, homes: count, monthly_total, size_m2, move_in_cost } of averages) {
+      const there = homes.filter((home) => home.ward === area && home.rent + home.management_fee >= 135_000 && home.rent + home.management_fee <= 165_000);
+      expect(count).toBe(there.length);
+      expect(Math.abs(monthly_total - mean(there, (home) => home.rent + home.management_fee))).toBeLessThanOrEqual(50);
+      expect(Math.abs(size_m2 - mean(there, (home) => home.size_m2))).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(move_in_cost - mean(there, (home) => moveIn(home).total))).toBeLessThanOrEqual(500);
+    }
+  });
+
+  it("come by layout, and for furnished homes or for the others", () => {
+    const rows = (furnished?: boolean) =>
+      agency.call("average_rents", OTHERS[1], { areas: ["Tokyo 23 wards"], layouts: ["1K", "1LDK"], ...(furnished === undefined ? {} : { furnished }) }).averages;
+    expect(rows().map(({ layout }) => layout)).toEqual(["1K", "1LDK"]);
+    for (const [i, { homes: all }] of rows().entries()) expect(rows(true)[i].homes + rows(false)[i].homes).toBe(all);
+  });
+
+  it("are not given for too few homes, or for all sizes at once", () => {
+    const { averages, too_few_homes } = agency.call("average_rents", OTHERS[1], { areas: ["Minato", "Shibuya"], around_monthly: 150_000 });
+    expect([averages.map(({ area }) => area), too_few_homes]).toEqual([["Shibuya"], [{ area: "Minato", homes: 3 }]]);
+    expect(ENOUGH_HOMES).toBeGreaterThan(3);
+    const ask = (args: Record<string, unknown>) => () => agency.call("average_rents", OTHERS[1], args);
+    expect(ask({ areas: ["Shibuya"] })).toThrow('Give "layouts" or "around_monthly"');
+    expect(ask({ areas: [], around_monthly: 150_000 })).toThrow("1 to 10 places");
+    expect(ask({ around_monthly: 150_000 })).toThrow('"areas" is required');
+    expect(ask({ areas: ["Atlantis"], around_monthly: 150_000 })).toThrow('Unknown area "Atlantis"');
+  });
+});
+
+it("says which guides are due for a check", () => {
+  const { guides } = agency.call("compare_guides", OTHERS[1]);
+  for (const { facts_checked, check_facts } of guides) expect(check_facts).toBe(Date.parse(data.today) - Date.parse(facts_checked) >= CHECK_DAYS * 86_400_000);
+  expect(guides.filter(({ check_facts }) => check_facts)).toHaveLength(1);
+});
+
 describe("ads", () => {
+  it("say openly what readers would rather know before they come", () => {
+    const says = (id: string) => agency.call("check_homes", OTHERS[1], { ids: [id] }).homes[0].ad_should_say;
+    const all = listings as unknown as Listing[];
+    const old = "older earthquake standard";
+    for (const { id, year_built } of all) expect([id, says(id).some((point) => point.includes(old))]).toEqual([id, year_built < 1982]);
+    const { id: beside, nearby } = all.find((home) => home.nearby.rail_m < 50) as Listing;
+    expect(says(beside)).toContain(`${nearby.rail_m} m from a railway`);
+    const { id: high, floor } = all.find((home) => home.floor > 3 && !home.features.includes("elevator")) as Listing;
+    expect(says(high)).toContain(`floor ${floor} without an elevator`);
+    expect(says(NEW_HOME)).toEqual([]);
+  });
+
   it("allows none for a home that someone has applied for, or whose agency says no", () => {
     const { applied_for, no_ads } = data.network;
     const refused = no_ads.find((id) => !applied_for.includes(id)) as string;

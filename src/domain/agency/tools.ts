@@ -15,6 +15,7 @@ export interface AgencyToolText {
 
 const schema = (properties: Schema["properties"], required?: string[]): Schema => ({ type: "object", additionalProperties: false, ...(required ? { required } : {}), properties });
 const int = (description: string) => ({ type: "integer", description });
+const list = (description: string) => ({ type: "array", items: { type: "string" }, description });
 const text = (description: string) => ({ type: "string", description });
 
 /** The tools for clients. Sales sees their own. Managers say whose they mean, so that nobody opens everyone's by asking for nothing. */
@@ -45,8 +46,22 @@ const FOR_ALL: AgencyToolText[] = [
   {
     name: "check_homes",
     description:
-      "Whether homes are still open today, and whether they may be advertised. Check before offering or advertising one: by law no ad may show a home that is gone, and other agencies' homes need their permission.",
-    inputSchema: schema({ ids: { type: "array", items: { type: "string" }, description: "Up to 10 homes" } }, ["ids"]),
+      "Whether homes are still open today, whether they may be advertised, and what an ad should say openly, such as an older earthquake standard. Check before offering or advertising one: by law no ad may show a home that is gone, and other agencies' homes need their permission.",
+    inputSchema: schema({ ids: list("Up to 10 homes") }, ["ids"]),
+  },
+  {
+    name: "average_rents",
+    description:
+      "Average rent with management fee, size and move-in cost of our homes, by area and layout, with how many homes are behind each. Use it for every average: don't work one out from a search. Fewer than 5 homes give none. When you quote one, give its date.",
+    inputSchema: schema(
+      {
+        areas: list("1 to 10 regions, wards or cities, as in search_listings"),
+        layouts: list("One average for each: 1R, 1K, 1DK, 1LDK, 2LDK, 3LDK, 4LDK"),
+        around_monthly: int("Only homes within 10% of this monthly cost, to see how much room it pays for"),
+        furnished: { type: "boolean", description: "Only furnished homes, or only unfurnished ones" },
+      },
+      ["areas"],
+    ),
   },
   {
     name: "most_wanted",
@@ -59,7 +74,8 @@ const FOR_ALL: AgencyToolText[] = [
   },
   {
     name: "compare_guides",
-    description: "Visits and inquiries of each guide on the website last month. Counts that could point to a person are not given.",
+    description:
+      "Each guide on the website: its topics, visits and inquiries last month, when the weekly email last had it, and whether its facts are due for a check. Counts that could point to a person are not given.",
     inputSchema: schema({}),
   },
   {
@@ -73,8 +89,8 @@ const FOR_ALL: AgencyToolText[] = [
 const MAY: Record<Team, AgencyTool[]> = {
   sales: ["list_follow_ups", "get_client", "match_clients", "check_homes"],
   listings: ["check_homes"],
-  marketing: ["check_homes", "most_wanted", "compare_guides", "compare_sources"],
-  management: ["list_follow_ups", "get_client", "match_clients", "check_homes", "most_wanted", "compare_guides", "compare_sources"],
+  marketing: ["check_homes", "average_rents", "most_wanted", "compare_guides", "compare_sources"],
+  management: ["list_follow_ups", "get_client", "match_clients", "check_homes", "average_rents", "most_wanted", "compare_guides", "compare_sources"],
 };
 
 export const toolsFor = (team: Team): AgencyToolText[] => [...forClients(team === "management"), ...FOR_ALL].filter(({ name }) => MAY[team].includes(name));
