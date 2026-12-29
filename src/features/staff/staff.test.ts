@@ -195,6 +195,11 @@ describe("what the chats say", () => {
     expect(second.draft?.text).toMatch(new RegExp(`\\b${rows.reduce((sum, { homes }) => sum + homes, 0)}`));
     expect(second.draft?.text).toContain(format.date(averages.as_of));
     for (const said of [format.price(150_000), names.area(small.area), names.area(big.area)]) expect(last.draft?.text).toContain(said);
+    // The averages take in homes a little above the price, so nothing may read as if all of them cost no more than that.
+    const [from, to] = averages.monthly_between as [number, number];
+    expect([from, to]).toEqual([135_000, 165_000]);
+    for (const text of [first.say, second.draft?.text]) for (const price of [from, to]) expect(text).toContain(format.price(price));
+    for (const text of [first.say, second.draft?.text, last.draft?.text]) expect(text).toMatch(locale === "en" ? /around/ : /前後/);
   });
 
   it("asks for another check of the new guide when its facts would be due", async () => {

@@ -287,7 +287,7 @@ const scenes = ({ price, exact, day }: Format, manager: boolean, whose = manager
           ["most_wanted", "Looked up what people want most", "figures"],
           ["average_rents", "Worked out averages for six wards", "homes"],
         ],
-        say: `Most often, one bedroom within 30 minutes of Shinjuku for up to ${price(150_000)}: 96 people last month. That budget gets them 26 m² in Shibuya, and 67 m² in Nerima. I left out Minato, as three homes are too few for an average:`,
+        say: `Most often, one bedroom within 30 minutes of Shinjuku for up to ${price(150_000)}: 96 people last month. Homes at around that price, ${price(135_000)} to ${price(165_000)}, average 26 m² in Shibuya and 67 m² in Nerima. I left out Minato, as three homes are too few for an average:`,
         shows: "sizes",
       },
       {
@@ -297,13 +297,13 @@ const scenes = ({ price, exact, day }: Format, manager: boolean, whose = manager
         draft: {
           to: "The guide's first lines",
           lang: "en",
-          text: `For ${price(150_000)} a month you get about 26 m² in Shibuya, or 67 m² in Nerima. Plan for the move too: it costs about ${price(580_000)} to ${price(670_000)}, including the first month. These are averages of 46 homes, as of 7 January 2027.`,
+          text: `For around ${price(150_000)} a month you get about 26 m² in Shibuya, or 67 m² in Nerima. Plan for the move too: it costs about ${price(580_000)} to ${price(670_000)}, including the first month. These are averages of 46 homes at ${price(135_000)} to ${price(165_000)} a month, as of 7 January 2027.`,
         },
       },
       {
         ask: "Good. Give it a title, and get it checked.",
         say: "Rents change, so the numbers need another check by July.",
-        draft: { to: "Title", lang: "en", text: `How much room you get for ${price(150_000)}, from Shibuya to Nerima` },
+        draft: { to: "Title", lang: "en", text: `How much room you get for around ${price(150_000)}, from Shibuya to Nerima` },
         approve: {
           tool: "send_to_editor",
           system: "messages",
