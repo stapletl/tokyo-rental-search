@@ -3,7 +3,7 @@ import type { Listing } from "~/domain/engine/index.ts";
 import { type Direction, roomsOf, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useViewer } from "~/features/viewer3d/ViewerContext.tsx";
-import { useNo3D } from "~/features/viewer3d/viewer.ts";
+import { type From, useNo3D } from "~/features/viewer3d/viewer.ts";
 import { Drawing } from "~/ui/Drawing.tsx";
 import { CubeIcon, NextIcon, PreviousIcon } from "~/ui/icons.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
@@ -14,7 +14,7 @@ interface Slide {
   /** What it is called in full, then as short as the small pictures need it. */
   name: string[];
   /** The 3D view opens at the angle of the picture, or else from the south. */
-  side: Direction;
+  side?: Direction;
 }
 const THUMB = { width: 216, height: 144 };
 /** The least width of a small picture and the space between two, in pixels as in details.css, and how much of the last one in view shows. */
@@ -40,7 +40,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
     const model = catalogue.model(home, lang);
     const rooms = roomsOf(model).map(({ k, type, number }): Slide => {
       const kind = type === "r" && model.studio ? "studio" : type === "l" && home.layout === "1DK" ? "eatIn" : type;
-      return { k, name: gallery.rooms[kind].map((name) => (number ? gallery.numbered(name, number) : name)), side: "s" };
+      return { k, name: gallery.rooms[kind].map((name) => (number ? gallery.numbered(name, number) : name)) };
     });
     return [plain("plan"), ...rooms, ...viewsOf(model).map((k): Slide => ({ k, name: gallery[k], side: k })), ...(home.floors_inside > 1 ? [plain("all")] : [])];
   }, [catalogue, gallery, home, lang, no3D]);
@@ -188,7 +188,11 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
   }, [home.id, no3D, round, viewer]);
 
   const { name, side } = slides[at] ?? slides[0];
-  const open = (from: Direction) => explore.current && tour(home.id, from, explore.current);
+  // From the photo of a room it opens in that room, where the photo was taken.
+  const open = ({ k, side }: Slide) => {
+    const from: From = side ?? { room: k, rooms: slides.flatMap(({ k, name: [name, short], side }) => (side ? [] : [{ k, name, short }])) };
+    if (explore.current) tour(home.id, from, explore.current);
+  };
 
   return (
     <div className="gal">
@@ -198,7 +202,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={gallery.label}>
           {slides.map((slide) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the button below does the same
-            <figure key={slide.k} data-k={slide.k} aria-label={slide.name[0]} onClick={() => !no3D && open(slide.side)}>
+            <figure key={slide.k} data-k={slide.k} aria-label={slide.name[0]} onClick={() => !no3D && open(slide)}>
               <Drawing className="photo" html={slide.k === "plan" ? plan : SOON} />
             </figure>
           ))}
@@ -214,7 +218,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
             <span className="cap" aria-live="polite">
               {name[0]}
             </span>
-            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={side} onClick={() => open(side)}>
+            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={side} onClick={() => open(slides[at] ?? slides[0])}>
               <CubeIcon />
               {gallery.explore}
             </button>

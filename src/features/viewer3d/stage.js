@@ -34,6 +34,22 @@ const SURFACE = `{ float id = vMat.x, sd = vMat.w; vec2 p = vPiece; vec2 fw = fw
   else if (id > 17.5 && id < 18.5) { float d = p.x + p.y * .7; c = mix(vec3(.36, .47, .53), vec3(.74, .84, .88), clamp(p.y * 1.1 + .1, 0., 1.)); c += .16 * smoothstep(.08, .1, fract(d * .9)) * (1. - smoothstep(.2, .22, fract(d * .9))) + .1 * smoothstep(.26, .28, fract(d * .9)) * (1. - smoothstep(.31, .33, fract(d * .9))); }
   diffuseColor.rgb = c; }`;
 
+// In a room of the 3D view the light stands still. So the room is drawn once from this many points of the sun, and its shadows are as soft
+// while someone looks around as they are at rest. Otherwise whole walls would change with every start and stop.
+export const SUNS = 16;
+/** Half the width of the sun, in radians from top to bottom. It is wider than high. */
+const SPREAD = 0.056;
+const SOFT_F = `#ifdef USE_SHADOWMAP
+uniform float uSoft, uTurn; uniform sampler2DShadow uSuns; uniform mat4 uSun[${SUNS}]; uniform vec2 uReach;
+float softSun() { vec3 at = vAt + inverseTransformDirection(normalize(vNormal), viewMatrix) * .018; float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2 + uTurn, s = 0.;
+  for (int i = 0; i < ${SUNS}; i++) { vec3 c = (uSun[i] * vec4(at, 1.)).xyz; s += texture(uSuns, vec3(c.xy + vogelDiskSample(i, ${SUNS}, phi) * uReach.x, c.z - uReach.y)); }
+  return s / ${SUNS}.; }
+#endif`;
+const LIGHTS_F = T.ShaderChunk.lights_fragment_begin.replace(
+  /getShadow\( directionalShadowMap\[ i \].*?vDirectionalShadowCoord\[ i \] \)/,
+  (hard) => `(uSoft > .999 ? softSun() : uSoft > 0. ? mix(${hard}, softSun(), uSoft) : ${hard})`,
+);
+
 function dress(mat, u, solid) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -43,6 +59,8 @@ function dress(mat, u, solid) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\n" + HEAD_F)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${solid ? SURFACE : ""}`)
+      .replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>\n${SOFT_F}`)
+      .replace("#include <lights_fragment_begin>", LIGHTS_F)
       .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (!(dot(normal, normal) > .5)) normal = vec3(0., 0., 1.);")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vMat.y;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vMat.z;")
@@ -57,7 +75,7 @@ function dress(mat, u, solid) {
         `#include <aomap_fragment>\n{ vec3 wn = inverseTransformDirection(normal, viewMatrix); float s = vMat.x > 18.5 ? 1. : mix(1., skyAt(vAt, wn), uAOk); vec3 tint = pow(vec3(s), vec3(.94, 1., 1.07)); reflectedLight.indirectDiffuse *= tint; reflectedLight.indirectSpecular *= s * s; reflectedLight.directDiffuse *= mix(.72, 1., s); }`,
       );
   };
-  mat.customProgramCacheKey = () => (solid ? "solid6" : "glass6");
+  mat.customProgramCacheKey = () => (solid ? "solid7" : "glass7");
   return mat;
 }
 
@@ -104,6 +122,16 @@ export class Stage {
     this.lost = false;
     this.lit = "";
     this.ray = new T.Vector3(0, 1, 0);
+    this.tile = small ? 768 : 1024;
+    this.suns = null;
+    this.fine = false; // whether it draws like the averaged pictures while it moves, too
+    this.softly = {
+      uSoft: { value: 0 },
+      uTurn: { value: 0 },
+      uSuns: { value: null },
+      uSun: { value: Array.from({ length: SUNS }, () => new T.Matrix4()) },
+      uReach: { value: new T.Vector2() },
+    };
     this.sky = new T.HemisphereLight("#f7f9ff", "#efe8dd", 1.95);
     this.sun = new T.DirectionalLight("#fff8ee", 2.15);
     this.sun.castShadow = true;
@@ -189,21 +217,27 @@ export class Stage {
     this.acc?.forEach((t) => t.dispose());
     this.one?.dispose();
     this.kept?.dispose();
-    this.acc = this.one = this.kept = null;
+    this.glow?.dispose();
+    this.acc = this.one = this.kept = this.glow = null;
+    this.fine = false;
     this.n = 0;
+    this.suns?.depthTexture.dispose();
+    this.suns?.dispose();
+    this.suns = this.softly.uSuns.value = null;
+    this.softness = 0;
   }
   // One set of materials per storey, kept for good, so that shaders are only ever built once.
   kit(i) {
     return (this.kits[i] ??= (() => {
       const cuts = Array.from({ length: 24 }, () => new T.Vector4(9, 9, 9, 9)),
-        u = { uCut: { value: cuts }, uAO: { value: null }, uBox: { value: new T.Vector4() }, uAOk: { value: 1 } },
+        u = { uCut: { value: cuts }, uAO: { value: null }, uBox: { value: new T.Vector4() }, uAOk: { value: 1 }, ...this.softly },
         mat = dress(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), u, true),
         glass = dress(
           new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.6 }),
           u,
           false,
         );
-      const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+      const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.BackSide });
       depth.onBeforeCompile = (sh) => {
         sh.uniforms.uCut = u.uCut;
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + HEAD_V).replace("#include <begin_vertex>", `#include <begin_vertex>\n${CUT_V}`);
@@ -420,14 +454,81 @@ export class Stage {
     return moving;
   }
   // The lamp stays put beside the camera, as if the model were turning on a table.
-  light(jx = 0, jy = 0) {
+  // In a room of the 3D view it hangs where `lamp` says instead, or the shadows would run around whoever looks around.
+  light(jx = 0, jy = 0, lamp = this.lamp) {
     const p = this.cam.position,
-      az = Math.atan2(p.x - this.target.x, p.z - this.target.z) + 0.4 + jx,
+      az = (lamp ?? Math.atan2(p.x - this.target.x, p.z - this.target.z)) + 0.4 + jx,
       el = 1 + jy;
     this.ray.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   }
+  // How much of the shadows is soft: 1 in a room of the 3D view, 0 everywhere else, and between them on the way.
+  get softness() {
+    return this.softly.uSoft.value;
+  }
+  set softness(v) {
+    this.softly.uSoft.value = v;
+  }
+  // Draws one floor, with all its walls up, from many points of the sun, side by side in one picture of depths. On the way into a room a few
+  // points at a time, or a slow phone would stop for a moment.
+  soften(level, lamp, first = 0, end = SUNS) {
+    const r = this.r,
+      q = this.floors[level],
+      { depth } = this.kit(level),
+      [solid] = q.meshes,
+      mat = solid.material,
+      across = Math.sqrt(SUNS),
+      { uSun, uSuns, uReach } = this.softly,
+      near = 28 - q.R,
+      far = 32 + q.R,
+      cam = new T.OrthographicCamera(-q.R, q.R, q.R, -q.R, near, far);
+    if (!this.suns) {
+      const w = this.tile * across;
+      this.suns = new T.WebGLRenderTarget(w, w, { format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+      const map = new T.DepthTexture(w, w, T.UnsignedShortType);
+      map.compareFunction = T.LessEqualCompare;
+      map.minFilter = map.magFilter = T.LinearFilter;
+      this.suns.depthTexture = map;
+      uSuns.value = map;
+    }
+    // As far apart as the ones of a picture at rest, and as far off the surface as the other shadows.
+    uReach.value.set(3 / (this.tile * across), 0.024 / (far - near));
+    cam.layers.set(1);
+    solid.layers.enable(1);
+    solid.material = depth;
+    this.floors.forEach((o, n) => {
+      o.group.visible = n === level;
+    });
+    q.now.forEach((_, i) => q.cuts[i >> 2].setComponent(i & 3, WALL));
+    r.setRenderTarget(this.suns);
+    if (!first) r.clear();
+    uSun.value.forEach((m, i) => {
+      if (i < first || i >= end) return;
+      const a = i * 2.4,
+        d = Math.sqrt((i + 0.5) / SUNS) * SPREAD,
+        [x, y] = [i % across, Math.floor(i / across)];
+      this.light(Math.cos(a) * d * 1.5, Math.sin(a) * d, lamp);
+      cam.position.copy(q.mid).addScaledVector(this.ray, 30);
+      cam.lookAt(q.mid);
+      cam.updateMatrixWorld();
+      this.suns.viewport.set(x * this.tile, y * this.tile, this.tile, this.tile);
+      r.setRenderTarget(this.suns);
+      r.render(this.scene, cam);
+      // From a point of the floor to its place in the picture.
+      const half = 0.5 / across;
+      m.set(half, 0, 0, (x + 0.5) / across, 0, half, 0, (y + 0.5) / across, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+        .multiply(cam.projectionMatrix)
+        .multiply(cam.matrixWorldInverse)
+        .multiply(q.group.matrixWorld);
+    });
+    r.setRenderTarget(null);
+    q.now.forEach((v, i) => q.cuts[i >> 2].setComponent(i & 3, v));
+    solid.material = mat;
+    this.light();
+    this.stale();
+  }
   // Each floor gets its own light, so that a raised floor does not leave the one below in the dark.
   draw(to = null) {
+    if (!to && this.fine) return this.drawFine();
     const r = this.r,
       seen = this.show.filter(Boolean).length,
       cam = this.sun.shadow.camera;
@@ -473,6 +574,28 @@ export class Stage {
     r.setRenderTarget(null);
   }
 
+  // As light first and then as colours, like the averaged pictures. Straight to the screen glass and water come out in another colour, which
+  // would change with every start and stop. That is hard to see from outside, but not in a room.
+  drawFine() {
+    const { width, height } = this.r.domElement;
+    if (this.glow?.width !== width || this.glow.height !== height) {
+      this.glow?.dispose();
+      this.glow = new T.WebGLRenderTarget(width, height, { type: T.HalfFloatType, samples: 4 });
+    }
+    this.draw(this.glow);
+    this.toScreen(this.glow.texture);
+  }
+  // Puts a picture made of light on the screen, over the live one from before while it fades in.
+  toScreen(light, k = 1) {
+    const u = this.outMat.uniforms;
+    u.a.value = light;
+    u.b.value = this.kept;
+    u.k.value = this.kept ? k : 1;
+    this.quad.material = this.outMat;
+    this.r.setRenderTarget(null);
+    this.r.clear();
+    this.r.render(this.pass, this.flat);
+  }
   // A frame that keeps getting better: many slightly different suns and camera positions, averaged.
   stale() {
     this.n = 0;
@@ -495,10 +618,13 @@ export class Stage {
         return v;
       },
       a = hal(i, 2) * Math.PI * 2,
-      q = Math.sqrt(hal(i, 3)) * 0.056;
+      // The soft shadows of a room have all of the sun in them already.
+      q = this.softness ? 0 : Math.sqrt(hal(i, 3)) * SPREAD;
     this.cam.setViewOffset(w, h, hal(i, 5) - 0.5, hal(i, 7) - 0.5, w, h);
     this.light(Math.cos(a) * q * 1.5, Math.sin(a) * q);
+    this.softly.uTurn.value = i * 2.4;
     this.draw(this.one);
+    this.softly.uTurn.value = 0;
     this.cam.clearViewOffset();
     this.light();
     const [x, y] = this.acc;
@@ -521,16 +647,8 @@ export class Stage {
   }
   present(k = 1) {
     if (this.lost || !this.acc) return;
-    const u = this.outMat.uniforms;
-    u.k.value = this.kept ? k : 1;
-    u.b.value = this.kept;
-    u.a.value = this.acc[0].texture;
-    this.quad.material = this.outMat;
-    this.r.setRenderTarget(null);
-    this.r.clear();
-    this.r.render(this.pass, this.flat);
+    this.toScreen(this.acc[0].texture, k);
   }
-
   // The way to look from a compass direction (0 north, 90 east), and what is to the right in that picture.
   way(deg) {
     const [nx, nz] = this.home.north,
@@ -603,6 +721,8 @@ export class Stage {
   // The fixed pictures. A home with several floors is set out side by side, first floor on the left; "all" shows the floors above each other.
   pose(k, deg, aspect) {
     const az = this.way(deg);
+    this.lamp = null;
+    this.softness = 0;
     this.mode = "cut";
     this.only(null);
     if (!this.many) {
@@ -620,6 +740,8 @@ export class Stage {
   // A picture from inside a room, with its floor alone and all walls up, or another floor would show through the windows.
   // Every other picture starts with pose() or the 3D view, which set all of this again.
   enter(level, { from, at }, fov, aspect) {
+    this.lamp = null;
+    this.softness = 0;
     this.mode = "full";
     this.spread(0);
     this.only(level);
