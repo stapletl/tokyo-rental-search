@@ -34,8 +34,8 @@ export const SCENES = {
   followUps: { team: "sales", day: "2027-01-07" },
   newHome: { team: "sales", day: "2027-01-06" },
   guide: { team: "marketing", day: "2027-01-07" },
-  budget: { team: "marketing", day: "2027-01-05" },
-  newsletter: { team: "marketing", day: "2027-01-04" },
+  weekly: { team: "marketing", day: "2027-01-05" },
+  fourHomes: { team: "marketing", day: "2027-01-04" },
   report: { team: "management", day: "2027-01-05" },
 } as const satisfies Record<string, { team: Team; day: string }>;
 export type SceneId = keyof typeof SCENES;
@@ -60,6 +60,21 @@ export interface Item {
 export const PHOTOS = ["kitchen", "bedroom", "bath"] as const;
 export type PhotoName = (typeof PHOTOS)[number];
 
+/** The pictures of the guides in an email, drawn in Mail.tsx. */
+export type CoverName = "costs" | "quiet" | "furnished";
+/** An email to readers who signed up, as the AI drafted it. It is about guides or about homes, never about a client. */
+export interface Mail {
+  subject: string;
+  heading: string;
+  guides?: { cover: CoverName; topics: string; title: string; text: string }[];
+  /** What to say about each home of this reply, in the same order. The floor plans and facts come from our data. */
+  homes?: string[];
+  /** The person who answers questions about them. */
+  contact?: string;
+  /** The day of the figures, and how to get no more of these. */
+  small: string;
+}
+
 /** A message and its reply. */
 export interface Turn {
   /** What the member of staff types. The first message of a chat has to say what it is about: whoever reads it knows nothing yet. */
@@ -70,8 +85,9 @@ export interface Turn {
   brief?: BriefFacts;
   calls?: ToolCall[];
   say: string;
-  /** What the reply shows: homes, a list, or bars for each source of inquiries. */
-  shows?: "homes" | "became" | "viewed" | "costs" | Item[];
+  /** What the reply shows: homes, a list, or bars for each source of inquiries or for the size of homes in each area. */
+  shows?: "homes" | "became" | "viewed" | "sizes" | Item[];
+  mail?: Mail;
   /** What the AI wrote for staff to use, in the language it is meant for. Never a message to a client: those come from people. */
   draft?: { to: string; lang: "en" | "ja"; text: string };
   approve?: Approval;

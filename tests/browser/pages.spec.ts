@@ -124,9 +124,9 @@ for (const size of [LAPTOP, PHONE])
         await expect(app.locator(".message").last()).toBeInViewport();
       };
       // The longest bar fills its row, and the others are as long as their share.
-      const bars = async (chart: number) => {
+      const bars = async (chart: number, count = 4) => {
         const all = app.locator(".sources").nth(chart).locator("i");
-        await expect(all).toHaveCount(4);
+        await expect(all).toHaveCount(count);
         const widths = await all.evaluateAll((bars) => bars.map((e) => e.getBoundingClientRect().width));
         return widths.map((width) => Math.round((width / Math.max(...widths)) * 120));
       };
@@ -138,8 +138,24 @@ for (const size of [LAPTOP, PHONE])
       const boxes = await photos.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, width }) => [Math.round(top), Math.round(width)]));
       expect(new Set(boxes.map(String)).size).toBe(1);
       await noSidewaysScroll(page);
-      await open("budget", "Plan the ad budget");
-      expect(await bars(0)).toEqual([0, 24, 96, 120]);
+      await open("guide", "Write the next guide");
+      expect(await bars(0, 5)).toEqual([47, 54, 64, 86, 120]);
+      // An email is shown as readers would get it, and nothing in it is wider than its sheet.
+      for (const [id, name, inside] of [
+        ["weekly", "Fill the weekly email", 3],
+        ["fourHomes", "Email four homes", 4],
+      ] as const) {
+        await open(id, name);
+        await press(send, size);
+        await press(send, size);
+        const mail = app.locator(".mail");
+        await expect(mail.locator("section")).toHaveCount(inside);
+        await expect(mail.locator("section svg")).toHaveCount(inside);
+        expect(await mail.evaluate((e) => [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5).length)).toBe(0);
+        await noSidewaysScroll(page);
+        await press(app.locator(".yes"), size);
+        await expect(app.locator(".done")).toBeInViewport();
+      }
       await open("report", "See what brings clients");
       await press(send, size);
       expect([await bars(0), await bars(1)]).toEqual([
@@ -169,7 +185,7 @@ for (const size of [LAPTOP, PHONE])
 
     for (const [staff, scene, commute] of [
       ["/staff", "client", "Getting to Shibuya"],
-      ["/ja/staff", "newsletter", "新宿駅"],
+      ["/ja/staff", "fourHomes", "新宿駅"],
     ])
       test(`a home in a chat on ${staff} leads to its details on the search page`, async ({ page, context }) => {
         await page.goto(staff);
@@ -222,8 +238,8 @@ for (const size of [LAPTOP, PHONE])
       await expect(page.locator(".tip")).toHaveCount(0);
       await expect(groups).toHaveText(["Marketing"]);
       // She has the chat that was open too, and can't open what names clients.
-      await expect(page.locator(".chatname")).toContainText("Find the next guide");
-      await expect(page.locator(".list")).toContainText("11 homes");
+      await expect(page.locator(".chatname")).toContainText("Write the next guide");
+      await expect(page.locator(".sources")).toContainText("15 homes");
       await expect(page.locator(".servers .closed")).toHaveText([/Requests\s*No access/, /Contracts\s*No access/]);
 
       await become("sales");
@@ -250,7 +266,7 @@ for (const size of [LAPTOP, PHONE])
       await press(page.locator("[data-project=marketing]"), size);
       await expect(page.locator(".project h2")).toHaveText("Marketing");
       await expect(page.locator(".project .send")).toBeDisabled();
-      await expect(page.locator(".rows li")).toHaveText([/Find the next guide\s*7 Jan/, /Plan the ad budget\s*5 Jan/, /Fill the newsletter\s*4 Jan/]);
+      await expect(page.locator(".rows li")).toHaveText([/Write the next guide\s*7 Jan/, /Fill the weekly email\s*5 Jan/, /Email four homes\s*4 Jan/]);
       await noSidewaysScroll(page);
       await press(name.locator(".up"), size);
       await expect(page.locator(".rows li")).toHaveCount(4);
@@ -346,9 +362,9 @@ for (const size of [LAPTOP, PHONE])
         await press(fold, size);
         await expect(side).toBeHidden();
         await press(fold, size);
-        await press(page.locator("[data-scene=budget]"), size);
+        await press(page.locator("[data-scene=weekly]"), size);
         await expect(side).toBeHidden();
-        await expect(page.locator(".chatname")).toContainText("Plan the ad budget");
+        await expect(page.locator(".chatname")).toContainText("Fill the weekly email");
         await expect(fold).toBeFocused();
         // Escape closes one thing at a time.
         await press(fold, size);
@@ -470,7 +486,7 @@ for (const size of [LAPTOP, PHONE])
         await noSidewaysScroll(page);
         expect(await leftoverEnglish(page)).toEqual([]);
       };
-      for (const scene of ["ad", "update", "client", "followUps", "newHome", "guide", "budget", "newsletter", "report"]) {
+      for (const scene of ["ad", "update", "client", "followUps", "newHome", "guide", "weekly", "fourHomes", "report"]) {
         await sidebar(page);
         await press(page.locator(`[data-scene=${scene}]`), size);
         for (const messages of [2, 3]) {

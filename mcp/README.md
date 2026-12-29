@@ -58,9 +58,10 @@ claude mcp add agency-marketing -- node /full/path/to/this/project/mcp/server.ts
 | `list_follow_ups` | Your own clients who need something today, the most urgent first | Sales, Management |
 | `get_client` | What one of your own clients looks for, as filters for `search_listings` | Sales, Management |
 | `match_clients` | Which of your own clients a home suits, among those who agreed to hear about new homes | Sales, Management |
-| `check_homes` | Whether homes are still open, and may be advertised | All |
+| `check_homes` | Whether homes are still open, may be advertised, and what an ad should say openly, such as an older earthquake standard | All |
+| `average_rents` | Average rent, size and move-in cost by area and layout, with how many homes are behind each and the day. Fewer than 5 homes give none | Marketing, Management |
 | `most_wanted` | What people searched for most last month, and how many homes match it now | Marketing, Management |
-| `compare_guides` | Visits and inquiries of each guide on the website | Marketing, Management |
+| `compare_guides` | Each guide on the website: topics, visits, inquiries, when the weekly email last had it, and whether its facts are due for a check | Marketing, Management |
 | `compare_sources` | Cost, inquiries, viewings and contracts of each source, and the cost of one contract | Marketing, Management |
 
 They only read. For Management the first three take one more argument, `staff`: whose clients are meant. Who sees what, what stays out and why is in [docs/privacy.md](../docs/privacy.md). Each look at a client is recorded on stderr, without what was in it.
