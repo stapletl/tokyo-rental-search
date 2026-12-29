@@ -226,7 +226,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
       ) : (
         <>
           {/* The arrows are for a mouse: fingers swipe, and the Tab key brings each small picture into view. */}
-          <div className="strip" data-before={more.before} data-after={more.after}>
+          <div className="film" data-before={more.before} data-after={more.after}>
             <div className="thumbs" ref={thumbs}>
               {slides.map((slide, i) => (
                 <button type="button" key={slide.k} data-at={i} data-k={slide.k} aria-label={slide.name[0]} title={slide.name[0]} aria-current={i === at} onClick={() => look(i)}>

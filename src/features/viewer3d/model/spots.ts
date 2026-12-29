@@ -271,9 +271,10 @@ const over = (value: number, free: number) => Math.max(0, value - free);
 
 /**
  * Finds the spots in one home. A search takes a while, so it stops now and then, and whoever asks can do something else in between.
- * Asking room by room is cheapest: the cubes of a floor are kept.
+ * Asking room by room is cheapest: the cubes of a floor are kept. `tell` hears of each point tried: how many views from there got a score,
+ * and the best one.
  */
-export function spotFinder(home: HomeModel, plan: Pick<PlanModel, "floors">) {
+export function spotFinder(home: HomeModel, plan: Pick<PlanModel, "floors">, tell?: (x: number, z: number, score: number, views: number) => void) {
   const sorted: Cubes[] = [];
   const panorama = new Panorama();
   const { what, which, far, ground } = panorama;
@@ -373,6 +374,7 @@ export function spotFinder(home: HomeModel, plan: Pick<PlanModel, "floors">) {
           const score = rate(turn, down);
           if (score > best.score) Object.assign(best, { score, turn, down });
         }
+      tell?.(x, z, best.score, turns.length * downs.length);
       return best;
     };
 

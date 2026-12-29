@@ -254,8 +254,8 @@ test.describe("windows", () => {
         expect(shown.part).toBeGreaterThan(0.25);
         expect(shown.part).toBeLessThan(0.6);
         expect(shown.narrowest).toBeGreaterThanOrEqual(76);
-        await expect(page.locator("#s-body .strip .nav").first()).toBeHidden();
-        await expect(page.locator("#s-body .strip .nav").last()).toBeHidden();
+        await expect(page.locator("#s-body .film .nav").first()).toBeHidden();
+        await expect(page.locator("#s-body .film .nav").last()).toBeHidden();
         await noSidewaysScroll(page);
       });
     });

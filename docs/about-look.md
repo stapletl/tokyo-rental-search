@@ -32,8 +32,9 @@ The start page's own: the city, by day in the light theme and by night in the da
 
 ## The two strips of pictures
 - "Where the homes come from" and "From rectangles to a 3D home" are one card each, with lines between the pictures. Each picture has a name and a few words, and shows what the words can't.
-- The second has the plan in its first row and the 3D model in its second. The plan and the bare house both have the balcony at the bottom, so that the rooms can be found again. The last two are taken from the same spot, so that only the surfaces change.
-- It never shows the finished plan or the whole furnished home, as the first strip has both.
+- The second has the whole home in its first row, from rectangles to bare walls, and its living room in the second, from furniture to the photo. The plan and the bare house both have the balcony at the bottom, so that the rooms can be found again. The furniture and the finished room are taken from the same spot, so that only the surfaces change.
+- "Find the best angle" has a dot for each point that the search tried, larger where the view is better, and the camera with what it sees. The photo beside it is what that camera takes.
+- It never shows the whole finished plan or the whole furnished home, as the first strip has both.
 - Everything is on the same light paper. In the drawings, dashes mean "not here": the size it will have, the place where something stood.
 
 ## Motion

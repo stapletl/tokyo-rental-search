@@ -2,7 +2,9 @@
 import * as T from "three";
 import type { Listing } from "~/domain/engine/index.ts";
 import { createPlan, modelOf, type RoomRecord } from "~/domain/plans/index.ts";
+import { spotOf } from "~/features/about/spot.ts";
 import { buildHome, type Part } from "~/features/viewer3d/model/index.ts";
+import { LENS } from "~/features/viewer3d/model/spots.ts";
 import { Stage } from "~/features/viewer3d/stage.js";
 
 const SIZE = [800, 600];
@@ -19,7 +21,7 @@ const PLASTER = [0.8, 0.77, 0.72];
 const CAP = 19;
 
 /** The pictures by name, as WebP in base64. */
-export function draw(home: Listing, record: RoomRecord): Record<"bare" | "mesh" | "living", string> {
+export function draw(home: Listing, record: RoomRecord): Record<"bare" | "mesh" | "living" | "inside", string> {
   const starts = {} as Record<Part, number>;
   const build = () => buildHome(modelOf(createPlan(home, record)), (part, _, from) => (starts[part] = from));
   const inPlaster = (model: ReturnType<typeof build>) => {
@@ -32,6 +34,7 @@ export function draw(home: Listing, record: RoomRecord): Record<"bare" | "mesh" 
     return model;
   };
 
+  const { level, spot } = spotOf(createPlan(home, record));
   const bare = inPlaster(build());
   const [floor] = bare.floors;
   const { idx } = floor.solid;
@@ -45,6 +48,7 @@ export function draw(home: Listing, record: RoomRecord): Record<"bare" | "mesh" 
       addLines(stage, starts.furniture);
     }),
     living: picture(build(), lookInside),
+    inside: picture(build(), (stage) => stage.enter(level, spot, LENS, ASPECT)),
   };
 }
 

@@ -127,7 +127,7 @@
   }
 }
 .hero .nav,
-.strip .nav {
+.film .nav {
   position: absolute;
   top: 50%;
   translate: 0 -50%;
@@ -144,7 +144,7 @@
   box-shadow: 0 2px 10px #0000002e;
 }
 .hero .nav:hover,
-.strip .nav:hover {
+.film .nav:hover {
   background: #fff;
 }
 .hero .prev {
@@ -189,7 +189,7 @@
 }
 /* Up to 12 pictures in one row. They shrink until their names just fit, and then the row scrolls, not the page. Where it goes on, its edge
    fades out. Fingers swipe it, and a mouse gets arrows, so there is no scrollbar. `--each` is the width of one, from Gallery.tsx. */
-.strip {
+.film {
   position: relative;
   --fade: 40px;
 }
@@ -207,29 +207,29 @@
 .thumbs::-webkit-scrollbar {
   display: none;
 }
-.strip[data-before="true"] {
+.film[data-before="true"] {
   --before: var(--fade);
 }
-.strip[data-after="true"] {
+.film[data-after="true"] {
   --after: var(--fade);
 }
-.strip .nav {
+.film .nav {
   /* The middle of a picture: 12 px above it, and half of its height. */
   top: calc(12px + var(--each, 76px) / 3);
   width: 34px;
   height: 34px;
 }
-.strip .nav:disabled {
+.film .nav:disabled {
   display: none;
 }
-.strip .prev {
+.film .prev {
   left: -6px;
 }
-.strip .next {
+.film .next {
   right: -6px;
 }
 @media (hover: none) {
-  .strip .nav {
+  .film .nav {
     display: none;
   }
 }
