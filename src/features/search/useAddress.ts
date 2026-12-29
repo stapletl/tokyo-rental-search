@@ -6,7 +6,7 @@ import { searchPath, startPath } from "~/i18n/locale.ts";
 import { backButton } from "~/ui/backButton.ts";
 import { EXAMPLES } from "./examples.ts";
 import type { SearchAction, SearchState } from "./state.ts";
-import { readSearch, usable } from "./url.ts";
+import { readSearch, SHARED, usable } from "./url.ts";
 
 /** Keeps the address in step with the search, and the search in step with Back and Forward. */
 export function useAddress(engine: Engine, { locale, words }: Lang, { args, hero, step }: SearchState, dispatch: Dispatch<SearchAction>) {
@@ -15,10 +15,11 @@ export function useAddress(engine: Engine, { locale, words }: Lang, { args, hero
   const start = startPath(locale);
   const [{ question }] = words.page.examples;
 
-  // The homes of a copied shortlist are taken over when the page opens. Left in the address, a reload would bring them back.
+  // The homes that a link brings are taken over when the page opens. Left in the address, a reload would bring them back.
   useEffect(() => {
     const { pathname, searchStr, state } = router.latestLocation;
-    if (!new URLSearchParams(searchStr).has("shortlist")) return;
+    const has = new URLSearchParams(searchStr);
+    if (!SHARED.some((key) => has.has(key))) return;
     router.history.replace(router.buildLocation({ to: pathname, search: readSearch(router.latestLocation.search) }).href, state);
   }, [router]);
   useEffect(() => {

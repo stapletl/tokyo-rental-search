@@ -34,11 +34,11 @@ It is React on TanStack Start, on one Cloudflare Worker, with MapLibre for the m
 
 ## For AI apps
 
-The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency whose sales, listings, marketing and management teams all ask one source of truth. The AI prepares the work, and people talk to clients. The page is an illustration of the complete setup. [What comes next](docs/backlog.md#next-for-the-agencies-page) is in the backlog.
+The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency whose sales, listings, marketing and management teams all ask one source of truth. The AI prepares the work, and people talk to clients. The page is an illustration of the complete setup, but its chat window works, and what the chats ask the agency's data is really looked up. You start as a manager, and can switch to someone in Sales, Listings or Marketing to see what they may. Each team gets tools of its own, built around [Japan's privacy rules](docs/privacy.md). [What comes next](docs/backlog.md#next-for-the-agencies-page) is in the backlog.
 
-![An illustration of a chat app that reads what a client is looking for, finds three homes and asks before it keeps time free for viewings](docs/pictures/agency.webp)
+![An illustration of a chat app that reads what a client is looking for and finds three homes, with the projects of four teams on the left and the systems it asks on the right](docs/pictures/agency.webp)
 
-To use the server yourself, see [mcp/README.md](mcp/README.md).
+To use the servers yourself, see [mcp/README.md](mcp/README.md).
 
 ## Run it
 
@@ -55,7 +55,8 @@ It prints the address to open. The examples, filters, map and 3D all work withou
 
 - [CLAUDE.md](CLAUDE.md): how the code is laid out, the commands and the rules
 - [docs/models.md](docs/models.md): the AI model, how well it does and what it costs
-- [mcp/README.md](mcp/README.md): the MCP server, and how the homes were made
+- [mcp/README.md](mcp/README.md): the MCP servers, and how the homes were made
+- [docs/privacy.md](docs/privacy.md): who in an agency may see what, and why
 - [docs/backlog.md](docs/backlog.md): decisions and ideas
 
 ## License

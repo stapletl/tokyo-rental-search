@@ -13,19 +13,20 @@ Ask before you build one of these.
 
 ## Next for the agencies page
 
-**Still to do.** `/staff` shows a complete setup, as an illustration. Only what its chats ask the homes runs. These two would make more of it run. Each is a piece of work of its own, with its own worktree and branch.
+**Still to do.** `/staff` shows a complete setup, as an illustration. What its chats ask the agency's data runs, in the page and over stdio. These two would make more of it run. Each is a piece of work of its own, with its own worktree and branch.
 
 ### 1. Put the MCP server online, with a sign-in
 
-Today it only runs on your own computer (`mcp/server.ts`, over stdio). Online, anyone could connect their own AI app to it and try it.
+Today it only runs on your own computer (`mcp/server.ts`, over stdio). Online, anyone could connect their own AI app to it and try it. The roles are there already: `createAgencyServer` in `mcp/agency.ts` takes a team and a member of staff. What is missing is a sign-in that says who that is.
 
 Done when:
-- An AI app such as a chat app connects to an address of the site, over HTTP, and finds homes. `createRentalServer` in `mcp/rentals.ts` stays the server for all three: stdio, the staff page and this.
-- People sign in first, and there are at least two roles that see different things. That is the point of "Everyone sees their part" on `/staff`.
-- It has limits of its own, as typed searches do ([models.md](models.md)), and replies still say that the homes are examples.
-- `/staff` and `mcp/README.md` say how to connect.
+- An AI app connects to an address of the site, over HTTP (`createMcpHandler`, as in `src/features/staff/desk.ts`).
+- People sign in first. The sign-in sets the team and the member of staff, never the AI and never an argument.
+- It has a simple limit per minute, against scripts that run away. It needs no daily one, as typed searches have: the visitor's own AI app pays for the AI, and an answer costs the server a few milliseconds.
+- The record of looks at a client is kept somewhere, for a time that is decided.
+- `/staff` and `mcp/README.md` say how to connect, and replies still say that all of it are examples.
 
-Decide first: who may sign in, and with what. No key or token goes into code that the browser gets.
+Decide first: who may sign in, and with what. Signing in with Google is recommended, as visitors need no new account for it. No key or token goes into code that the browser gets. Before real data goes in, see [privacy.md](privacy.md#before-real-data-goes-in).
 
 ### 2. One real pipeline: the text of a listing
 
@@ -49,7 +50,7 @@ Decide first: "Nothing the model writes is shown" is a settled rule in `CLAUDE.m
 | Highlight the chosen train line on the map | The homes along it show, but the line itself looks like all others | Medium |
 | Mark parks on the map | Parks can be chosen, but none are drawn or named | Medium |
 | Make the map one keyboard stop, with arrow keys inside | About 35 pins sit between the homes and the footer | Medium |
-| Give each home an address of its own | A home can only be shared as part of a search, and search engines can't list it | Medium |
+| Give each home an address of its own | A link can open a home over a search, as those on the staff page do, but the page has no button to copy one, and search engines can't list homes | Medium |
 | Take a visitor's own request along to `/staff` | "See what staff do with it" leads to the request of the client in the story, not to theirs | Medium |
 | Count visits and requests for a viewing | Marketing can't tell what works without it. Decide on privacy first | Medium |
 | Split a trip into walk, train and changes | A relocation agent needs it for clients | Medium |
@@ -64,6 +65,14 @@ Decide first: "Nothing the model writes is shown" is a settled rule in `CLAUDE.m
 
 - **People, not only the AI, are one press away** (December 2026). Cards, details, the comparison and searches that find nothing lead to staff. The button names what happens, "Request a viewing" or "Ask our staff", and never says "agent", which beside an AI search sounds like another AI. As the homes are examples, it shows what staff would get, sends nothing and asks for no contact details.
 - **The agencies page is about four teams** (December 2026): Sales, Listings, Marketing and Management ask one source of truth. It was one client's story in three chats, in which the AI wrote to the client and passed on a passport. Now the AI prepares, and people talk to clients.
+- **Sales and Marketing have three chats each** (December 2026), and Listings and Management one. The clients, counts and costs in them come from `data/agency.json`, through the tools that staff would use.
+- **The chat window works like a real app** (December 2026): the sidebar folds, the arrows, the search, the projects and Share work, and each chat goes on for three messages and then says that it ends. A message used to lead to the next chat. What did nothing was taken out: the switch between chat and code, the library, the plugins, the plus, the microphone, the three dots, two icons beside Share and the choice of a model.
+- **An approval says what it does** (December 2026), before the yes and after it. "Keep Saturday morning free for viewings?" became a calendar event with its title, time and calendar, and all eight chats got the same. Events are private and invite no client.
+- **On a phone the sidebar covers the chat** (December 2026), as in the app that it is drawn after. It was a row of chats above an open-ended window, which hid the accounts and made the page long.
+- **Visitors start as a manager and can switch accounts** (December 2026). The manager sees every project, and the others see their own team's. Before, the name in the corner changed with the chat.
+- **Managers can open the clients of a colleague they name** (December 2026). Before, they got counts only, but then the Sales chats couldn't have been theirs. They supervise Sales, and each look is on record.
+- **Each team has tools of its own, and Sales sees its own clients only** (December 2026). Contact details, nationality, income and ID are not in the server at all. Counts under 5 are hidden, which is our own choice of number. The reasons are in [privacy.md](privacy.md).
+- **The MCP servers use version 2 of the official library** (December 2026), for the MCP of July 2026. Older apps still work.
 - **On a small screen the header has "For Agencies" and not "About"** (December 2026). The line under the site's name leads to the About page anyway.
 - **Search engines get one address for each page** (December 2026), with a sitemap. Searches point to the start page, or each would count as a page of its own.
 - **More filters by hand** (December 2026): train line, lowest floor, largest size, lowest cost, year built and 13 features, most of which only a typed request could set. They were chosen by how many of ten large rental sites have them. "Sea or river view" has no checkbox, because 9 homes have one.

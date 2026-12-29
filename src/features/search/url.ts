@@ -11,17 +11,21 @@ export const readSearch = (raw: Record<string, unknown>): SearchArgs =>
       .map(([k, v]) => [k, k === "features" && Array.isArray(v) ? v.map(featureSpelled) : v]),
   );
 
-/** The homes of a copied shortlist, which its link has beside the filters. The page takes them out of the address when it opens. */
+/** What a link can have beside the filters: the homes of a copied shortlist, or one home to open. The page takes both out of the address. */
 export interface Shared {
   shortlist?: string;
+  home?: string;
 }
+export const SHARED: readonly (keyof Shared)[] = ["shortlist", "home"];
 const BETWEEN = ".";
 export const shortlistOf = (ids: string[]): Shared => ({ shortlist: ids.join(BETWEEN) });
 export const readShortlist = ({ shortlist }: Record<string, unknown>): string[] => (typeof shortlist === "string" ? [...new Set(shortlist.split(BETWEEN))] : []);
+export const readHome = ({ home }: Record<string, unknown>): string | undefined => (typeof home === "string" ? home : undefined);
 /** What an address of the search can hold. */
 export const readAddress = (raw: Record<string, unknown>): SearchArgs & Shared => {
   const ids = readShortlist(raw);
-  return { ...readSearch(raw), ...(ids.length ? shortlistOf(ids) : {}) };
+  const home = readHome(raw);
+  return { ...readSearch(raw), ...(ids.length ? shortlistOf(ids) : {}), ...(home ? { home } : {}) };
 };
 
 /** Addresses get cut off and edited. Whatever the engine refuses is left out, and the rest still works. */

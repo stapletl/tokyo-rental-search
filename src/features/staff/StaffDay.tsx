@@ -1,325 +1,233 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { Brief } from "~/features/brief/Brief.tsx";
+import { useEffect, useReducer, useRef, useState } from "react";
+import type { Team } from "~/domain/agency/index.ts";
 import type { Format } from "~/i18n/en/format.ts";
 import type { StaffWords } from "~/i18n/en/staff.ts";
-import { wordsIn } from "~/i18n/index.ts";
 import type { Locale } from "~/i18n/locale.ts";
 import { announce } from "~/ui/announce.ts";
-import { Drawing } from "~/ui/Drawing.tsx";
-import { scrollBehavior } from "~/ui/motion.ts";
-import type { Call, Found } from "./desk.ts";
-import { exchanges } from "./exchanges.ts";
+import { useNarrow } from "~/ui/useNarrow.ts";
+import { type Answers, Chat } from "./Chat.tsx";
+import { chatApp, progressOf, START, viewOf } from "./chatApp.ts";
 import { Glyph } from "./Glyph.tsx";
-import { AGENCY, INQUIRIES, type Item, READY_MADE, type Scene, type Source, type System } from "./scenes.ts";
+import { Project, Projects } from "./Project.tsx";
+import { Reach } from "./Reach.tsx";
+import { SearchBox } from "./SearchBox.tsx";
+import { Sidebar } from "./Sidebar.tsx";
+import type { Scene, System, View } from "./scenes.ts";
+import { sharePage } from "./share.ts";
 
-const MENU = ["plus", "search", "projects", "library", "plugins", "more"] as const;
-
-/** What the homes answer in the chats, asked for once in the browser. */
-function useAnswers(locale: Locale): Found | "waiting" | "failed" {
-  const [found, setFound] = useState<Found | "waiting" | "failed">("waiting");
+/** What the agency's data answers in someone's chats, asked for in the browser when they are first signed in. */
+function useAnswers(locale: Locale, account: Team): Answers {
+  const [found, setFound] = useState<Partial<Record<Team, Answers>>>({});
+  const asked = account in found;
   useEffect(() => {
+    if (asked) return;
     let here = true;
+    const keep = (answers: Answers) => here && setFound((all) => ({ ...all, [account]: answers }));
     import("./desk.ts")
-      .then(({ askHomes }) => askHomes(locale))
-      .then(
-        (result) => here && setFound(result),
-        (error) => {
-          console.warn("The staff page could not load its homes", error);
-          if (here) setFound("failed");
-        },
-      );
+      .then(({ askAgency }) => askAgency(locale, account))
+      .then(keep, (error) => {
+        console.warn("The staff page could not load its data", error);
+        keep("failed");
+      });
     return () => {
       here = false;
     };
-  }, [locale]);
-  return found;
+  }, [locale, account, asked]);
+  return found[account] ?? "waiting";
 }
 
-/** When something appears, counted in steps from the start of the scene. */
-const at = (step: number) => ({ "--step": step }) as CSSProperties;
+/** What a chat has used so far. */
+const usedIn = ({ turns }: Scene, sent: number, allowed?: boolean): System[] =>
+  turns.slice(0, sent).flatMap(({ calls = [], approve }) => [...calls.map(([, , system]) => system), ...(allowed && approve ? [approve.system] : [])]);
 
-/** A chat for each team in one chat app, and beside it what the AI reaches over MCP. */
+/** The projects of an agency in one chat app, which works like a real one, and beside it what the AI reaches over MCP. */
 export function StaffDay({ words, locale, format }: { words: StaffWords; locale: Locale; format: Format }) {
-  const { scenes, day } = words;
-  const [now, setNow] = useState(0);
-  /** What the visitor answered in this chat. */
-  const [allowed, setAllowed] = useState<boolean>();
-  const found = useAnswers(locale);
-  const frame = useRef<HTMLDivElement>(null);
-  const scene = scenes[now];
-  const next = (now + 1) % scenes.length;
+  const { teams, day } = words;
+  const [app, dispatch] = useReducer(chatApp, START);
+  // Beside the chat the sidebar is there until it is folded away. On a phone it covers the chat once it is asked for.
+  const narrow = useNarrow();
+  const [beside, setBeside] = useState(true);
+  const [over, setOver] = useState(false);
+  const covered = narrow && over;
+  // A page that gets wide in between, as when a tablet is turned, doesn't come back covered.
+  if (over && !narrow) setOver(false);
+  const side = narrow ? over : beside;
+  const [known, setKnown] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const { account } = app;
+  const view = viewOf(app);
+  const found = useAnswers(locale, account);
+  const scenes = words.scenes(account);
+  const scene = view.kind === "chat" ? scenes.find(({ id }) => id === view.id) : undefined;
+  const { sent, allowed, again = 0 } = view.kind === "chat" ? progressOf(app, view.id) : { sent: 0 };
+  const fold = useRef<HTMLButtonElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const nameOf = (to: View) => (to.kind === "chat" ? (scenes.find(({ id }) => id === to.id)?.name ?? "") : to.kind === "project" ? teams[to.id].name : day.projects);
 
-  function open(to: number) {
-    setNow(to);
-    setAllowed(undefined);
-    announce(`${scenes[to].team}: ${scenes[to].name}`);
-    // The message box is at the bottom, and the new chat begins at the top.
-    if (frame.current && frame.current.getBoundingClientRect().top < 0) frame.current.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  function show(to: View) {
+    announce(nameOf(to));
+    if (covered) uncover();
+  }
+  function uncover() {
+    setOver(false);
+    fold.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!covered || searching) return;
+    const onKey = ({ key }: KeyboardEvent) => {
+      // The accounts lie above the sidebar and close first, as the search does.
+      if (key === "Escape" && !document.getElementById("accounts")) uncover();
+    };
+    // Before the listener that closes the accounts, or one press would close both
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  });
+  function open(to: View) {
+    dispatch({ type: "open", view: to });
+    show(to);
+  }
+  function go(by: -1 | 1) {
+    const to = app.views[app.at + by];
+    if (!to) return;
+    dispatch({ type: "go", by });
+    show(to);
+  }
+  function closeSearch() {
+    setSearching(false);
+    searchButton.current?.focus({ preventScroll: true });
+  }
+
+  const next = scene?.turns[sent];
+  const approve = scene?.turns.at(-1)?.approve;
+  function answer(yes: boolean) {
+    if (!scene || !approve) return;
+    dispatch({ type: "answer", id: scene.id, allowed: yes });
+    announce(yes ? approve.done : day.denied);
   }
 
   return (
     <section className="day" aria-label={day.label}>
       <div className="stage">
-        <div className="chatapp" ref={frame}>
-          <div className="side">
-            <p className="titlebar" aria-hidden="true">
-              <i className="lights" />
-              <Glyph name="sidebar" />
+        <div className="chatapp" data-beside={beside} data-over={over}>
+          <div className="titlebar">
+            <i className="lights" aria-hidden="true" />
+            {/* While the account can't be seen, a dot says that there is something new behind it. */}
+            <button
+              type="button"
+              className="fold"
+              ref={fold}
+              aria-label={day.sidebar}
+              title={day.sidebar}
+              aria-expanded={side}
+              aria-controls="side"
+              data-new={(!known && !side) || undefined}
+              onClick={() => (narrow ? setOver(!over) : setBeside(!beside))}
+            >
+              <Glyph name={covered ? "close" : "sidebar"} />
+            </button>
+            <button type="button" className="back" aria-label={day.back} title={day.back} aria-disabled={!app.at} onClick={() => go(-1)}>
               <Glyph name="back" />
+            </button>
+            <button type="button" className="forward" aria-label={day.forward} title={day.forward} aria-disabled={app.at === app.views.length - 1} onClick={() => go(1)}>
               <Glyph name="forward" />
-              <span className="modes">
-                <Glyph name="chats" />
-                <Glyph name="code" />
-              </span>
-            </p>
-            <ul className="menu" aria-hidden="true">
-              {MENU.map((name) => (
-                <li key={name}>
-                  <Glyph name={name} /> {day.menu[name]}
-                </li>
-              ))}
-            </ul>
-            <small id="teams">
-              {day.teams} <Glyph name="down" />
-            </small>
-            {/* Each team is a project, with its chat in it. */}
-            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out as a row everywhere */}
-            <div role="group" aria-labelledby="teams">
-              {scenes.map(({ id, team, name }, i) => (
-                <button key={id} type="button" data-scene={i} aria-pressed={i === now} onClick={() => open(i)}>
-                  <b>
-                    <Glyph name="projects" /> {team}
-                  </b>
-                  <span>
-                    {name} <Glyph name="more" />
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="user" aria-hidden="true">
-              <i>{scene.user[0]}</i> {scene.user} <small>· {scene.team}</small> <Glyph name="down" /> <Glyph name="devices" />
-            </p>
+            </button>
           </div>
-          <div className="pane">
-            <p className="chatname">
-              <b>{scene.name}</b> <Glyph name="more" /> <span className="picture">{day.picture}</span>
-              <span className="actions" aria-hidden="true">
-                <Glyph name="share" /> {day.share} <Glyph name="list" /> <Glyph name="panel" />
-              </span>
-            </p>
-            <Chat key={now} scene={scene} words={words} locale={locale} format={format} found={found}>
-              {allowed === undefined ? (
-                <div className="approval">
-                  <b>{scene.approve.title}</b>
+          <Sidebar
+            app={app}
+            words={words}
+            searchButton={searchButton}
+            onOpen={open}
+            onSearch={() => setSearching(true)}
+            known={known}
+            onKnown={() => setKnown(true)}
+            onSwitch={(to) => {
+              dispatch({ type: "switch", account: to });
+              announce(day.switched(teams[to].user, teams[to].name));
+            }}
+          />
+          <div className="pane" inert={covered}>
+            <div className="chatname">
+              {view.kind === "project" && (
+                <button type="button" className="up" onClick={() => open({ kind: "projects" })}>
+                  <Glyph name="back" /> {day.projects}
+                </button>
+              )}
+              <b>{nameOf(view)}</b> <span className="picture">{day.picture}</span>
+              <button type="button" className="share" aria-label={day.share} onClick={() => sharePage(day)}>
+                <Glyph name="share" /> <span>{day.share}</span>
+              </button>
+            </div>
+            {view.kind === "projects" && <Projects account={account} words={words} onOpen={open} />}
+            {view.kind === "project" && <Project id={view.id} account={account} words={words} format={format} onOpen={open} />}
+            {scene && (
+              <>
+                <Chat
+                  key={`${account} ${scene.id} ${again}`}
+                  scene={scene}
+                  sent={sent}
+                  words={words}
+                  locale={locale}
+                  format={format}
+                  found={found}
+                  allowed={allowed}
+                  onAnswer={answer}
+                />
+                {/* The next message is ready in the message box, all of which sends it. After the last one the chat can start again. */}
+                <div className="composer" data-ended={!next || undefined}>
+                  <span aria-hidden={next && true}>
+                    {next ? next.ask : day.ended}{" "}
+                    {!next && (
+                      <button
+                        type="button"
+                        className="again"
+                        onClick={() => {
+                          // This button goes. The one beside it stays, and sends the next message again.
+                          sendButton.current?.focus({ preventScroll: true });
+                          dispatch({ type: "restart", id: scene.id });
+                        }}
+                      >
+                        {day.restart}
+                      </button>
+                    )}
+                  </span>
                   <button
                     type="button"
-                    className="yes"
+                    className="send"
+                    data-send
+                    ref={sendButton}
+                    aria-disabled={!next}
+                    aria-label={next ? day.send(next.ask) : day.ended}
                     onClick={() => {
-                      setAllowed(true);
-                      announce(scene.approve.done);
+                      if (!next) return;
+                      dispatch({ type: "send", id: scene.id, turns: scene.turns.length });
+                      announce(next.say);
                     }}
                   >
-                    {day.allow}
-                  </button>
-                  <button
-                    type="button"
-                    className="no"
-                    onClick={() => {
-                      setAllowed(false);
-                      announce(day.denied);
-                    }}
-                  >
-                    {day.deny}
+                    <Glyph name="send" />
                   </button>
                 </div>
-              ) : (
-                <p className="done">
-                  {allowed && <Glyph name="yes" />} {allowed ? scene.approve.done : day.denied}
+                <p className="under" aria-hidden="true">
+                  {day.mistakes}
                 </p>
-              )}
-            </Chat>
-            {/* What the next team asks is ready in the message box, so sending it goes on to their chat. */}
-            <button type="button" className="composer" data-next onClick={() => open(next)}>
-              <Glyph name="plus" />
-              <span>{day.next(scenes[next].team, scenes[next].ask)}</span>
-              <Glyph name="mic" />
-              <i>
-                <Glyph name="send" />
-              </i>
-            </button>
-            <p className="under" aria-hidden="true">
-              {day.mistakes} <b>{day.model}</b>
-            </p>
+              </>
+            )}
           </div>
+          {searching && (
+            <SearchBox
+              app={app}
+              words={words}
+              onClose={closeSearch}
+              onOpen={(to) => {
+                closeSearch();
+                open(to);
+              }}
+            />
+          )}
         </div>
-        <Reach key={now} scene={scene} words={words} allowed={allowed} />
+        <Reach key={account} account={account} used={scene ? usedIn(scene, sent, allowed) : []} words={words} />
       </div>
       <p className="s">{day.note}</p>
     </section>
-  );
-}
-
-interface ChatProps {
-  scene: Scene;
-  words: StaffWords;
-  locale: Locale;
-  format: Format;
-  found: Found | "waiting" | "failed";
-  children: React.ReactNode;
-}
-function Chat({ scene, words, locale, format, found, children }: ChatProps) {
-  const { ask, brief, calls, say, shows, draft } = scene;
-  const real = typeof found === "object" ? found : undefined;
-  const opened = real && exchanges(scene, real);
-  return (
-    <div className="chat">
-      <div className="ask">
-        {brief && <Brief facts={brief} words={wordsIn(locale).brief} />}
-        <p>{ask}</p>
-      </div>
-      <details className="calls turn" style={at(1)}>
-        <summary>
-          {words.day.used(calls.length)} <Glyph name="forward" />
-        </summary>
-        <ul>
-          {calls.map(([tool, what, system]) => (
-            <li key={tool}>
-              <details>
-                <summary>
-                  <Glyph name={system} /> {what} <Glyph name="forward" />
-                </summary>
-                {opened?.[tool].map((call) => (
-                  <Exchange key={JSON.stringify(call.sent)} call={call} day={words.day} />
-                ))}
-              </details>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <p className="says turn" style={at(3)}>
-        {say}
-      </p>
-      <div className="turn" style={at(4)}>
-        {Array.isArray(shows) ? (
-          <List items={shows} />
-        ) : typeof shows === "object" ? (
-          <Sources {...shows} day={words.day} />
-        ) : real ? (
-          <Homes {...real} words={words} format={format} />
-        ) : (
-          <p className="s">{found === "failed" ? words.day.failed : words.day.loading}</p>
-        )}
-      </div>
-      {draft && (
-        <div className="letter turn" style={at(6)}>
-          <small>{draft.to}</small>
-          <p lang={draft.lang}>{draft.text}</p>
-        </div>
-      )}
-      <div className="turn" style={at(7)}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** One call, as it was sent and answered. */
-const Exchange = ({ call: { sent, received }, day }: { call: Call; day: StaffWords["day"] }) => (
-  <dl>
-    <dt>{day.sent}</dt>
-    <dd>
-      <pre>{JSON.stringify(sent, null, 2)}</pre>
-    </dd>
-    <dt>{day.received}</dt>
-    <dd>
-      <pre>{JSON.stringify(received, null, 2)}</pre>
-    </dd>
-  </dl>
-);
-
-/** The homes that the real search found for the client in the story, with their floor plans. */
-function Homes({ calls, lang: { names }, plans, textures, words, format }: Found & { words: StaffWords; format: Format }) {
-  const { results } = calls.sales[0].received;
-  return (
-    <>
-      <Drawing className="defs" html={textures} />
-      <ul className="found">
-        {results.map((home, i) => (
-          <li key={home.id}>
-            <Drawing className="plan" html={plans[i]} />
-            <b>{names.building(home.building)}</b>
-            <span>{format.exact(home.monthly_total)}</span>
-            <small>{home.commute && words.day.away(names.stop(home.commute.to), format.minutes(home.commute.minutes))}</small>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-const List = ({ items }: { items: Item[] }) => (
-  <ul className="list">
-    {items.map(({ title, note, open }) => (
-      <li key={title}>
-        {open ? <i aria-hidden="true">!</i> : <Glyph name="yes" />}
-        <b>{title}</b> {note && <small>{note}</small>}
-      </li>
-    ))}
-  </ul>
-);
-
-/** For each source, how many of its inquiries became contracts. The longest bar fills its row. */
-function Sources({ sources, day }: { sources: Record<Source, string>; day: StaffWords["day"] }) {
-  const share = (source: Source) => INQUIRIES[source].contracts / INQUIRIES[source].inquiries;
-  const names = Object.keys(INQUIRIES) as Source[];
-  const most = Math.max(...names.map(share));
-  return (
-    <figure className="sources">
-      <figcaption>{day.became}</figcaption>
-      <ul>
-        {names.map((source) => (
-          <li key={source}>
-            <b>{sources[source]}</b> <small>{day.of(INQUIRIES[source].contracts, INQUIRIES[source].inquiries)}</small> <strong>{Math.round(share(source) * 100)}%</strong>
-            <i style={{ "--share": share(source) / most } as CSSProperties} />
-          </li>
-        ))}
-      </ul>
-    </figure>
-  );
-}
-
-/** What the AI reaches: the agency's own MCP server, and connectors that exist already. What a chat uses lights up as it is called. */
-function Reach({ scene: { calls, closed, approve }, words: { day, systems }, allowed }: { scene: Scene; words: StaffWords; allowed?: boolean }) {
-  const list = (names: readonly System[]) => (
-    <ul>
-      {names.map((system) => {
-        const on = calls.some(([, , used]) => used === system) || (allowed && approve.system === system);
-        return (
-          <li key={system} className={closed.includes(system) ? "closed" : on ? "on" : undefined} style={at(1)}>
-            <Glyph name={closed.includes(system) ? "lock" : system} /> {systems[system]}
-            {closed.includes(system) && <small>{day.closed}</small>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-  return (
-    <div className="reach">
-      <p className="wire" aria-hidden="true">
-        <span>MCP</span>
-      </p>
-      <div className="servers">
-        <div>
-          <b>{day.agency[0]}</b>
-          <small>{day.agency[1]}</small>
-          {list(AGENCY)}
-        </div>
-        <div>
-          <b>{day.readyMade[0]}</b>
-          <small>{day.readyMade[1]}</small>
-          {list(READY_MADE)}
-        </div>
-      </div>
-    </div>
   );
 }

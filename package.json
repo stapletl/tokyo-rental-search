@@ -23,6 +23,7 @@
     "check": "npm run typecheck && npm run lint && npm test && playwright test",
     "mcp": "node mcp/server.ts",
     "generate": "node scripts/listings/generate.js && node scripts/listings/tidy.js",
+    "generate-agency": "node scripts/agency/generate.mts",
     "solve-rooms": "node scripts/rooms/solve.js",
     "check-rooms": "node scripts/rooms/check.js",
     "compare-models": "node scripts/models/run.mts"
@@ -30,7 +31,8 @@
   "dependencies": {
     "@ai-sdk/provider": "^4.0.43",
     "@fontsource-variable/dm-sans": "^5.3.1",
-    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@tanstack/react-router": "^1.172.0",
     "@tanstack/react-start": "^1.170.2",
     "agents": "^0.38.1",
@@ -55,10 +57,5 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "agents": {
-      "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
-    }
   }
 }

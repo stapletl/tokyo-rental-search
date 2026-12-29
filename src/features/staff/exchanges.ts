@@ -1,44 +1,50 @@
-// What each tool call in a chat sent and got back, for whoever opens it. The homes answer for real (desk.ts). The rest are examples, as
+// What each tool call in a chat sent and got back, for whoever opens it. What our data answers is real (desk.ts). The rest are examples, as
 // nothing runs behind them, and they say the same as the words of the chat.
-import { EMMA, IN_SHIBUYA, NEW_HOME } from "./asks.ts";
-import type { Call, Found } from "./desk.ts";
-import { INQUIRIES, type Scene, type Team } from "./scenes.ts";
+import { type Call, NEW_HOME, type Step } from "./asks.ts";
+import type { Found } from "./desk.ts";
+import type { SceneId } from "./scenes.ts";
 
+const TODAY = "2027-01-07";
 const SATURDAY = "2027-01-09";
-const LAST_MONTH = "2026-12";
 
 type Answers = Record<string, [args: Record<string, unknown>, received: unknown]>;
 
-function examples({ id, brief }: Scene, { calls }: Found): Answers {
-  const ids = calls.sales[0].received.results.map((home) => home.id);
-  const all: Record<Team, Answers> = {
-    sales: {
-      get_request: [{ client: "Emma" }, { said: brief?.said, filters: EMMA, no_filter_for: brief?.open }],
-      check_availability: [{ ids }, { available: ids, taken: [] }],
-      find_free_times: [{ date: SATURDAY }, { free: ["10:00-13:00"] }],
-    },
-    listings: {
-      get_last_ad: [{ id: NEW_HOME }, { id: NEW_HOME, layout: "1DK", station: "Fuchu", walk_minutes: 5, pets: "none" }],
-      draft_ad: [
-        { id: NEW_HOME, languages: ["en", "ja"] },
-        { status: "draft", facts: { layout: "ok", year_built: "ok", furnished: "ok", walk_minutes: "ok", pets: "differs from the last ad" } },
-      ],
-    },
-    marketing: {
-      count_empty_searches: [{ month: LAST_MONTH }, { most_common: { filters: IN_SHIBUYA, searches: 41 } }],
-      draft_guide: [{ topic: "A dog and two bedrooms near Shibuya", languages: ["en", "ja"] }, { status: "draft" }],
-      draft_newsletter: [{ from: "guide", max_words: 80 }, { status: "draft" }],
-    },
-    management: {
-      count_inquiries: [{ month: LAST_MONTH }, Object.fromEntries(Object.entries(INQUIRIES).map(([source, { inquiries }]) => [source, inquiries]))],
-      match_contracts: [{ month: LAST_MONTH, by: "source" }, Object.fromEntries(Object.entries(INQUIRIES).map(([source, { contracts }]) => [source, contracts]))],
-    },
-  };
-  return all[id];
-}
+const examples = ({ stories }: Found): Partial<Record<SceneId, Answers>> => ({
+  client: {
+    find_free_times: [{ calendar: "Aiko", date: SATURDAY }, { free: ["10:00-13:00"] }],
+    // Private, so that colleagues see that she is busy and not with whom. Nobody is invited: people write to clients.
+    create_event: [{ calendar: "Aiko", title: "Viewings with Emma", date: SATURDAY, time: "10:00-13:00", private: true, invite: [] }, { status: "created" }],
+  },
+  followUps: {
+    find_free_times: [{ calendar: "Aiko", date: TODAY }, { free: ["10:00-11:30"] }],
+    create_event: [{ calendar: "Aiko", title: "Follow up with five clients", date: TODAY, time: "10:00-11:30", private: true, invite: [] }, { status: "created" }],
+  },
+  newHome: { post_message: [{ channel: "sales", text: "Winter Orange Park Residence is still open. Does it suit one of your clients?", home: NEW_HOME }, { status: "posted" }] },
+  ad: {
+    get_last_ad: [{ id: NEW_HOME }, { id: NEW_HOME, layout: "1DK", station: "Fuchu", walk_minutes: 5, pets: "none" }],
+    draft_ad: [
+      { id: NEW_HOME, languages: ["en", "ja"] },
+      { status: "draft", facts: { layout: "ok", year_built: "ok", furnished: "ok", walk_minutes: "ok", pets: "differs from the last ad" } },
+    ],
+    publish_ad: [{ id: NEW_HOME, languages: ["en", "ja"], pets: "small dog or cat" }, { status: "online" }],
+  },
+  guide: {
+    draft_guide: [{ topic: "A dog and two bedrooms near Shibuya", languages: ["en", "ja"] }, { status: "draft" }],
+    draft_newsletter: [{ from: "guide", max_words: 80 }, { status: "draft" }],
+    send_to_editor: [{ drafts: ["guide", "newsletter"] }, { status: "sent", online: false }],
+  },
+  budget: { send_message: [{ to: "budget owners", attach: "proposal" }, { status: "sent" }] },
+  newsletter: {
+    draft_newsletter: [{ homes: stories.newsletter?.[0].homes.map(({ id }) => id), languages: ["en", "ja"] }, { status: "draft" }],
+    send_to_editor: [{ drafts: ["newsletter"] }, { status: "sent", online: false }],
+  },
+  report: { send_report: [{ to: "managers", report: "sources", month: "2026-12" }, { status: "sent" }] },
+});
 
-export function exchanges(scene: Scene, found: Found): Record<string, Call[]> {
-  const shown = Object.entries(examples(scene, found)).map(([name, [args, received]]) => [name, [{ sent: { name, arguments: args }, received }]]);
-  const real = found.calls[scene.id] ?? [];
-  return { ...Object.fromEntries(shown), ...(real.length ? { [real[0].sent.name]: real } : {}) };
+/** What a tool did for one reply of a chat. It can be called more than once. */
+export function exchanges(id: SceneId, turn: number, tool: string, found: Found): readonly Call[] {
+  const step: Step | undefined = found.stories[id]?.[turn];
+  const real = step?.calls.filter(({ sent }) => sent.name === tool) ?? [];
+  const example = examples(found)[id]?.[tool];
+  return real.length || !example ? real : [{ sent: { name: tool, arguments: example[0] }, received: example[1] }];
 }

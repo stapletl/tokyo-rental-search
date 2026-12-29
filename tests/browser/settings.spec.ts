@@ -103,6 +103,7 @@ for (const size of [LAPTOP, PHONE])
       for (const address of ["/about", "/ja/about", "/staff", "/ja/staff"]) {
         await page.goto(address);
         await expect(page.locator(address.endsWith("about") ? ".wishes" : ".found")).toContainText(address.startsWith("/ja") ? "ドル" : "$");
+        if (address.endsWith("staff")) await press(page.locator("[data-send]"), size);
         expect(await leftoverYen(page)).toEqual([]);
         await noSidewaysScroll(page);
       }

@@ -37,8 +37,18 @@ import { useKeptHomes } from "./useKeptHomes.ts";
 /** Which window is open over the page. */
 type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
 
-/** `start`: the filters in the address, or null on the start page. `shared`: the homes of a copied shortlist. */
-export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null; shared: string[] }) {
+interface Props {
+  catalogue: Catalogue;
+  locale: Locale;
+  /** The filters in the address, or null on the start page. */
+  start: SearchArgs | null;
+  /** The homes of a copied shortlist. */
+  shared: string[];
+  /** The home that a link opens. */
+  linked?: string;
+}
+
+export function SearchPage({ catalogue, locale, start, shared, linked }: Props) {
   const { engine } = catalogue;
   const currency = useCurrency();
   const lang: Lang = useMemo(() => languageFor(locale, engine, currency), [locale, engine, currency]);
@@ -60,6 +70,10 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
     dispatch,
     () => setOpen({ name: "compare" }),
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only once, when the page opens
+  useEffect(() => {
+    if (linked && engine.home(linked)) setDetails(linked);
+  }, []);
   const assistant = useAssistant(state, dispatch, map, lang);
   const openHome = useCallback((id: string) => setDetails(id), []);
   const { tour, viewer, round } = useViewerControls(catalogue, lang, details, openHome);
