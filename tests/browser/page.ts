@@ -60,6 +60,7 @@ export const count = (page: Page) => page.locator("#count");
 export const example = (page: Page, i: number) => page.locator(`#eg [data-i="${i}"]`).evaluate((b: HTMLElement) => b.click());
 export const press = (at: Locator, { touch }: Size) => (touch ? at.tap() : at.click());
 
+/** Types a request and sends it. The answer comes later: wait for what the page says to it before reading or pressing a card, or it may be one of the old ones. */
 export async function ask(page: Page, words: string) {
   await page.locator("#q").fill(words);
   await page.locator("#go").click();

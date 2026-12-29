@@ -80,6 +80,7 @@ for (const size of [LAPTOP, PHONE])
     test("a request for a viewing shows what staff would get, from a card, the details and the comparison", async ({ page }) => {
       await open(page);
       await ask(page, 'quiet, for my cat, with a sauna {"pet":"cat","max_monthly":200000,"prefer":{"quiet":5},"not_covered":["with a sauna"]}');
+      await expect(page.locator("#say")).toHaveText(/We turned the rest into filters/);
       const brief = page.locator("#brief");
       const wanted = async (homes: number) => {
         await expect(brief.locator("h2")).toHaveText(homes === 1 ? "Request a viewing" : "Request viewings");
