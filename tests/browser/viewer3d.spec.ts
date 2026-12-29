@@ -914,6 +914,35 @@ test.describe("when it can't load", () => {
     await expect(page.locator("#tour")).toBeHidden();
   });
 
+  test("a light runs over the photos until they are drawn, and stops if none are coming", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route("**/view3d*.js", async (route) => {
+      await held;
+      await route.abort();
+    });
+    await open(page, `/search?home=${TWO_FLOORS}`);
+    const lights = () => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "soon").length);
+    // On each photo and its small picture. The plan needs none, as it is there from the start.
+    await thumbs(page).first().waitFor();
+    const all = (await thumbs(page).count()) - 1;
+    await expect.poll(lights).toBe(2 * all);
+    release();
+    await expect.poll(lights).toBe(0);
+    await expect(page.locator("#s-body .soon")).toHaveCount(2 * all);
+
+    // The next home tries again, and each photo takes the place of its light.
+    await page.unroute("**/view3d*.js");
+    await page.keyboard.press("Escape");
+    await cards(page).first().locator(".yen").click();
+    await allPhotos(page);
+    await expect(page.locator("#s-body .soon")).toHaveCount(0);
+    await expect.poll(lights).toBe(0);
+  });
+
   test("without 3D graphics the plan stands alone", async ({ page }) => {
     await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
     await open(page);

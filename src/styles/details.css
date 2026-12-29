@@ -112,18 +112,42 @@
 .reel [data-k="plan"] {
   padding: 10px 0 58px;
 }
+/* A light runs over a picture until it is there, and along the row of small ones as a wave. It only moves something that is drawn already:
+   that goes on while the page is busy with the pictures, where a moving background would stop. It starts halfway, as the first picture is
+   often there in a third of a second. */
 .soon {
+  display: block;
+  position: relative;
   width: 100%;
   height: 100%;
-  background: linear-gradient(100deg, #ece6db 30%, #f8f5ef 48%, #ece6db 66%) 0 0 / 240% 100%;
-  animation: soon 1.5s linear infinite;
+  overflow: hidden;
+  background: #e9e2d6;
+}
+.soon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, #fbf9f5 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: soon 1.1s calc(var(--at, 0) * 0.08s - 0.4s) linear infinite;
 }
 @keyframes soon {
   from {
-    background-position: 140% 0;
+    transform: translateX(-80%);
   }
   to {
-    background-position: -100% 0;
+    transform: translateX(80%);
+  }
+}
+.gal[data-stuck="true"] .soon::after {
+  animation: none;
+}
+.gal .photo canvas {
+  animation: drawn 0.3s ease-out;
+}
+@keyframes drawn {
+  from {
+    opacity: 0;
   }
 }
 .hero .nav,
@@ -249,14 +273,17 @@
 }
 .thumbs svg,
 .thumbs canvas,
-.thumbs i {
+.thumbs .soon {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 2;
   height: auto;
   border-radius: 10px;
-  background: #f3efe8;
   border: 1px solid var(--line);
+}
+.thumbs svg,
+.thumbs canvas {
+  background: #f3efe8;
 }
 .thumbs [aria-current="true"] {
   color: var(--ink);
@@ -385,7 +412,5 @@ body:is(:has(#float:not([hidden])), :has(#tray)) > #toast {
 }
 .thumbs .photo {
   border-radius: 10px;
-}
-.thumbs .soon {
-  display: none;
+  background: #e9e2d6; /* Behind a picture that fades in, or a dark page would show through. */
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import { type Direction, roomsOf, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
@@ -47,6 +47,8 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
   const [at, setAt] = useState(0);
   /** Whether the row of small pictures goes on to the left and to the right of what is in view. */
   const [more, setMore] = useState({ before: false, after: false });
+  /** The code that draws the pictures didn't load, so none are coming. */
+  const [stuck, setStuck] = useState(false);
   const reel = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
@@ -168,6 +170,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
     if (no3D) return;
     const view = viewer();
     let gone = false;
+    setStuck(false);
     view
       .photos(home.id, ({ k, canvas }) => {
         if (gone) return;
@@ -180,7 +183,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         small.imageSmoothingQuality = "high";
         small.drawImage(canvas, 0, 0, THUMB.width, THUMB.height);
       })
-      .catch(() => {}); // the floor plan is still there
+      .catch(() => !gone && setStuck(true)); // the floor plan is still there
     return () => {
       gone = true;
       view.stopPhotos();
@@ -195,7 +198,7 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
   };
 
   return (
-    <div className="gal">
+    <div className="gal" data-stuck={stuck}>
       <div className="hero">
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would change the layout */}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a strip that scrolls has to be reachable by keyboard */}
@@ -233,8 +236,18 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
           <div className="film" data-before={more.before} data-after={more.after}>
             <div className="thumbs" ref={thumbs}>
               {slides.map((slide, i) => (
-                <button type="button" key={slide.k} data-at={i} data-k={slide.k} aria-label={slide.name[0]} title={slide.name[0]} aria-current={i === at} onClick={() => look(i)}>
-                  <Drawing className="photo" html={slide.k === "plan" ? plan : WAITING} />
+                <button
+                  type="button"
+                  key={slide.k}
+                  data-at={i}
+                  data-k={slide.k}
+                  aria-label={slide.name[0]}
+                  title={slide.name[0]}
+                  aria-current={i === at}
+                  style={{ "--at": i } as CSSProperties}
+                  onClick={() => look(i)}
+                >
+                  <Drawing className="photo" html={slide.k === "plan" ? plan : SOON} />
                   <span>{slide.name[1]}</span>
                 </button>
               ))}
@@ -253,6 +266,5 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
   );
 }
 
-// React leaves the inside of these alone, so the finished pictures can be put there.
-const SOON = '<div class="soon"></div>';
-const WAITING = "<i></i>";
+// What a picture shows until it is drawn. React leaves the inside of these alone, so the finished pictures can be put there.
+const SOON = '<i class="soon"></i>';
