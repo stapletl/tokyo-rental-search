@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import { useAssistant } from "~/features/assistant/useAssistant.ts";
+import { BriefDialog } from "~/features/brief/BriefDialog.tsx";
 import { CompareDialog } from "~/features/compare/CompareDialog.tsx";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { DetailsDialog } from "~/features/listings/Details.tsx";
@@ -36,8 +37,18 @@ import { useKeptHomes } from "./useKeptHomes.ts";
 /** Which window is open over the page. */
 type Window = { name: "filters"; field?: FieldKey } | { name: "compare" } | null;
 
-/** `start`: the filters in the address, or null on the start page. `shared`: the homes of a copied shortlist. */
-export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Catalogue; locale: Locale; start: SearchArgs | null; shared: string[] }) {
+interface Props {
+  catalogue: Catalogue;
+  locale: Locale;
+  /** The filters in the address, or null on the start page. */
+  start: SearchArgs | null;
+  /** The homes of a copied shortlist. */
+  shared: string[];
+  /** The home that a link opens. */
+  linked?: string;
+}
+
+export function SearchPage({ catalogue, locale, start, shared, linked }: Props) {
   const { engine } = catalogue;
   const currency = useCurrency();
   const lang: Lang = useMemo(() => languageFor(locale, engine, currency), [locale, engine, currency]);
@@ -47,6 +58,8 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
   const results = useMemo(() => resultsOf(catalogue, { args, limit, everything }, lang), [catalogue, lang, args, limit, everything]);
   const [open, setOpen] = useState<Window>(null);
   const [details, setDetails] = useState<string | null>(null);
+  /** The homes that someone wants to view, none for a question to staff. It opens over the details and the comparison. */
+  const [toView, setToView] = useState<string[] | null>(null);
   const map = useRef<MapControls | null>(null);
 
   useAddress(engine, lang, state, dispatch);
@@ -57,6 +70,10 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
     dispatch,
     () => setOpen({ name: "compare" }),
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only once, when the page opens
+  useEffect(() => {
+    if (linked && engine.home(linked)) setDetails(linked);
+  }, []);
   const assistant = useAssistant(state, dispatch, map, lang);
   const openHome = useCallback((id: string) => setDetails(id), []);
   const { tour, viewer, round } = useViewerControls(catalogue, lang, details, openHome);
@@ -106,6 +123,7 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
     openHome,
     openFilters: (field) => setOpen({ name: "filters", field }),
     openCompare: () => setOpen({ name: "compare" }),
+    askStaff: setToView,
     showOnMap(id) {
       setDetails(null);
       map.current?.show(id);
@@ -160,6 +178,7 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
             }}
           />
           <CompareDialog open={open?.name === "compare"} onClose={() => setOpen(null)} />
+          <BriefDialog homes={toView} onClose={() => setToView(null)} />
           <FloorTextures />
         </div>
       </ViewerContext.Provider>

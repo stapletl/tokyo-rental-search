@@ -22,6 +22,8 @@ export interface Search {
   openHome(id: string): void;
   openFilters(field?: FieldKey): void;
   openCompare(): void;
+  /** Shows what staff would get: a request to view these homes, or a question if there are none. */
+  askStaff(homes: string[]): void;
   showOnMap(id: string): void;
   /** Opens the 3D view, looking from one side if given. */
   tour(id: string, side: string | undefined, button: HTMLElement): void;

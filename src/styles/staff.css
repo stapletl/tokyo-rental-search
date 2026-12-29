@@ -1,4 +1,4 @@
-/* The staff page: one client's story in a chat app, and beside it the systems that the AI reaches */
+/* The staff page: a chat for each team in one chat app, and beside it the systems that the AI reaches */
 /* All inside .site, because the search page loads these styles too. */
 .site {
   .day {
@@ -10,171 +10,62 @@
     align-items: center;
   }
 
-  /* The chat app. It is an illustration, so it has no name and no logo. */
+  /* The chat app. Sizes and dark colours are measured on a screenshot of a real one, whose text is in the system's own font. It is an
+     illustration, so it has no name and no logo. */
   .chatapp {
-    --paper: light-dark(#faf9f5, #262624);
-    --side: light-dark(#f3f1ea, #1f1e1d);
-    --text: light-dark(#141413, #faf9f5);
-    --quiet: light-dark(#6b6a63, #a8a59b);
-    --rule: light-dark(#e3e0d5, #3d3c38);
-    --box: light-dark(#fff, #30302e);
-    --bubble: light-dark(#efece2, #141413);
-    --clay: #c6613f;
+    --font: system-ui, sans-serif;
     --serif: ui-serif, "New York", Georgia, serif;
+    --paper: light-dark(#fff, #181818);
+    --side: light-dark(linear-gradient(170deg, #e4edf1, #f1f2f3 45%), linear-gradient(170deg, #1d282d, #242529 45%, #252728));
+    --text: light-dark(#1a1a1a, #f5f5f5);
+    --quiet: light-dark(#6a6a6d, #a2a2a2);
+    --rule: light-dark(#e2e2e4, #343434);
+    --box: light-dark(#fafafa, #1c1c1c);
+    --bubble: light-dark(#f1f1f2, #252525);
+    --field: light-dark(#fff, #303030);
+    --field-edge: light-dark(#d6d6d9, #3f3f3f);
+    --chosen: light-dark(#d9dddf, #444648);
+    --blue: light-dark(#2379de, #79aeec);
+    --side-width: 236px;
+    --slide: 0.28s cubic-bezier(0.3, 0, 0.1, 1);
+    position: relative;
     display: grid;
-    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) / var(--side-width) minmax(0, 1fr);
+    /* All of it fits on the screen, from the name of the chat to the message box. */
+    height: clamp(520px, 100svh - 24px, 780px);
     scroll-margin-top: 12px;
+    font: 400 15px / 1.42 var(--font);
+    -webkit-font-smoothing: antialiased;
     background: var(--paper);
     color: var(--text);
-    border: 1px solid var(--rule);
-    border-radius: 14px;
+    border: 1px solid light-dark(#cfd2d5, #3f4347);
+    border-radius: 16px;
     box-shadow: 0 18px 50px #00000026;
     overflow: hidden;
   }
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 16px 10px 12px;
-    background: var(--side);
-    border-inline-end: 1px solid var(--rule);
-    font-size: 14px;
+  @media (min-width: 701px) {
+    /* The sidebar is pushed out to the left by the chat, whole and at the same pace. */
+    .chatapp {
+      transition: grid-template-columns var(--slide);
+    }
+    .chatapp[data-beside="false"] {
+      grid-template-columns: 0 minmax(0, 1fr);
+      .side {
+        visibility: hidden;
+      }
+      /* Room for the buttons, which stay */
+      .chatname {
+        padding-inline-start: 180px;
+      }
+    }
+    .pinned[aria-expanded="false"] + .teams > div {
+      display: none;
+    }
   }
-  /* The three buttons of a window */
-  .lights {
-    width: 11px;
-    height: 11px;
-    margin: 0 0 12px 6px;
-    border-radius: 50%;
-    background: #ec6a5e;
-    box-shadow:
-      18px 0 #f4bf4f,
-      36px 0 #61c554;
-  }
-  .appname {
-    padding: 0 8px 4px;
-    font: 500 21px / 1.2 var(--serif);
-  }
-  .appname:lang(ja) {
-    font: 600 17px / 1.5 var(--font);
-  }
-  .menu {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-  }
-  .menu .glyph {
-    padding: 3px;
-    border-radius: 50%;
-    background: var(--clay);
-    color: #fff;
-  }
-  .side small {
-    font-size: 12px;
-    color: var(--quiet);
-  }
-  #recents {
-    padding: 10px 8px 0;
-  }
-  .side [role="group"] {
-    display: grid;
-    gap: 2px;
-  }
-  .side button {
-    display: grid;
-    padding: 7px 8px;
-    text-align: start;
-    line-height: 1.35;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: inherit;
-  }
-  .side button:hover {
-    background: color-mix(in srgb, var(--rule) 55%, transparent);
-  }
-  .side button[aria-pressed="true"] {
-    background: var(--rule);
-  }
-  .user {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-top: auto;
-    padding: 10px 8px 0;
-  }
-  .user i {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    font-size: 13px;
-    font-style: normal;
-    background: var(--text);
-    color: var(--paper);
-  }
-  .pane {
-    display: flex;
-    flex-direction: column;
-    min-height: 690px;
-  }
-  .chatname {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px 20px;
-    font-size: 14px;
-  }
-  .chatname b {
-    font-weight: 500;
-  }
-  .chatname span {
-    padding: 1px 9px;
-    border: 1px solid var(--rule);
-    border-radius: 99px;
-    font-size: 12px;
-    color: var(--quiet);
-  }
-  .chat {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 16px;
-    padding: 10px clamp(16px, 4vw, 44px) 24px;
-    font-size: 15px;
-  }
-  .ask {
-    align-self: end;
-    display: grid;
-    gap: 8px;
-    max-width: min(88%, 460px);
-    padding: 11px 15px;
-    border-radius: 14px;
-    background: var(--bubble);
-  }
-  .ask p:not(:last-child) {
-    display: flex;
-    gap: 9px;
-    padding: 8px 10px;
-    border: 1px solid var(--rule);
-    border-radius: 9px;
-    font-size: 13px;
-    background: var(--box);
-    color: var(--quiet);
-  }
-  /* One thing after another, quickly, so that nobody has to wait for it. */
-  .turn {
-    animation: say 0.35s calc(var(--step) * 0.22s) both ease-out;
-  }
-  .says,
-  .letter p {
-    font: 400 17px / 1.55 var(--serif);
-    font-variant-numeric: lining-nums;
-  }
-  :is(.says, .letter p):lang(ja) {
-    font: 400 15px / 1.75 var(--font);
+  .chatapp:lang(ja) {
+    --font: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    --serif: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif;
+    line-height: 1.6;
   }
   .glyph {
     flex: none;
@@ -186,93 +77,477 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .calls {
+  .chatapp .glyph {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.6;
+  }
+  /* Everything to press in the app is a button without a look of its own. */
+  .chatapp button {
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    text-align: start;
+  }
+  .chatapp button:is(:disabled, [aria-disabled="true"]) {
+    cursor: default;
+  }
+
+  /* It stays where it is when the sidebar goes. */
+  .titlebar {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 44px;
+  }
+  .titlebar button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    min-height: 30px;
+  }
+  .titlebar button[aria-disabled="true"] {
+    opacity: 0.4;
+  }
+  .fold {
+    position: relative;
+  }
+  .fold[data-new]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    animation: glow 2s infinite;
+  }
+  /* The three buttons of a window */
+  .lights {
+    width: 13px;
+    height: 13px;
+    margin: 0 52px 0 8px;
+    border-radius: 50%;
+    background: #f35f57;
+    box-shadow:
+      22px 0 #ffbd05,
+      44px 0 #21c22b;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    /* As wide as when it is open, and at the right edge of its room, so that it moves as one piece while that room closes */
+    justify-self: end;
+    width: var(--side-width);
+    min-height: 0;
+    padding: 48px 8px 0;
+    background: var(--side);
+    border-inline-end: 1px solid var(--rule);
     font-size: 14px;
+    transition: visibility var(--slide);
+  }
+  .side button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 9px;
+    white-space: nowrap;
+  }
+  .side button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chatapp :is(.titlebar button, .side button, .rows button, .finder button, .share):not(:disabled, [aria-disabled="true"], [aria-pressed="true"]):hover {
+    background: light-dark(#0000000d, #ffffff12);
+  }
+  .side button[aria-pressed="true"] {
+    background: var(--chosen);
+  }
+  .side small {
+    font-size: 13px;
     color: var(--quiet);
   }
+  .menu {
+    display: grid;
+  }
+  .menu .new {
+    opacity: 0.4;
+  }
+  .side .pinned {
+    align-self: start;
+    gap: 5px;
+    min-height: 30px;
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .pinned .glyph {
+    width: 15px;
+    height: 15px;
+  }
+  .pinned[aria-expanded="false"] .glyph {
+    rotate: -90deg;
+  }
+  .teams {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .teams [role="group"] {
+    display: grid;
+  }
+  /* The hint below doesn't cover a chat. */
+  .side:has(.tip) .teams {
+    margin-bottom: 38px;
+  }
+  /* A project, and in it the chats, on the line that comes down from the project's icon */
+  .side .talk {
+    min-height: 32px;
+    margin-bottom: 2px;
+    padding-inline-start: 36px;
+  }
+  .talk::before {
+    content: "";
+    position: absolute;
+    inset: -1px auto -1px 17px;
+    border-inline-start: 1px solid light-dark(#0000001f, #ffffff1f);
+  }
+  .talk[aria-pressed="true"]::before {
+    content: none;
+  }
+
+  .account {
+    position: relative;
+    margin: 0 -8px;
+    padding: 5px 8px;
+    border-top: 1px solid var(--rule);
+  }
+  .account button {
+    width: 100%;
+  }
+  .account i {
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-style: normal;
+    background: #2379de;
+    color: #fff;
+  }
+  .account [data-face="sales"] {
+    background: #b4532f;
+  }
+  .account [data-face="listings"] {
+    background: #2c7a4b;
+  }
+  .account [data-face="marketing"] {
+    background: #8250c4;
+  }
+  .account .glyph {
+    margin-inline-start: auto;
+  }
+  /* Until it was opened once, it says what it is for. */
+  .user[data-new] {
+    outline: 2px solid var(--blue);
+    outline-offset: -1px;
+    animation: glow 2s infinite;
+  }
+  .user .tip {
+    position: absolute;
+    bottom: calc(100% + 11px);
+    left: 0;
+    padding: 5px 11px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #2379de;
+    color: #fff;
+    overflow: visible;
+  }
+  .tip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 14px;
+    border: 6px solid transparent;
+    border-top-color: #2379de;
+    border-bottom: 0;
+  }
+  #accounts {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 8px;
+    right: 8px;
+    z-index: 3;
+    display: grid;
+    padding: 5px;
+    border: 1px solid var(--field-edge);
+    border-radius: 12px;
+    background: var(--field);
+    box-shadow: 0 8px 28px #0000002e;
+  }
+  #accounts > small {
+    padding: 5px 9px;
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--paper);
+  }
+  .chatname {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 8px 0 17px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+    white-space: nowrap;
+    transition: padding var(--slide);
+  }
+  .chatname b {
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The way back to all projects */
+  .chatname .up {
+    min-height: 30px;
+    padding: 0;
+    color: var(--quiet);
+  }
+  .up::after {
+    content: "/" / "";
+    margin-inline-start: 9px;
+  }
+  .up:hover {
+    color: var(--text);
+  }
+  .chatname .up .glyph {
+    display: none;
+    width: 16px;
+    height: 16px;
+  }
+  .picture {
+    flex: none;
+    padding: 0 8px;
+    border: 1px solid var(--rule);
+    border-radius: 99px;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .chatname .share {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-inline-start: auto;
+    padding: 0 10px;
+  }
+  .chat {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 30px;
+    min-height: 0;
+    padding: 24px clamp(16px, 4vw, 36px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--field-edge) transparent;
+  }
+  .message {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+    /* A column in the middle, which hardly gets wider when the sidebar goes, so its lines don't break anew */
+    width: 100%;
+    max-width: 600px;
+    margin-inline: auto;
+  }
+  .ask {
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+  }
+  .ask > * {
+    max-width: min(90%, 470px);
+  }
+  .ask > p {
+    overflow-wrap: anywhere;
+    padding: 11px 16px;
+    border-radius: 12px;
+    background: var(--bubble);
+  }
+  /* Photos that come with a message stand above it, side by side. */
+  .ask .photos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    max-width: none;
+  }
+  .photos img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+  }
+  /* What a client wants stands below the message that speaks of it, in the colours of the app. */
+  .ask .brief {
+    --line: var(--rule);
+    --soft: var(--quiet);
+    --card: var(--bubble);
+    gap: 10px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    font-size: 14px;
+    background: var(--box);
+  }
+  .ask .brief .said {
+    font-weight: 400;
+  }
+  .ask .brief dl {
+    row-gap: 9px;
+    font-size: 13px;
+  }
+  .ask .brief dt {
+    font-size: 12px;
+  }
+  .ask .brief dd {
+    gap: 5px;
+    margin-top: 3px;
+    font-weight: 400;
+  }
+  .ask .brief dd span {
+    padding: 1px 9px;
+  }
+  /* One thing after another, quickly, so that nobody has to wait for it. */
+  .turn {
+    animation: say 0.35s calc(var(--step) * 0.22s) both ease-out;
+  }
+  [data-still] .turn {
+    animation: none;
+  }
+
+  /* The tools that were used, and in each what was sent and what came back */
   .calls summary {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 7px;
     width: fit-content;
+    color: var(--quiet);
     cursor: pointer;
     list-style: none;
   }
   .calls summary::-webkit-details-marker {
     display: none;
   }
-  .calls summary::after {
-    content: "";
-    width: 7px;
-    height: 7px;
-    margin: 0 2px 4px;
-    border: solid;
-    border-width: 0 1.8px 1.8px 0;
-    rotate: 45deg;
+  .calls summary .glyph:last-child {
+    width: 13px;
+    height: 13px;
+    stroke-width: 2.4;
   }
-  .calls[open] summary::after {
-    margin: 5px 2px 0;
-    rotate: 225deg;
+  .calls [open] > summary .glyph:last-child,
+  .calls[open] > summary .glyph:last-child {
+    rotate: 90deg;
   }
   .calls summary:hover {
     color: var(--text);
   }
   .calls ul {
     display: grid;
-    gap: 6px;
+    gap: 9px;
     margin: 10px 0 0;
-    padding: 0 0 0 14px;
-    border-inline-start: 2px solid var(--rule);
+    padding: 0;
+    font-size: 14px;
     list-style: none;
   }
-  .calls code {
-    font:
-      12px ui-monospace,
-      Menlo,
-      monospace;
-    overflow-wrap: anywhere;
+  .calls dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 9px 0 0;
+    padding: 11px 14px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--box);
+  }
+  .calls :is(dt, dd) {
+    margin: 0;
+    padding: 0;
+    text-align: start;
+    font-weight: 400;
+  }
+  .calls dt {
+    font-size: 12px;
+    color: var(--quiet);
   }
   .calls pre {
-    max-height: 240px;
-    margin: 8px 0;
-    padding: 10px;
+    max-height: 220px;
+    margin: 4px 0 0;
+    padding: 0;
     overflow: auto;
-    border-radius: 9px;
-    font-size: 12px;
-    background: var(--bubble);
+    background: none;
+    color: inherit;
+    font:
+      12.5px / 1.6 ui-monospace,
+      Menlo,
+      monospace;
   }
-  .real {
-    display: inline-block;
-    padding: 0 7px;
-    border-radius: 99px;
-    font-size: 12px;
-    font-style: normal;
-    font-weight: 600;
-    white-space: nowrap;
-    background: light-dark(#dcefdf, #1f3d27);
-    color: light-dark(#1f642a, #9adba6);
+  .calls dd + dt {
+    margin-top: 10px;
   }
+
   .found {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 9px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .found li {
     display: grid;
+  }
+  /* Each leads to its home on the search page. */
+  .found a {
+    display: grid;
     align-content: start;
     padding: 0 12px 11px;
     border: 1px solid var(--rule);
     border-radius: 12px;
     font-size: 14px;
-    line-height: 1.4;
+    text-decoration: none;
     background: var(--box);
+    color: inherit;
     overflow: hidden;
   }
+  .found a:hover {
+    border-color: var(--quiet);
+  }
+  .found a:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .found .plan {
-    height: 112px;
+    height: 108px;
     margin: 0 -12px 9px;
     padding: 8px;
     background: #f3eee8;
@@ -287,8 +562,11 @@
   .found svg text {
     display: none;
   }
-  .found b {
-    font-weight: 600;
+  .found b,
+  .list b,
+  .sources b,
+  .sources strong {
+    font-weight: 590;
   }
   .found small,
   .list small {
@@ -297,7 +575,7 @@
   }
   .list {
     margin: 0;
-    padding: 2px 14px;
+    padding: 1px 14px;
     border: 1px solid var(--rule);
     border-radius: 12px;
     background: var(--box);
@@ -307,118 +585,340 @@
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 4px 12px;
+    gap: 3px 11px;
     padding: 10px 0;
+    font-size: 14px;
   }
   .list li + li {
     border-top: 1px solid var(--rule);
   }
-  .list b {
-    font-weight: 500;
+  /* What an approval led to, with the details below it as in the question */
+  .made li {
+    grid-template-columns: auto 1fr;
   }
-  .list time {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: light-dark(#a84a2b, #e8926f);
+  .made small {
+    grid-column: 2;
   }
   .list .glyph {
-    color: #3f9b52;
+    color: var(--quiet);
+  }
+  .list [data-glyph="yes"] {
+    color: light-dark(#2c8a3c, #5fc26e);
   }
   .list i {
     display: grid;
     place-items: center;
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
+    margin: 1px;
     border-radius: 50%;
-    font-size: 13px;
+    font-size: 12px;
     font-style: normal;
     font-weight: 700;
     background: #f4bf4f;
-    color: #141413;
+    color: #1a1a1a;
   }
-  .list .gone b {
-    grid-column: 1 / 3;
-    text-decoration: line-through;
-    color: var(--quiet);
+  /* One bar for each source, all from the same start. The figures stand beside them. */
+  .sources {
+    margin: 0;
+    padding: 12px 14px 15px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    font-size: 14px;
+    background: var(--box);
   }
-  .letter {
-    padding-inline-start: 14px;
-    border-inline-start: 3px solid var(--clay);
-  }
+  .sources figcaption,
+  .sources small,
   .letter small {
     font-size: 13px;
     color: var(--quiet);
+  }
+  .sources ul {
+    display: grid;
+    gap: 12px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sources li {
+    display: grid;
+    grid-template-columns: 1fr auto minmax(46px, auto);
+    align-items: baseline;
+    gap: 5px 10px;
+  }
+  .sources strong {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .sources i {
+    grid-column: 1 / -1;
+    width: calc(var(--share) * 100%);
+    height: 8px;
+    border-radius: 0 4px 4px 0;
+    background: var(--blue);
+  }
+  .letter {
+    display: grid;
+    gap: 3px;
+    padding-inline-start: 14px;
+    border-inline-start: 2px solid var(--field-edge);
   }
   .approval {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 9px;
-    padding: 11px 14px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--box);
+    gap: 8px;
+    padding: 13px 13px 13px 15px;
+    border: 1px solid var(--field-edge);
+    border-radius: 14px;
+    background: var(--field);
   }
   .approval b {
-    flex: 1 1 200px;
+    flex: 1 0 100%;
     font-weight: 500;
   }
+  /* What exactly it would make or send, beside the two buttons if there is room */
+  .approval p {
+    display: flex;
+    flex: 1 1 250px;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .approval .glyph {
+    margin-top: 1px;
+    color: var(--quiet);
+  }
+  .approval small {
+    display: block;
+    font-size: 13px;
+    color: var(--quiet);
+  }
   .approval button {
-    min-height: 40px;
-    padding: 0 16px;
-    border: 1px solid var(--rule);
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--field-edge);
     border-radius: 9px;
+    font-size: 14px;
     font-weight: 500;
-    background: none;
-    color: inherit;
   }
   .approval .yes {
     border-color: var(--text);
     background: var(--text);
     color: var(--paper);
   }
-  .done {
+  .chatapp .composer {
+    position: relative;
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 8px;
-    min-height: 64px;
-    font-weight: 500;
-  }
-  .done .glyph {
-    color: #3f9b52;
-  }
-  .composer {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 10px;
-    margin: 0 clamp(12px, 3vw, 30px) 18px;
-    padding: 13px 12px 10px 16px;
-    border: 1px solid var(--rule);
-    border-radius: 18px;
-    text-align: start;
-    font-size: 15px;
-    background: var(--box);
-    color: inherit;
-    box-shadow: 0 3px 14px #0000000d;
+    gap: 11px;
+    align-self: center;
+    width: calc(100% - 2 * clamp(8px, 3vw, 22px));
+    max-width: 628px;
+    padding: 7px 8px 7px 16px;
+    min-height: 46px;
+    border: 1px solid var(--field-edge);
+    border-radius: 16px;
+    background: var(--field);
   }
   .composer span {
-    grid-column: 1 / -1;
+    flex: 1;
   }
-  .composer > .glyph {
-    color: var(--quiet);
-  }
-  .composer i {
+  .composer .send {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    min-height: 30px;
     border-radius: 9px;
-    background: var(--clay);
-    color: #fff;
+    background: var(--text);
+    color: var(--paper);
   }
-  .composer:hover i {
-    background: #a84a2b;
+  /* A press anywhere in the box sends the message that stands ready in it. */
+  .composer:not([data-ended]) .send::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 15px;
+  }
+  .composer:not([data-ended]):hover {
+    border-color: var(--quiet);
+  }
+  .composer[data-ended] {
+    color: var(--quiet);
+  }
+  .composer .send:disabled {
+    opacity: 0.25;
+  }
+  /* Easier to hit than the button alone */
+  .composer[data-ended] .send:enabled {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+  }
+  .under {
+    flex: none;
+    line-height: 40px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+
+  /* A project: its chats, and beside them what all of them start with */
+  .project {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-content: start;
+    gap: 28px;
+    flex: 1;
+    min-height: 0;
+    padding: 34px clamp(16px, 4vw, 36px);
+    overflow-y: auto;
+  }
+  .project > :only-child {
+    grid-column: 1 / -1;
+  }
+  .project h2 {
+    font: 400 28px / 1.25 var(--serif);
+    letter-spacing: 0;
+  }
+  .project h2 + p {
+    margin: 6px 0 0;
+    color: var(--quiet);
+  }
+  .project h2 + .rows {
+    margin-top: 18px;
+  }
+  .project .composer {
+    width: 100%;
+    margin: 20px 0 0;
+  }
+  .project h3 {
+    margin: 26px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .rows {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rows li {
+    border-top: 1px solid var(--rule);
+  }
+  .rows button {
+    display: flex;
+    align-items: center;
+    gap: 3px 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 8px;
+  }
+  .rows small {
+    margin-inline-start: auto;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .project dl {
+    display: block;
+    margin: 0;
+    font-size: 14px;
+  }
+  .project dt {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .project dt:not(:first-child) {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+  .project dd {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 6px 0 0;
+    text-align: start;
+    font-weight: 400;
+    color: var(--quiet);
+  }
+
+  /* The app's own search, over its window */
+  .finder {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    padding: min(90px, 12%) 16px 16px;
+    background: light-dark(#1a1a1a2e, #00000073);
+  }
+  .finder > div {
+    display: flex;
+    flex-direction: column;
+    max-width: 540px;
+    max-height: 100%;
+    margin: auto;
+    border: 1px solid var(--field-edge);
+    border-radius: 14px;
+    background: light-dark(#fff, #262626);
+    box-shadow: 0 14px 44px #00000040;
+    overflow: hidden;
+  }
+  .finder label {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 11px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--quiet);
+  }
+  .finder input {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    font: 16px var(--font);
+    background: none;
+    color: var(--text);
+  }
+  .finder ul {
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .finder p {
+    padding: 18px;
+    color: var(--quiet);
+  }
+  .finder button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .finder li small {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    text-align: end;
+    color: var(--quiet);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The first is what Return opens. */
+  .finder label:has(input:focus) + ul li:first-child button {
+    background: var(--chosen);
   }
 
   /* The systems beside the window, with a wire between them */
@@ -470,16 +970,18 @@
     align-items: center;
     gap: 10px;
     padding: 8px 11px;
-    border: 1.5px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 10px;
     font-size: 14px;
     color: var(--soft);
   }
-  .servers li:has(.real) {
-    border-style: solid;
-  }
-  .servers .real {
+  /* What this member of staff may not open */
+  .servers li small {
     margin-inline-start: auto;
+    white-space: nowrap;
+  }
+  .servers .closed {
+    background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--line) 38%, transparent) 7px 8px);
   }
   /* In use in this chat */
   .servers li.on {
@@ -487,7 +989,7 @@
     font-weight: 600;
     border-color: #c6613f;
     background: light-dark(#fbefe9, #3a2a23);
-    animation: light 0.35s calc(var(--step) * 0.22s) both;
+    animation: light 0.35s 0.22s both;
   }
 
   .points {
@@ -537,38 +1039,115 @@
     }
   }
   @media (max-width: 700px) {
+    /* As in the real app: the chat has all the room, and the sidebar covers it when its button is pressed, which then closes it. */
     .chatapp {
       grid-template-columns: minmax(0, 1fr);
+      /* Some of the page stays in reach, to scroll on. */
+      height: clamp(460px, 86svh, 740px);
     }
-    /* Only the chats are left of the sidebar, as a row to swipe through */
-    .side {
-      padding: 8px 10px;
-      border-inline-end: 0;
-      border-bottom: 1px solid var(--rule);
+    .titlebar {
+      left: 6px;
+      height: 52px;
     }
-    .side > :not([role="group"], .appname) {
+    .titlebar :is(.lights, .back, .forward) {
       display: none;
     }
-    .side [role="group"] {
-      display: flex;
-      overflow-x: auto;
-      scrollbar-width: none;
-      /* It fades where it goes on, as the other rows do. */
-      margin-inline-end: -10px;
-      padding-inline-end: 28px;
-      mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    .titlebar .fold {
+      width: 44px;
+      min-height: 44px;
+    }
+    .fold[data-new]::after {
+      top: 10px;
+      right: 9px;
+    }
+    .side {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      justify-self: stretch;
+      width: auto;
+      padding: 56px 10px 0;
+      border: 0;
+      font-size: 16px;
+      transition:
+        translate var(--slide),
+        visibility var(--slide);
+    }
+    .chatapp[data-over="false"] .side {
+      translate: -100% 0;
+      visibility: hidden;
     }
     .side button {
-      flex: none;
-      white-space: nowrap;
+      gap: 12px;
+      min-height: 46px;
     }
-    .pane {
-      min-height: 0;
+    .side .talk {
+      min-height: 44px;
+      padding-inline-start: 40px;
+    }
+    .side .menu .find {
+      order: -1;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: var(--chosen);
+    }
+    .side .pinned {
+      min-height: 40px;
+      font-size: 14px;
+    }
+    .account {
+      margin: 0 -10px;
+      padding: 6px 10px;
+    }
+    #accounts {
+      inset-inline: 10px;
+    }
+    .chatname {
+      gap: 6px;
+      height: 52px;
+      padding-inline-start: 52px;
+      font-size: 15px;
+    }
+    /* The way back, instead of where one is, which stands below it */
+    .chatname .up {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    .chatname .up .glyph {
+      display: block;
+    }
+    .up::after,
+    .up + b,
+    .share span {
+      display: none;
+    }
+    .chatname .share {
+      min-height: 44px;
+      padding: 0 10px;
+    }
+    .project {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 24px;
+    }
+    .rows button {
+      flex-wrap: wrap;
+    }
+    /* What a project is for goes below its name. */
+    .rows .glyph ~ small {
+      width: 100%;
+      margin: 0;
+      padding-inline-start: 29px;
+    }
+    .approval button {
+      min-height: 44px;
     }
     .found {
       grid-template-columns: 1fr;
     }
-    .found li {
+    .found a {
       grid-template-columns: 96px 1fr;
       grid-template-rows: 1fr auto 1fr;
       column-gap: 12px;
@@ -576,11 +1155,21 @@
     }
     .found .plan {
       grid-row: 1 / 4;
-      height: 92px;
+      display: grid;
+      align-items: center;
+      height: auto;
+      min-height: 92px;
       margin: 0;
+    }
+    .found .plan svg {
+      height: 76px;
     }
     .found b {
       align-self: end;
+      padding-top: 9px;
+    }
+    .found small {
+      padding-bottom: 9px;
     }
     .list li {
       grid-template-columns: auto 1fr;
@@ -592,6 +1181,12 @@
       grid-template-columns: 1fr;
       gap: 22px;
     }
+  }
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 7px light-dark(#2379de3d, #79aeec47);
   }
 }
 

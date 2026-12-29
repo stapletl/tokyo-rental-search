@@ -63,7 +63,7 @@ for (const size of [LAPTOP, PHONE])
         " means ",
       ])
         await expect(body).toContainText(text);
-      await press(body.locator("[data-map]"), size);
+      await press(page.locator("#sheet .dfoot [data-map]"), size);
       await expect(page.locator("#sheet")).toBeHidden();
       await expect(page.locator(".pin.hot")).toHaveCount(1);
       // It must not hide behind the controls.
@@ -75,6 +75,56 @@ for (const size of [LAPTOP, PHONE])
           }),
         )
         .toBe(true);
+    });
+
+    test("a request for a viewing shows what staff would get, from a card, the details and the comparison", async ({ page }) => {
+      await open(page);
+      await ask(page, 'quiet, for my cat, with a sauna {"pet":"cat","max_monthly":200000,"prefer":{"quiet":5},"not_covered":["with a sauna"]}');
+      const brief = page.locator("#brief");
+      const wanted = async (homes: number) => {
+        await expect(brief.locator("h2")).toHaveText(homes === 1 ? "Request a viewing" : "Request viewings");
+        for (const text of ["Cat allowed", "Up to ¥200,000/month", "Quiet", "with a sauna", "Nothing is sent"]) await expect(brief).toContainText(text);
+        await expect(brief.locator(".brief li")).toHaveCount(homes);
+        // Nobody is asked who they are.
+        await expect(brief.locator("input, textarea")).toHaveCount(0);
+      };
+      const name = await cards(page).first().locator("h3").innerText();
+      await press(cards(page).first().locator("[data-view]"), size);
+      await wanted(1);
+      await expect(brief).toContainText(name);
+      await page.goBack();
+      await expect(brief).toBeHidden();
+
+      // Over another window: Back closes one at a time.
+      await press(cards(page).first().locator(".yen"), size);
+      await press(page.locator("#sheet .dfoot [data-view]"), size);
+      await wanted(1);
+      await noSidewaysScroll(page);
+      await page.goBack();
+      await expect(brief).toBeHidden();
+      await expect(page.locator("#sheet")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#sheet")).toBeHidden();
+
+      for (const i of [0, 1]) await press(cards(page).nth(i).locator("[data-pin]"), size);
+      await press(page.locator("#t-go"), size);
+      await press(page.locator("#c-view"), size);
+      await wanted(2);
+      // It leads to the chat that starts with such a brief, not to the first one.
+      await press(brief.locator("a.go2"), size);
+      await expect(page).toHaveURL(/\/staff#client$/);
+      await expect(page.locator(".chatname")).toContainText("Get ready for a client");
+      await expect(page.locator(".chat .brief")).toBeVisible();
+      await expect(page.locator(".titlebar .back")).toHaveAttribute("aria-disabled", "true");
+    });
+
+    test("when nothing matches, staff can be asked", async ({ page }) => {
+      await open(page, searchFor({ areas: ["Shibuya"], min_bedrooms: 2, pet: "dog", max_monthly: 300_000 }));
+      await expect(page.locator("[data-ask]")).toHaveCount(1);
+      await press(page.locator("[data-ask]"), size);
+      await expect(page.locator("#brief h2")).toHaveText("Ask our staff");
+      await expect(page.locator("#brief")).toContainText("Small dog allowed");
+      await noSidewaysScroll(page);
     });
 
     test("Back closes what is open and leaves the page alone", async ({ page }) => {
@@ -137,7 +187,7 @@ test.describe("windows", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("#compare")).toBeHidden();
     await cards(page).first().locator(".name").press("Enter");
-    await page.locator("#s-body [data-pin]").click();
+    await page.locator("#sheet .dfoot [data-pin]").click();
     await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#list"))).toBe(true);
   });

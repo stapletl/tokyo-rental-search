@@ -1,5 +1,7 @@
 # Tokyo rentals MCP (prototype)
 
+Two servers. One is for anyone who looks for a home, and most of this page is about it. The other is [for an agency's staff](#for-staff).
+
 An MCP server that lets Claude search rentals across Greater Tokyo from a plain-language request, such as "a quiet place for me and my cat, under ¥250,000, within 40 minutes of Shibuya".
 
 **All 1,500 homes are examples, not real listings.** Stations and rail lines are real. How many homes each area has, their sizes and their prices follow real averages. Nothing here was copied from a property site.
@@ -39,6 +41,31 @@ Claude desktop app, in `claude_desktop_config.json`:
 | `list_options` | Regions, wards and cities with home counts and typical prices, or the stations in one area |
 
 Areas, stations and train lines can be written in English or Japanese (`Setagaya` or `世田谷区`). A loose name takes in every line it can mean: `Chuo Line` is two lines, and `Tokyu` is all of theirs. Replies are in English.
+
+## For staff
+
+The agency's own server is an internal tool. It has the four tools above, and what one team may see beside the homes. All clients and numbers in it are examples too.
+
+```
+claude mcp add agency-sales -- node /full/path/to/this/project/mcp/server.ts --team sales --staff Aiko
+claude mcp add agency-marketing -- node /full/path/to/this/project/mcp/server.ts --team marketing
+```
+
+`--team` is `sales`, `listings`, `marketing` or `management`, and `--staff` for Sales is Aiko, Daichi or Mei. Then ask what the chats on [the agency page](https://tokyo-rental-search.loganstapleton.dev/staff) ask, such as "Who should I follow up with today?".
+
+| Tool | What it does | Who has it |
+| --- | --- | --- |
+| `list_follow_ups` | Your own clients who need something today, the most urgent first | Sales, Management |
+| `get_client` | What one of your own clients looks for, as filters for `search_listings` | Sales, Management |
+| `match_clients` | Which of your own clients a home suits, among those who agreed to hear about new homes | Sales, Management |
+| `check_homes` | Whether homes are still open, and may be advertised | All |
+| `most_wanted` | What people searched for most last month, and how many homes match it now | Marketing, Management |
+| `compare_guides` | Visits and inquiries of each guide on the website | Marketing, Management |
+| `compare_sources` | Cost, inquiries, viewings and contracts of each source, and the cost of one contract | Marketing, Management |
+
+They only read. For Management the first three take one more argument, `staff`: whose clients are meant. Who sees what, what stays out and why is in [docs/privacy.md](../docs/privacy.md). Each look at a client is recorded on stderr, without what was in it.
+
+`npm run generate-agency` writes the data, `data/agency.json`. Run it after `npm run generate`, as its clients are matched with the homes.
 
 ## Vague wishes
 
@@ -80,9 +107,12 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 ## Files
 
 - `src/domain/engine/`: all the search and rail routing, with no dependencies. The web app runs the same code.
-- `mcp/rentals.ts`: the server itself, a thin layer over the engine. The staff page of the web app (`/staff`) runs it too, in the browser, for the one part of its story that is real: the search.
-- `mcp/server.ts`: runs it over stdio.
-- `tests/mcp.test.js`: starts the real server and checks it as an MCP client.
+- `src/domain/agency/`: the tools for staff, and who may use which.
+- `mcp/rentals.ts`: the server for the homes, a thin layer over the engine.
+- `mcp/agency.ts`: the one for staff. The staff page of the web app (`/staff`) runs it too, in the browser.
+- `mcp/server.ts`: runs either over stdio, for apps that speak the MCP of July 2026 and for older ones.
+- `tests/mcp.test.js` and `tests/agency.mcp.test.ts`: start the real servers and check them as an MCP client.
+- `scripts/agency/generate.mts`: writes `data/agency.json`.
 - `scripts/listings/generate.js`: writes `data/listings.json` and `data/region.json`. The same seed gives the same homes.
 - `scripts/listings/prepare.js`: builds `scripts/listings/data/model.json` from the station database and the figures. Only needed to change the region.
 - `scripts/listings/data/areas.js`: population, density and leasing figures, with sources.

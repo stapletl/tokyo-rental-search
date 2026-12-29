@@ -61,6 +61,7 @@ export const PinIcon = icon(
   { strokeWidth: 2, width: 20, height: 20 },
 );
 export const CubeIcon = icon(<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />, { strokeWidth: 2 });
+export const PersonIcon = icon(<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.7-4 3.5-6 7.5-6s6.8 2 7.5 6" />, { strokeWidth: 2 });
 /** A speech bubble that turns into a ring while the model is working. */
 export const ReplyIcon = icon(
   <>

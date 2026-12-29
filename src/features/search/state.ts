@@ -11,6 +11,8 @@ export interface SearchState {
   notice: string | null;
   /** The filters are what the model made of a typed request, and this is what they don't cover. The page says so until they change. */
   fromWords: { uncovered: string[] } | null;
+  /** All that a typed request asked for, if no filter covers any of it. The filters on the page are then still those of the search before. */
+  unanswered: string[] | null;
   waiting: boolean;
   /** Homes to compare. These survive a new search. */
   pinned: string[];
@@ -44,7 +46,8 @@ export type SearchAction =
   | { type: "asking"; question: string; notice: string }
   /** `uncovered`: what the request asks for that no filter covers, in its own words. */
   | { type: "read"; args: SearchArgs; uncovered: string[] }
-  | { type: "failed"; notice: string }
+  /** `unanswered`: the same words, if that was all it asked for. */
+  | { type: "failed"; notice: string; unanswered?: string[] }
   | { type: "stopped" }
   | { type: "sort"; sort: Sort }
   | { type: "pin"; id: string }
@@ -67,6 +70,7 @@ export function firstState(args: SearchArgs | null, question: string): SearchSta
     question: args ? "" : question,
     notice: null,
     fromWords: null,
+    unanswered: null,
     waiting: false,
     pinned: [],
     limit: PAGE,
@@ -87,6 +91,7 @@ const fresh = (state: SearchState, args: SearchArgs): SearchState => ({
   args,
   notice: null,
   fromWords: null,
+  unanswered: null,
   waiting: false,
   limit: PAGE,
   everything: false,
@@ -101,7 +106,7 @@ let scrolls = 0;
 const scrollTo = (to: "list" | "results") => ({ to, n: ++scrolls });
 
 /** A message goes away with the next thing the person does, unless the model is still at work. */
-const settled = (state: SearchState): SearchState => (state.waiting || state.notice === null ? state : { ...state, notice: null });
+const settled = (state: SearchState): SearchState => (state.waiting || state.notice === null ? state : { ...state, notice: null, unanswered: null });
 
 export function reduce(state: SearchState, action: SearchAction): SearchState {
   switch (action.type) {
@@ -120,9 +125,9 @@ export function reduce(state: SearchState, action: SearchAction): SearchState {
       return { ...fresh(state, args), question: action.question, lead: args.prefer, hero: false, step: "push", scroll: scrollTo("results") };
     }
     case "asking":
-      return { ...state, question: action.question, notice: action.notice, waiting: true, hero: false, scroll: scrollTo("results") };
+      return { ...state, question: action.question, notice: action.notice, unanswered: null, waiting: true, hero: false, scroll: scrollTo("results") };
     case "failed":
-      return { ...state, notice: action.notice, waiting: false };
+      return { ...state, notice: action.notice, unanswered: action.unanswered ?? null, waiting: false };
     case "stopped":
       return { ...state, notice: null, waiting: false };
     case "read":

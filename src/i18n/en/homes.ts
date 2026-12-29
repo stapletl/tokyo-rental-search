@@ -85,8 +85,7 @@ export const homes = ({ exact, price }: Format) => ({
   /** Sentences one after the other. */
   sentences: (list: string[]) => list.map((s) => `${s}. `).join(""),
 
-  buttons: { details: "Details", view3d: "3D view", compare: "Compare", comparing: "Comparing", map: "Show on the map" },
-  detailsOf: (building: string) => `Details of ${building}`,
+  buttons: { view3d: "3D view", compare: "Compare", comparing: "Comparing", map: "Show on the map" },
   view3dOf: (building: string) => `3D view of ${building}`,
   compareOf: (building: string, on: boolean) => `${on ? "Comparing" : "Compare"} ${building}`,
   mapOf: (building: string) => `Show ${building} on the map`,

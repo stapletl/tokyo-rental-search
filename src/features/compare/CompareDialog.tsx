@@ -108,19 +108,24 @@ function CopyShortlist() {
     }
   }
   return (
-    <button type="button" className="go2" id="c-copy" onClick={copy}>
+    <button type="button" className="plain" id="c-copy" onClick={copy}>
       {shortlist.copy}
     </button>
   );
 }
 
 export function CompareDialog({ open, onClose }: { open: boolean; onClose(): void }) {
-  const { compare } = useWords().homes;
+  const { state, askStaff } = useSearch();
+  const { brief, homes } = useWords();
+  const { compare } = homes;
   return (
     <Dialog id="compare" title={compare.title} open={open} onClose={onClose} style={{ "--w": "760px" } as CSSProperties}>
       <Table onClose={onClose} />
       <div className="dfoot">
         <CopyShortlist />
+        <button type="button" className="go2" id="c-view" onClick={() => askStaff(state.pinned)}>
+          {brief.view(state.pinned.length)}
+        </button>
       </div>
     </Dialog>
   );

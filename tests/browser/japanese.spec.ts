@@ -49,6 +49,11 @@ for (const size of [LAPTOP, PHONE])
       await press(cards(page).first().locator(".yen"), size);
       await expect(page.locator("#s-body")).toContainText("敷金");
       expect(await leftoverEnglish(page)).toEqual([]);
+      await press(page.locator("#sheet .dfoot [data-view]"), size);
+      await expect(page.locator("#brief")).toContainText("内見");
+      expect(await leftoverEnglish(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#brief")).toBeHidden();
       await page.keyboard.press("Escape");
 
       await openMap(page, size);

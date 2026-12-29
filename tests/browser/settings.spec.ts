@@ -73,6 +73,11 @@ for (const size of [LAPTOP, PHONE])
       await press(cards(page).first().locator(".yen"), size);
       await expect(page.locator("#s-body")).toContainText("Key money");
       expect(await leftoverYen(page)).toEqual([]);
+      await press(page.locator("#sheet .dfoot [data-view]"), size);
+      await expect(page.locator("#brief")).toContainText("Up to $926/month");
+      expect(await leftoverYen(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#brief")).toBeHidden();
       await page.keyboard.press("Escape");
 
       // Round dollars to choose from. The address stays in yen, so that a link means the same to everyone.
@@ -95,9 +100,16 @@ for (const size of [LAPTOP, PHONE])
       await ready(page);
       await expect(chips(page).last()).toHaveText("月額1,000ドル以下");
       expect(await leftoverYen(page)).toEqual([]);
-      for (const address of ["/about", "/ja/about", "/staff", "/ja/staff"]) {
+      // On the staff page, two chats with amounts in them: on the cards of homes, and in the words of a message and its reply.
+      for (const [address, place] of [
+        ["/about", ".wishes"],
+        ["/ja/about", ".wishes"],
+        ["/staff#client", ".found"],
+        ["/ja/staff#update", ".ask"],
+      ]) {
         await page.goto(address);
-        await expect(page.locator(address.endsWith("about") ? ".wishes" : ".found")).toContainText(address.startsWith("/ja") ? "ドル" : "$");
+        await expect(page.locator(place)).toContainText(address.startsWith("/ja") ? "ドル" : "$");
+        if (address.includes("staff")) await press(page.locator("[data-send]"), size);
         expect(await leftoverYen(page)).toEqual([]);
         await noSidewaysScroll(page);
       }

@@ -1,116 +1,488 @@
+import type { Source, Team } from "~/domain/agency/index.ts";
 import type { GlyphName } from "~/features/staff/Glyph.tsx";
 import type { Scene, System } from "~/features/staff/scenes.ts";
-import type { Format } from "./format.ts";
+import { type Format, plural } from "./format.ts";
 
 const systems: Record<System, string> = {
   homes: "Homes",
   network: "Listing network",
-  viewings: "Viewings and keys",
-  applications: "Applications",
-  email: "Email",
+  requests: "Requests",
+  contracts: "Contracts",
+  site: "Website and guides",
+  figures: "Figures, no names",
   calendar: "Calendar",
+  email: "Email",
+  messages: "Team messages",
+};
+const sources: Record<Source, string> = { friends: "Recommended by a friend", guides: "Our guides", listingSites: "Listing sites", ads: "Ads" };
+
+/** Each project with the team it belongs to, who of them has an account here, and what stands beside its chats. */
+const teams: Record<Team, { name: string; user: string; about: string; instructions: string; scheduled: string }> = {
+  management: {
+    name: "Management",
+    user: "Hiro",
+    about: "How the agency is doing, in numbers.",
+    instructions: "Numbers first, then what they mean.",
+    scheduled: "On the 1st: what brings clients",
+  },
+  sales: {
+    name: "Sales",
+    user: "Aiko",
+    about: "Find homes for clients, and leave nobody waiting.",
+    instructions: "Prepare the work. People write to clients.",
+    scheduled: "Weekdays at 9:00: who needs a follow-up",
+  },
+  listings: {
+    name: "Listings",
+    user: "Ken",
+    about: "Get homes online, with every fact checked.",
+    instructions: "Check each fact against our data.",
+    scheduled: "Every night: ads for homes that are gone",
+  },
+  marketing: {
+    name: "Marketing",
+    user: "Maria",
+    about: "Learn what people look for, and show them what we have.",
+    instructions: "Use counts. Never look for names.",
+    scheduled: "Mondays: what people can't find",
+  },
 };
 
-/** One client's story. The homes in it are the ones the search finds for EMMA in features/staff/emma.ts. */
-const scenes = ({ price }: Format): Scene[] => [
+/**
+ * The chats, in a setup that is complete. What our data answers in them is real: see features/staff/asks.ts. A manager reads and types the
+ * same as the team, but says whose clients they mean.
+ */
+const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "Aiko's" : "your"): Scene[] => [
   {
-    day: "Monday",
-    name: "Answer an inquiry",
-    ask: "Find homes for Emma and draft a reply.",
-    email: `I'm moving in March with my cat. A quiet one-bedroom within 35 minutes of Shibuya, up to ${price(200_000)}?`,
-    calls: [
-      ["get_message", "Read Emma's email", "email"],
-      ["search_listings", "Searched the homes", "homes"],
-      ["check_availability", "Looked up what is still free", "network"],
+    id: "ad",
+    name: "Put a new home online",
+    turns: [
+      {
+        photos: {
+          kitchen: "The kitchen and the dining table, with a glass door to the balcony",
+          bedroom: "The bedroom, with a desk and a computer screen by the window",
+          bath: "The bathroom, with a tub and a shower",
+        },
+        ask: `We have a new home to put online: Winter Orange Park Residence, the furnished one-bedroom on the second floor. ${manager ? "Ken" : "I"} took these photos. Please start the listing with what our data says, and ask me for anything that's missing.`,
+        calls: [
+          ["get_listing", "Read the home's data", "homes"],
+          ["check_homes", "Looked up whether we may advertise it", "network"],
+          ["start_listing", "Started the listing with the photos", "site"],
+        ],
+        say: "I started the listing with the photos, the rent, the station and the rule on pets, and we may advertise this home. Our data doesn't answer three questions:",
+        shows: [
+          { title: "Does everything in the photos stay?", note: "We only know that it is furnished", sign: "look" },
+          { title: "Is there a washing machine?", note: "None in the photos", sign: "look" },
+          { title: "When can people view it?", note: "It is free from 15 February", sign: "look" },
+        ],
+      },
+      {
+        ask: "Everything but the computer screen. Yes, next to the bathroom. And from 16 January.",
+        calls: [["write_ad", "Wrote the text in English and Japanese", "site"]],
+        say: "Thank you, that was all I needed. This is the English text. The Japanese one has the same facts:",
+        draft: {
+          to: "The listing in English",
+          lang: "en",
+          text: "A furnished one-bedroom with an eat-in kitchen and a balcony, built in 2024, five minutes on foot from Fuchu Station. It comes with a washing machine. A small dog or a cat is welcome. Viewings from 16 January.",
+        },
+      },
+      {
+        ask: "Good. Start with the photo of the kitchen, and put it online.",
+        say: "It is ready. The photo of the bedroom shows the screen, so the line under it says that it doesn't stay.",
+        approve: {
+          tool: "publish_ad",
+          system: "site",
+          title: "Publish this listing on our website?",
+          makes: { title: "Winter Orange Park Residence", note: "Three photos, the kitchen first, with the text in English and Japanese" },
+          what: "Published the listing",
+          done: "The listing is online, in English and Japanese.",
+        },
+      },
     ],
-    say: "Seven homes fit. These three suit her best:",
-    shows: "homes",
-    letter: {
-      to: "Reply to Emma",
-      lang: "en",
-      text: "Hi Emma, these three are quiet and allow cats. Clay Whistle Heights is free from 1 March, the others in January. Which would you like to see?",
-    },
-    approve: { tool: "send_email", system: "email", title: "Send this to Emma?", done: "Sent to Emma." },
   },
   {
-    day: "Tuesday",
-    name: "Plan the viewings",
-    ask: "Emma wants to see all three on Saturday.",
-    calls: [
-      ["check_availability", "Looked up what is still free", "network"],
-      ["find_free_times", "Checked your Saturday", "calendar"],
-      ["get_key_instructions", "Looked up the keys", "viewings"],
+    id: "update",
+    name: "Update a listing",
+    turns: [
+      {
+        ask: `The owner of TR-2440, a two-bedroom at Blue Heron Place, lowered the rent to ${price(106_000)}. Our data has the new rent, but the listing on our website doesn't yet. What do we have to change there?`,
+        calls: [
+          ["get_listing", "Read the home's data", "homes"],
+          ["check_homes", "Looked up whether it is still open", "network"],
+          ["read_ad", "Read the listing on our website", "site"],
+        ],
+        say: "The home is still open. Three things on the page differ from our data. The first two come from the new rent, but is the one on pets right?",
+        shows: [
+          { title: "Rent", note: `Page: ${price(114_000)}. Our data: ${price(106_000)}`, sign: "homes" },
+          { title: "Move-in cost", note: `Page: ${price(454_900)}. Our data: ${price(426_100)}`, sign: "homes" },
+          { title: "Pets", note: "Page: none. Our data: small dog or cat", sign: "look" },
+        ],
+      },
+      {
+        ask: "Yes, the owner agreed to pets last week. What will the new text say?",
+        calls: [["write_ad", "Changed the text in English and Japanese", "site"]],
+        say: "The rent isn't part of the text, so only the last sentence is new:",
+        draft: {
+          to: "The listing in English",
+          lang: "en",
+          text: "A two-bedroom on the top floor with a balcony and a walk-in closet, seven minutes on foot from Asaka Station. A small dog or a cat is welcome.",
+        },
+      },
+      {
+        ask: "Good. Update the page.",
+        say: "This changes the page in both languages. The photos stay as they are.",
+        approve: {
+          tool: "update_ad",
+          system: "site",
+          title: "Update this listing on our website?",
+          makes: { title: "Blue Heron Place", note: `Rent ${price(106_000)}, move-in cost ${price(426_100)}, a small dog or cat allowed` },
+          what: "Updated the listing",
+          done: "The page now says the same as our data, in English and Japanese.",
+        },
+      },
     ],
-    say: "Someone applied for Drifting Cloud Gardens this morning, so our ad should come down. The other two work on Saturday:",
-    shows: [
-      { at: "10:30", title: "Clay Whistle Heights", note: "Key box at the door" },
-      { at: "12:15", title: "Lost Mitten Corner", note: "Leave a business card, borrow the key" },
-      { title: "Drifting Cloud Gardens", note: "Taken", state: "gone" },
-    ],
-    letter: {
-      to: "Request to the first management company, in Japanese",
-      lang: "ja",
-      text: "いつもお世話になっております。クレイホイッスルハイツの内見を、今週土曜日の10時30分にお願いできますでしょうか。",
-    },
-    approve: { tool: "request_viewings", system: "viewings", title: "Request both viewings?", done: "Both viewings are requested." },
   },
   {
-    day: "Next week",
-    name: "Check an application",
-    ask: "Is Emma's application complete?",
-    calls: [
-      ["read_documents", "Read her documents", "applications"],
-      ["get_requirements", "Compared them with the guarantor company's list", "applications"],
-      ["draft_form", "Drafted the Japanese form", "applications"],
+    id: "client",
+    name: "Get ready for a client",
+    turns: [
+      {
+        ask: manager
+          ? "Aiko has a new client, Emma, who wants the following. Which homes should Aiko suggest when she writes back today?"
+          : "I have a new client, Emma, who wants the following. Which homes should I suggest when I write back today?",
+        brief: {
+          said: `A quiet one-bedroom for me and my cat, up to ${price(200_000)}, within 35 minutes of Shibuya, with a gym nearby`,
+          wants: ["Cat allowed", "1 bedroom", `Up to ${price(200_000)}/month`, "35 min to Shibuya"],
+          matters: ["Quiet", "Short commute"],
+          open: ["a gym nearby"],
+        },
+        calls: [
+          ["get_client", "Opened Emma's request", "requests"],
+          ["search_listings", "Searched the homes", "homes"],
+          ["check_homes", "Looked up what is still open", "network"],
+        ],
+        say: "Seven homes fit. These three suit her best, and are still open:",
+        shows: "homes",
+      },
+      {
+        ask: "What do they cost to move into?",
+        calls: [["compare_listings", "Compared the three homes", "homes"]],
+        say: "Drifting Cloud Gardens costs the most, although its rent is lower. It takes a deposit and key money, and Clay Whistle Heights takes neither.",
+        shows: [
+          { title: "Clay Whistle Heights", note: `${price(487_300)} to move in`, sign: "homes" },
+          { title: "Drifting Cloud Gardens", note: `${price(528_900)} to move in`, sign: "homes" },
+          { title: "Lost Mitten Corner", note: `${price(372_750)} to move in`, sign: "homes" },
+        ],
+      },
+      {
+        ask: "Is there time for viewings on Saturday?",
+        calls: [["find_free_times", `Checked ${whose} Saturday`, "calendar"]],
+        say: "Yes, from 10:00 to 13:00. For the reply to Emma:",
+        draft: {
+          to: "Notes",
+          lang: "en",
+          text: "Clay Whistle Heights is free from 1 March, the others in January. Ask what kind of gym she needs: we have no data on gyms.",
+        },
+        approve: {
+          tool: "create_event",
+          system: "calendar",
+          title: "Create a calendar event for the viewings?",
+          makes: { title: "Viewings with Emma", note: "Saturday 9 January, 10:00 to 13:00, Aiko's calendar" },
+          what: "Created the event",
+          done: "The time is blocked in Aiko's calendar. Emma hasn't been told: the reply to her comes from a person.",
+        },
+      },
     ],
-    say: "Almost. The Japanese form is drafted, and two things are open:",
-    shows: [
-      { title: "Passport" },
-      { title: "Job offer" },
-      { title: "Middle name", note: "In the passport, not on the form", state: "open" },
-      { title: "Emergency contact in Japan", note: "Missing", state: "open" },
+  },
+  {
+    id: "followUps",
+    name: "Follow up with clients",
+    turns: [
+      {
+        ask: manager
+          ? "I'm planning the day with Aiko. Which of her clients are waiting for an answer, and who else should she get back to?"
+          : "I'm planning my day. Which of my clients are waiting for an answer, and who else should I get back to?",
+        calls: [["list_follow_ups", `Looked through ${whose} clients`, "requests"]],
+        say: "Five clients need something today. Lucas has waited longest for an answer:",
+        shows: [
+          { title: "Lucas", note: "Asked 3 days ago, no answer yet", sign: "look" },
+          { title: "Emma", note: "Asked yesterday, no answer yet", sign: "look" },
+          { title: "Haruka", note: "Viewing tomorrow, to confirm", sign: "calendar" },
+          { title: "Grace", note: "Saw a home 2 days ago", sign: "requests" },
+          { title: "Noah", note: "No word for 12 days", sign: "requests" },
+        ],
+      },
+      {
+        ask: "Start with Lucas. What do we have?",
+        calls: [
+          ["get_client", "Opened Lucas's request", "requests"],
+          ["search_listings", "Searched the homes", "homes"],
+          ["check_homes", "Looked up what is still open", "network"],
+        ],
+        say: "46 studios fit. These three are the best value, and still open:",
+        shows: "homes",
+        draft: { to: "Notes for the reply", lang: "en", text: "Ask about the move-in date: the request doesn't give one." },
+      },
+      {
+        ask: "Find time for all five.",
+        calls: [["find_free_times", `Checked ${whose} morning`, "calendar"]],
+        say: "There is time from 10:00 to 11:30.",
+        approve: {
+          tool: "create_event",
+          system: "calendar",
+          title: "Create a calendar event for the follow-ups?",
+          makes: { title: "Follow up with five clients", note: "Today, 10:00 to 11:30, Aiko's calendar" },
+          what: "Created the event",
+          done: "The time is blocked in Aiko's calendar. People make the calls and write the messages.",
+        },
+      },
     ],
-    letter: {
-      to: "Message to Emma",
-      lang: "en",
-      text: "Hi Emma, almost done! Please add your middle name to the form, as in your passport, and tell us who in Japan we can call in an emergency.",
-    },
-    approve: { tool: "send_email", system: "email", title: "Send this to Emma?", done: "Sent to Emma. The guarantor company and the owner decide." },
+  },
+  {
+    id: "newHome",
+    name: "Match a new home",
+    turns: [
+      {
+        ask: `Our Listings team just put a new home online: Winter Orange Park Residence, a furnished one-bedroom near Fuchu Station. Which of ${manager ? "Aiko's" : "my"} clients would it suit?`,
+        calls: [
+          ["get_listing", "Read the home's data", "homes"],
+          ["check_homes", "Looked up whether it is still open", "network"],
+          ["match_clients", `Compared it with what ${whose} clients want`, "requests"],
+        ],
+        say: "It is still open, and suits three clients who asked to hear about new homes:",
+        shows: [
+          { title: "Mateo", note: `${price(15_000)} under the limit, 34 min to Shinjuku`, sign: "person" },
+          { title: "Yuki", note: `${price(5_000)} under the limit, 16 min to Chofu`, sign: "person" },
+          { title: "Priya", note: `${price(25_000)} under the limit, 28 min to Tachikawa`, sign: "person" },
+          { title: "One more", note: "Did not agree to hear about new homes", sign: "lock" },
+        ],
+      },
+      {
+        ask: "What should we tell them?",
+        say: "People write the messages. This is worth a mention:",
+        draft: { to: "Notes", lang: "en", text: "It is new and furnished, as Mateo asked. Yuki's cat is welcome. The home is free from 15 February." },
+      },
+      {
+        ask: "Does it suit anyone else?",
+        say: "Two clients of colleagues. The search says how many, not who.",
+        approve: {
+          tool: "post_message",
+          system: "messages",
+          title: "Post this in the team chat?",
+          makes: { title: "To the Sales channel", note: "“Winter Orange Park Residence is still open. Does it suit one of your clients?”" },
+          what: "Posted the message",
+          done: "Colleagues can now check for themselves. The message names no clients.",
+        },
+      },
+    ],
+  },
+  {
+    id: "guide",
+    name: "Find the next guide",
+    turns: [
+      {
+        ask: "I'm planning the next guide for our website, and want it to help with something people really look for. What did they search for last month and not find?",
+        calls: [
+          ["most_wanted", "Looked up what people can't find", "figures"],
+          ["search_listings", "Looked for what there is instead", "homes"],
+        ],
+        say: `Last month 41 people looked for two bedrooms that take a dog, up to ${price(300_000)}. In Shibuya they found nothing:`,
+        shows: [
+          { title: "In Shibuya", note: "No homes", sign: "look" },
+          { title: "Up to 40 minutes away", note: "11 homes, 3 of them in Setagaya" },
+        ],
+      },
+      {
+        ask: "Write a draft.",
+        calls: [["draft_guide", "Drafted the guide", "site"]],
+        say: "It is in English and Japanese, and starts like this:",
+        draft: {
+          to: "The guide's first lines",
+          lang: "en",
+          text: "Two bedrooms in Shibuya, and a dog? That is hard to find. Up to 40 minutes away there is more to choose from. Start with Setagaya.",
+        },
+      },
+      {
+        ask: "Make a short version for the newsletter too.",
+        calls: [["draft_newsletter", "Drafted the short version", "email"]],
+        say: "Done, in 80 words. An editor should read both first.",
+        approve: {
+          tool: "send_to_editor",
+          system: "messages",
+          title: "Send both drafts to the editor?",
+          makes: { title: "The guide and its short version", note: "Team message to the editor, in English and Japanese" },
+          what: "Sent the drafts",
+          done: "The editor has them. Nothing goes online before their yes.",
+        },
+      },
+    ],
+  },
+  {
+    id: "budget",
+    name: "Plan the ad budget",
+    turns: [
+      {
+        ask: `I'm preparing next month's ad budget. We spent ${price(600_000)} on ads in December, and I'm not sure it was worth it. Where should the money go?`,
+        calls: [["compare_sources", "Compared costs and contracts", "figures"]],
+        say: "To our guides. Last month a contract from ads cost five times as much:",
+        shows: "costs",
+      },
+      {
+        ask: "Which guide works best?",
+        calls: [["compare_guides", "Compared our guides", "figures"]],
+        say: "The one about pets. It brought 24 of the 60 inquiries:",
+        shows: [
+          { title: "Renting with a cat or dog", note: `${count(1840)} visits, 24 inquiries`, sign: "figures" },
+          { title: "What you pay when you move in", note: `${count(1520)} visits, 16 inquiries`, sign: "figures" },
+          { title: "Homes without key money", note: `${count(960)} visits, 11 inquiries`, sign: "figures" },
+          { title: "Two more guides", note: "Too few inquiries to show", sign: "lock" },
+        ],
+      },
+      {
+        ask: "Write it up as a proposal.",
+        say: "A short one, with what we don't know yet:",
+        draft: {
+          to: "Proposal",
+          lang: "en",
+          text: `Move ${price(200_000)} from ads to guides, and write more about pets. Ads led to only six contracts, so we should look again after a month.`,
+        },
+        approve: {
+          tool: "send_message",
+          system: "messages",
+          title: "Send this proposal?",
+          makes: { title: "Next month's ad budget", note: "Team message to those who decide on it" },
+          what: "Sent the proposal",
+          done: "They have it. No budget has changed: that is for them to decide.",
+        },
+      },
+    ],
+  },
+  {
+    id: "newsletter",
+    name: "Fill the newsletter",
+    turns: [
+      {
+        ask: "I'm putting together our next newsletter, and have room for three homes. Which new ones fit what most people are looking for?",
+        calls: [
+          ["most_wanted", "Looked up what people want most", "figures"],
+          ["search_listings", "Found the newest homes for it", "homes"],
+          ["check_homes", "Looked up which may be advertised", "network"],
+        ],
+        say: `Most often people look for one bedroom within 30 minutes of Shinjuku, up to ${price(150_000)}. These are new, still open, and may be advertised:`,
+        shows: "homes",
+      },
+      {
+        ask: "Did you leave any out?",
+        say: "One of the newest, as we may not advertise it:",
+        shows: [{ title: "Mossy Step Heights", note: "Another agency's home, no ads by others", sign: "lock" }],
+      },
+      {
+        ask: "Then write it with those three.",
+        calls: [["draft_newsletter", "Drafted the newsletter", "email"]],
+        say: "The draft is ready, in English and Japanese.",
+        approve: {
+          tool: "send_to_editor",
+          system: "messages",
+          title: "Send the newsletter to the editor?",
+          makes: { title: "Newsletter draft with three homes", note: "Team message to the editor, in English and Japanese" },
+          what: "Sent the draft",
+          done: "The editor has it. After their yes, it goes only to readers who signed up.",
+        },
+      },
+    ],
+  },
+  {
+    id: "report",
+    name: "See what brings clients",
+    turns: [
+      {
+        ask: "I'm getting ready for a meeting with the other managers. Where did last month's inquiries come from, and which of them became contracts?",
+        calls: [["compare_sources", "Counted inquiries and contracts", "figures"]],
+        say: "Most inquiries come from listing sites. Those from friends and from our guides become contracts more often:",
+        shows: "became",
+      },
+      { ask: "How many came to a viewing?", say: "The order is the same. More than half of those from friends and guides did:", shows: "viewed" },
+      {
+        ask: "The others should see this before we meet.",
+        say: "The report is ready. It has counts in it and no names.",
+        approve: {
+          tool: "send_report",
+          system: "email",
+          title: "Email this report?",
+          makes: { title: "What brought clients in December", note: "To the other managers, with counts and no names" },
+          what: "Sent the report",
+          done: "The other managers have it.",
+        },
+      },
+    ],
   },
 ];
 
 const points: { glyph: GlyphName; title: string; text: string }[] = [
-  { glyph: "yes", title: "Nothing goes out without a yes", text: "The AI asks before every message. The agency's server checks what each person may do." },
-  { glyph: "person", title: "People still decide", text: "By law, a licensed specialist explains the contract." },
-  { glyph: "steps", title: "Start small", text: "Begin with the home search. Passports wait until the AI contract and privacy law are checked." },
+  { glyph: "person", title: "People talk to clients", text: "The AI prepares, staff write and call. By law, a licensed specialist explains the contract." },
+  { glyph: "lock", title: "Everyone sees their part", text: "Sales sees its own clients, Marketing only counts. The agency's server decides that, not the AI." },
+  { glyph: "steps", title: "Start small", text: "Begin with the home search. Passports and payslips stay out of it." },
 ];
 
-/** The staff page: how a real estate agency could work from one chat app. It names no brand. Keep it short. */
+/** The staff page: how the teams of a real estate agency could work from one chat app. It names no brand. Keep it short. */
 export const staff = (format: Format) => ({
-  heading: "From inquiry to application, all in one chat window",
-  lead: "The AI looks things up and writes the drafts. Staff decide.",
+  heading: "One source of truth for every team",
+  lead: "The AI looks things up and prepares the work. People talk to clients.",
   day: {
-    label: "One client's story in a chat app",
-    app: "Chat app",
+    label: "Four teams in one chat app",
     picture: "Illustration",
-    newChat: "New chat",
+    /** The sidebar of the chat app, and what opens in its window */
+    sidebar: "Sidebar",
+    back: "Back",
+    forward: "Forward",
+    new: "New",
+    search: "Search",
+    searchFor: "Search chats and projects",
+    nothing: (text: string) => `Nothing found for “${text}”`,
+    teams: "Pinned",
+    projects: "Projects",
     recents: "Recents",
-    user: "Aiko",
-    used: (n: number) => `Used ${n} tools`,
-    real: "Real",
-    loading: "Searching the homes…",
-    failed: "The homes could not be loaded. Reload the page to try again.",
+    newIn: (project: string) => `New chat in ${project}`,
+    instructions: "Instructions",
+    context: "Context",
+    scheduled: "Scheduled",
+    /** The accounts to switch between */
+    accounts: "Accounts",
+    tip: "See what other roles see",
+    switched: (user: string, team: string) => `You are now ${user}, ${team}`,
+    share: "Share",
+    copied: "Link to this page copied",
+    notCopied: "The link could not be copied. Please copy it from the address bar.",
+    used: (n: number) => `Used ${plural(n, "tool")}`,
+    sent: "Request",
+    received: "Response",
+    send: (message: string) => `Send: ${message}`,
+    ended: "This example ends here.",
+    restart: "Restart the chat",
+    mistakes: "AI can make mistakes.",
+    loading: "Looking it up…",
+    failed: "The data could not be loaded. Reload the page to try again.",
     away: (stop: string, minutes: string) => `${minutes} to ${stop}`,
+    /** Over the bars, and in each of their rows. */
+    became: "Inquiries that became contracts",
+    viewed: "Inquiries that led to a viewing",
+    of: (some: number, inquiries: number) => `${some} of ${inquiries}`,
+    costs: "Cost of one contract",
+    contractsFor: (contracts: number, cost: string) => `${cost} for ${contracts}`,
     allow: "Allow once",
     deny: "Deny",
-    denied: "Nothing was sent.",
-    again: "Start again from Monday",
-    agency: ["The agency's systems", "Through one MCP server"],
-    readyMade: ["Email and calendar", "Ready-made connectors"],
-    dashed: "Dashed: an idea, not built.",
-    note: "An idea, with example people. No AI runs here, and only the home search is real.",
+    denied: "OK, I won't.",
+    agency: ["One source of truth", "The agency's own MCP server"],
+    readyMade: ["Everyday tools", "Ready-made connectors"],
+    closed: "No access",
+    /** Beside what names clients: what Sales sees of it, and what managers do. */
+    own: "Own clients",
+    whose: "By colleague",
+    note: "An illustration of a complete setup. The people, homes and numbers are examples.",
   },
-  scenes: scenes(format),
+  teams,
+  scenes: (account: Team) => scenes(format, account === "management"),
+  sources,
   systems,
   points,
 });

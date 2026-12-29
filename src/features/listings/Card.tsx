@@ -51,9 +51,9 @@ export const Card = memo(function Card({ home, pinned }: { home: Summary; pinned
 });
 
 function CardView({ home, listing, pinned }: { home: Summary; listing: Listing; pinned: boolean }) {
-  const { catalogue, results, openHome, showOnMap, pin, tour, lang } = useSearch();
+  const { catalogue, results, openHome, showOnMap, pin, askStaff, tour, lang } = useSearch();
   const { words, names } = lang;
-  const { homes, format } = words;
+  const { brief, homes, format } = words;
   const no3D = useNo3D();
   const plan = useFloorPlan(listing);
   const { id } = home;
@@ -103,11 +103,10 @@ function CardView({ home, listing, pinned }: { home: Summary; listing: Listing; 
             <span>{homes.terms(home.key_money_months, home.deposit_months)}</span>
           </p>
           <div className="acts">
-            {no3D ? (
-              <button type="button" data-open={id} aria-label={homes.detailsOf(building)} onClick={() => openHome(id)}>
-                {homes.buttons.details}
-              </button>
-            ) : (
+            <button type="button" data-view={id} aria-label={brief.viewOf(building)} onClick={() => askStaff([id])}>
+              {brief.view(1)}
+            </button>
+            {!no3D && (
               <button type="button" data-tour={id} aria-label={homes.view3dOf(building)} onClick={(e) => tour(id, undefined, e.currentTarget)}>
                 <CubeIcon />
                 {homes.buttons.view3d}

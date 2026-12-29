@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://tokyo-rental-search.loganstapleton.dev/sitemap.xml
