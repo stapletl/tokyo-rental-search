@@ -10,8 +10,9 @@ These are settled. Ask before you change one.
 
 - **None of the 1,500 homes are real.** Call them "example homes" or "examples, not real listings", never "made up". In Japanese they are 架空. Keep "Sample data" and "Independent prototype" in the footer of every page, and what they mean on the About page. Do not add real listings, photos, names or logos from any real estate agency without its written permission. The staff page speaks of "a real estate agency" (不動産会社), not "rental agency", and names none.
 - Never put a key or token in code the browser gets, which is everything but `src/server/`, or in `public/`. The site needs none. The one for `compare-models` goes in `.env`.
-- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. That goes for the chat window on the staff page too: no brand name and no logo, and "Illustration" stays.
+- **Stay neutral about the model.** `MODEL` in `cloudflare.config.ts` is the only place that names one. Don't use settings that only some models take, such as a forced tool choice, and say "AI" on the page, not a brand. That goes for the chat window on the staff page too: no brand name and no logo, and "Illustration" stays. It does look like the Claude app for the desktop, on purpose.
 - **The model only turns a request into filters.** It does not see or pick homes: the engine does that, and the page has its own words for the rest. Nothing it writes is shown, with one exception: it names what no filter covers, and the page quotes that. The Worker cuts the quote out of the typed request (`uncovered.ts`), so it is always the person's own words, never the model's.
+- **People talk to clients, not the AI.** "Request a viewing" and "Ask our staff" lead to a person. Name what happens or say "our staff", never "agent": beside an AI search that sounds like another AI. The window shows what staff would get and says that nothing is sent. It asks for no contact details, as the homes are examples.
 - **Every typed search starts fresh.** The filters on the page are neither sent nor kept, so "same but cheaper" is not understood. Homes being compared do stay.
 - **`/api/ask` is not a message proxy.** The Worker owns the prompt, the tool and the model. Everything the browser sends is checked in `src/server/ask/request.ts`.
 - **Everything the page says is in `src/i18n/`, in both languages.** No words in components, `map.js`, `view3d.js` or CSS (`content` takes them from an attribute). A string missing in Japanese is a type error, and `japanese.spec.ts` looks for English left on `/ja`.
@@ -27,7 +28,7 @@ These are settled. Ask before you change one.
 | --- | --- |
 | `src/domain/engine/` | Search, scoring, rail routing and the tool definitions (`TOOLS`). No dependencies; runs in the browser, the Worker and Node |
 | `src/domain/plans/` | Floor plan templates, the SVG plan and the model behind the 3D view |
-| `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `data`. Beside the search: `staff`, `about`, and `site`, which is what all pages share |
+| `src/features/` | The page by feature: `search`, `listings`, `compare`, `map`, `viewer3d`, `assistant` (the browser's side of typed requests), `brief` (what staff would get), `data`. Beside the search: `staff`, `about`, and `site`, which is what all pages share |
 | `src/i18n/` | The words in `en/` and `ja/`, names for stations and buildings, the addresses of each language, and the currency |
 | `src/server/ask/` | The Worker's side: prompt, tool, loop, model, input checks, limits |
 | `src/routes/` | `/`, `/staff` and `/about` (made at build time), `/search` (made by the Worker), all four again under `/ja`, and `/api/ask` |
@@ -91,9 +92,13 @@ A filter set by hand is one reducer action and never needs a model. The filters 
 ## The staff and About pages
 
 - **Less is more on both.** Pictures and diagrams carry the idea, with no walls of text. Every line also has to be translated. Before adding one, take one out.
-- **The staff page (`/staff`) shows an idea:** an agency whose staff use only a chat app, connected to the agency's systems over MCP. One client's story in three chats, written by hand in `src/i18n/*/staff.ts` (`scenes`). No model runs.
-- **Only the home search in it is real.** `desk.ts` runs an MCP client and our server in the browser and searches for the client in the story (`emma.ts`). Nothing else may be marked "Real". The story names the homes that the search finds, so change both together: a test compares them.
-- Every chat ends with one action that a person allows or denies. Don't let the AI send by itself, decide on an applicant or explain a contract: by law the last needs a licensed specialist. Don't claim time or money saved, as nothing was measured.
+- **The staff page (`/staff`) shows an idea:** four teams of an agency (Sales, Listings, Marketing, Management) ask one source of truth from one chat app, over MCP. One chat each, written by hand in `src/i18n/*/staff.ts` (`scenes`). No model runs. What is planned next is in `docs/backlog.md`.
+- **It shows the complete setup, as the art of the possible.** Don't mark single parts as real, as an idea or as not built. One line under the window says that it is an illustration and that people, homes and numbers are examples, which has to stay.
+- **What the chats ask the homes does run.** `desk.ts` runs an MCP client and our server in the browser and makes the calls in `asks.ts`. The chats name the homes, facts and counts that come back, so change both together: a test compares them. All other calls are examples (`exchanges.ts`). Each call opens to show what was sent and what came back, so a new one needs its example.
+- **The window's sizes, colours and font are measured on a screenshot of the app** (`staff.css`): the system's own font, 14 px in the sidebar and 15 px in the chat. Only the dark theme was measured. The light one is worked out from it.
+- **The sales chat opens with a client's brief**, drawn by the same `Brief.tsx` as on the search page, whose window leads here. A test checks that it is what the search page would make of that request.
+- **The AI prepares, people talk to clients.** No chat writes to a client. Each ends with one action that a person allows or denies. Don't let the AI send by itself, decide on an applicant or explain a contract: by law the last needs a licensed specialist. Passports and payslips stay out. Don't claim time or money saved, as nothing was measured.
+- **`closed` in a scene is what that member of staff may not open.** No call in the chat may use it, which a test checks.
 - **The About page is one diagram that plays** (`Trace.tsx`): a search as a table, with a line of stops that runs into the map. `moments.ts` has the story and its timing, `usePlay.ts` starts it, and the page as built is its last picture, which is also what you get without scripts or motion.
 - **Its filters and the AI's slip are set by hand, its counts are real**, and the page says so. Every number and dot is what the engine finds (`found.ts`), and a tick stands only where the real check covers the whole wish (`overlooked.ts`). A test holds both to it. The filters are those of the start page's examples. "Quiet" and "near the water" are wishes there, as the model's prompt says, so from that step on the count is of good fits.
 - **`docs/about-look.md` has the rules for its look**, and what made the first sketch look generic. Read it before you change how the page looks.
@@ -144,7 +149,9 @@ The wheel at the top of every page (`Settings.tsx`) has the language, the curren
 - **The Worker hears that a visitor has gone only when it sends them something.** So `/api/ask` sends a space every second while the model works. Without it, Stop leaves the model running for 10 seconds or more.
 - **Cloudflare's models have no local copy.** The binding only works in `dev:ai` mode (`remoteBindings` in `vite.config.ts`). With it on everywhere, even a build would need a login.
 - **`overrides` in `package.json`** is there because `agents` asks for one exact version of the MCP SDK, for a part we don't use.
-- **The site's address is `SITE` in `src/i18n/locale.ts`**, for search engines and link previews. Change it there if the site moves.
+- **The site's address is `SITE` in `src/i18n/locale.ts`**, for search engines and link previews. `public/sitemap.xml` and `public/robots.txt` have it too, and the sitemap lists every page: a test compares them.
+- **Every search has the start page as its canonical address** (`__root.tsx`), or search engines would count each one as a page.
+- **On a small screen the header has one link beside the search**, "For Agencies" (`site.css`). The line under the site's name leads to About.
 - Types for the Worker come from the build, so run `npm run build` once before `npm run typecheck` in a fresh copy.
 
 ## Not tested

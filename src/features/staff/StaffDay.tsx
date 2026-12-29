@@ -1,21 +1,26 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Brief } from "~/features/brief/Brief.tsx";
 import type { Format } from "~/i18n/en/format.ts";
 import type { StaffWords } from "~/i18n/en/staff.ts";
+import { wordsIn } from "~/i18n/index.ts";
 import type { Locale } from "~/i18n/locale.ts";
 import { announce } from "~/ui/announce.ts";
 import { Drawing } from "~/ui/Drawing.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
-import type { Found } from "./desk.ts";
+import type { Call, Found } from "./desk.ts";
+import { exchanges } from "./exchanges.ts";
 import { Glyph } from "./Glyph.tsx";
-import { AGENCY, type Item, READY_MADE, type Scene, type System } from "./scenes.ts";
+import { AGENCY, INQUIRIES, type Item, READY_MADE, type Scene, type Source, type System } from "./scenes.ts";
 
-/** The real search behind the first scene, made once in the browser. */
-function useSearchResult(locale: Locale): Found | "waiting" | "failed" {
+const MENU = ["plus", "search", "projects", "library", "plugins", "more"] as const;
+
+/** What the homes answer in the chats, asked for once in the browser. */
+function useAnswers(locale: Locale): Found | "waiting" | "failed" {
   const [found, setFound] = useState<Found | "waiting" | "failed">("waiting");
   useEffect(() => {
     let here = true;
     import("./desk.ts")
-      .then(({ runSearch }) => runSearch(locale))
+      .then(({ askHomes }) => askHomes(locale))
       .then(
         (result) => here && setFound(result),
         (error) => {
@@ -33,13 +38,13 @@ function useSearchResult(locale: Locale): Found | "waiting" | "failed" {
 /** When something appears, counted in steps from the start of the scene. */
 const at = (step: number) => ({ "--step": step }) as CSSProperties;
 
-/** One client's story in a chat app, and beside it what the AI reaches over MCP. */
+/** A chat for each team in one chat app, and beside it what the AI reaches over MCP. */
 export function StaffDay({ words, locale, format }: { words: StaffWords; locale: Locale; format: Format }) {
   const { scenes, day } = words;
   const [now, setNow] = useState(0);
-  /** What the visitor answered in this scene. */
+  /** What the visitor answered in this chat. */
   const [allowed, setAllowed] = useState<boolean>();
-  const found = useSearchResult(locale);
+  const found = useAnswers(locale);
   const frame = useRef<HTMLDivElement>(null);
   const scene = scenes[now];
   const next = (now + 1) % scenes.length;
@@ -47,7 +52,7 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
   function open(to: number) {
     setNow(to);
     setAllowed(undefined);
-    announce(scenes[to].name);
+    announce(`${scenes[to].team}: ${scenes[to].name}`);
     // The message box is at the bottom, and the new chat begins at the top.
     if (frame.current && frame.current.getBoundingClientRect().top < 0) frame.current.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }
@@ -57,29 +62,52 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
       <div className="stage">
         <div className="chatapp" ref={frame}>
           <div className="side">
-            <i className="lights" aria-hidden="true" />
-            <b className="appname">{day.app}</b>
-            <p className="menu" aria-hidden="true">
-              <Glyph name="plus" /> {day.newChat}
+            <p className="titlebar" aria-hidden="true">
+              <i className="lights" />
+              <Glyph name="sidebar" />
+              <Glyph name="back" />
+              <Glyph name="forward" />
+              <span className="modes">
+                <Glyph name="chats" />
+                <Glyph name="code" />
+              </span>
             </p>
-            <small id="recents">{day.recents}</small>
+            <ul className="menu" aria-hidden="true">
+              {MENU.map((name) => (
+                <li key={name}>
+                  <Glyph name={name} /> {day.menu[name]}
+                </li>
+              ))}
+            </ul>
+            <small id="teams">
+              {day.teams} <Glyph name="down" />
+            </small>
+            {/* Each team is a project, with its chat in it. */}
             {/* biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out as a row everywhere */}
-            <div role="group" aria-labelledby="recents">
-              {scenes.map(({ day: when, name }, i) => (
-                <button key={name} type="button" data-scene={i} aria-pressed={i === now} onClick={() => open(i)}>
-                  <small>{when}</small> {name}
+            <div role="group" aria-labelledby="teams">
+              {scenes.map(({ id, team, name }, i) => (
+                <button key={id} type="button" data-scene={i} aria-pressed={i === now} onClick={() => open(i)}>
+                  <b>
+                    <Glyph name="projects" /> {team}
+                  </b>
+                  <span>
+                    {name} <Glyph name="more" />
+                  </span>
                 </button>
               ))}
             </div>
             <p className="user" aria-hidden="true">
-              <i>{day.user[0]}</i> {day.user}
+              <i>{scene.user[0]}</i> {scene.user} <small>· {scene.team}</small> <Glyph name="down" /> <Glyph name="devices" />
             </p>
           </div>
           <div className="pane">
             <p className="chatname">
-              <b>{scene.name}</b> <span>{day.picture}</span>
+              <b>{scene.name}</b> <Glyph name="more" /> <span className="picture">{day.picture}</span>
+              <span className="actions" aria-hidden="true">
+                <Glyph name="share" /> {day.share} <Glyph name="list" /> <Glyph name="panel" />
+              </span>
             </p>
-            <Chat key={now} scene={scene} words={words} format={format} found={found}>
+            <Chat key={now} scene={scene} words={words} locale={locale} format={format} found={found}>
               {allowed === undefined ? (
                 <div className="approval">
                   <b>{scene.approve.title}</b>
@@ -110,14 +138,18 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
                 </p>
               )}
             </Chat>
-            {/* The next thing to ask is ready in the message box, so sending it goes on with the story. */}
+            {/* What the next team asks is ready in the message box, so sending it goes on to their chat. */}
             <button type="button" className="composer" data-next onClick={() => open(next)}>
-              <span>{next ? scenes[next].ask : day.again}</span>
               <Glyph name="plus" />
+              <span>{day.next(scenes[next].team, scenes[next].ask)}</span>
+              <Glyph name="mic" />
               <i>
                 <Glyph name="send" />
               </i>
             </button>
+            <p className="under" aria-hidden="true">
+              {day.mistakes} <b>{day.model}</b>
+            </p>
           </div>
         </div>
         <Reach key={now} scene={scene} words={words} allowed={allowed} />
@@ -130,41 +162,36 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
 interface ChatProps {
   scene: Scene;
   words: StaffWords;
+  locale: Locale;
   format: Format;
   found: Found | "waiting" | "failed";
   children: React.ReactNode;
 }
-function Chat({ scene, words, format, found, children }: ChatProps) {
-  const { ask, email, calls, say, shows, letter } = scene;
+function Chat({ scene, words, locale, format, found, children }: ChatProps) {
+  const { ask, brief, calls, say, shows, draft } = scene;
   const real = typeof found === "object" ? found : undefined;
+  const opened = real && exchanges(scene, real);
   return (
     <div className="chat">
       <div className="ask">
-        {email && (
-          <p>
-            <Glyph name="email" /> {email}
-          </p>
-        )}
+        {brief && <Brief facts={brief} words={wordsIn(locale).brief} />}
         <p>{ask}</p>
       </div>
       <details className="calls turn" style={at(1)}>
         <summary>
-          {words.day.used(calls.length)}
-          {calls.map(([tool, , system]) => (
-            <Glyph key={tool} name={system} />
-          ))}
+          {words.day.used(calls.length)} <Glyph name="forward" />
         </summary>
         <ul>
           {calls.map(([tool, what, system]) => (
             <li key={tool}>
-              {what} <code>{tool}</code>
-              {system === "homes" && (
-                <>
-                  {" "}
-                  <em className="real">{words.day.real}</em>
-                  {real && <pre>{JSON.stringify({ sent: real.sent, received: real.received }, null, 2)}</pre>}
-                </>
-              )}
+              <details>
+                <summary>
+                  <Glyph name={system} /> {what} <Glyph name="forward" />
+                </summary>
+                {opened?.[tool].map((call) => (
+                  <Exchange key={JSON.stringify(call.sent)} call={call} day={words.day} />
+                ))}
+              </details>
             </li>
           ))}
         </ul>
@@ -173,18 +200,22 @@ function Chat({ scene, words, format, found, children }: ChatProps) {
         {say}
       </p>
       <div className="turn" style={at(4)}>
-        {shows !== "homes" ? (
+        {Array.isArray(shows) ? (
           <List items={shows} />
+        ) : typeof shows === "object" ? (
+          <Sources {...shows} day={words.day} />
         ) : real ? (
           <Homes {...real} words={words} format={format} />
         ) : (
           <p className="s">{found === "failed" ? words.day.failed : words.day.loading}</p>
         )}
       </div>
-      <div className="letter turn" style={at(6)}>
-        <small>{letter.to}</small>
-        <p lang={letter.lang}>{letter.text}</p>
-      </div>
+      {draft && (
+        <div className="letter turn" style={at(6)}>
+          <small>{draft.to}</small>
+          <p lang={draft.lang}>{draft.text}</p>
+        </div>
+      )}
       <div className="turn" style={at(7)}>
         {children}
       </div>
@@ -192,8 +223,23 @@ function Chat({ scene, words, format, found, children }: ChatProps) {
   );
 }
 
+/** One call, as it was sent and answered. */
+const Exchange = ({ call: { sent, received }, day }: { call: Call; day: StaffWords["day"] }) => (
+  <dl>
+    <dt>{day.sent}</dt>
+    <dd>
+      <pre>{JSON.stringify(sent, null, 2)}</pre>
+    </dd>
+    <dt>{day.received}</dt>
+    <dd>
+      <pre>{JSON.stringify(received, null, 2)}</pre>
+    </dd>
+  </dl>
+);
+
 /** The homes that the real search found for the client in the story, with their floor plans. */
-function Homes({ received: { results }, lang: { names }, plans, textures, words, format }: Found & { words: StaffWords; format: Format }) {
+function Homes({ calls, lang: { names }, plans, textures, words, format }: Found & { words: StaffWords; format: Format }) {
+  const { results } = calls.sales[0].received;
   return (
     <>
       <Drawing className="defs" html={textures} />
@@ -213,25 +259,45 @@ function Homes({ received: { results }, lang: { names }, plans, textures, words,
 
 const List = ({ items }: { items: Item[] }) => (
   <ul className="list">
-    {items.map(({ at: time, title, note, state }) => (
-      <li key={title} className={state}>
-        {time ? <time>{time}</time> : !state && <Glyph name="yes" />}
-        {state === "open" && <i aria-hidden="true">!</i>}
+    {items.map(({ title, note, open }) => (
+      <li key={title}>
+        {open ? <i aria-hidden="true">!</i> : <Glyph name="yes" />}
         <b>{title}</b> {note && <small>{note}</small>}
       </li>
     ))}
   </ul>
 );
 
-/** What the AI reaches: the agency's own MCP server, and connectors that exist already. What a scene uses lights up as it is called. */
-function Reach({ scene: { calls, approve }, words: { day, systems }, allowed }: { scene: Scene; words: StaffWords; allowed?: boolean }) {
+/** For each source, how many of its inquiries became contracts. The longest bar fills its row. */
+function Sources({ sources, day }: { sources: Record<Source, string>; day: StaffWords["day"] }) {
+  const share = (source: Source) => INQUIRIES[source].contracts / INQUIRIES[source].inquiries;
+  const names = Object.keys(INQUIRIES) as Source[];
+  const most = Math.max(...names.map(share));
+  return (
+    <figure className="sources">
+      <figcaption>{day.became}</figcaption>
+      <ul>
+        {names.map((source) => (
+          <li key={source}>
+            <b>{sources[source]}</b> <small>{day.of(INQUIRIES[source].contracts, INQUIRIES[source].inquiries)}</small> <strong>{Math.round(share(source) * 100)}%</strong>
+            <i style={{ "--share": share(source) / most } as CSSProperties} />
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+/** What the AI reaches: the agency's own MCP server, and connectors that exist already. What a chat uses lights up as it is called. */
+function Reach({ scene: { calls, closed, approve }, words: { day, systems }, allowed }: { scene: Scene; words: StaffWords; allowed?: boolean }) {
   const list = (names: readonly System[]) => (
     <ul>
       {names.map((system) => {
         const on = calls.some(([, , used]) => used === system) || (allowed && approve.system === system);
         return (
-          <li key={system} className={on ? "on" : undefined} style={at(1)}>
-            <Glyph name={system} /> {systems[system]} {system === "homes" && <em className="real">{day.real}</em>}
+          <li key={system} className={closed.includes(system) ? "closed" : on ? "on" : undefined} style={at(1)}>
+            <Glyph name={closed.includes(system) ? "lock" : system} /> {systems[system]}
+            {closed.includes(system) && <small>{day.closed}</small>}
           </li>
         );
       })}
@@ -253,7 +319,6 @@ function Reach({ scene: { calls, approve }, words: { day, systems }, allowed }: 
           <small>{day.readyMade[1]}</small>
           {list(READY_MADE)}
         </div>
-        <p className="s">{day.dashed}</p>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { AskStaff } from "~/features/brief/BriefDialog.tsx";
 import { without } from "./filters.ts";
 import { useSearch } from "./SearchContext.tsx";
 import { useKeptFocus } from "./useKeptFocus.ts";
@@ -44,6 +45,7 @@ export function Loosen() {
               </button>
             )}
           </div>
+          {!passed && <AskStaff />}
         </>
       )}
     </div>

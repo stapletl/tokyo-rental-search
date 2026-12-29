@@ -7,7 +7,7 @@ export const site = {
   staff: {
     link: "For Agencies",
     title: "How a real estate agency could work from one chat app | Tokyo Rental Search demo",
-    description: "An idea for a real estate agency: staff work from one chat app, connected to the agency's systems over MCP. The people and homes are examples, not real ones.",
+    description: "How the teams of a real estate agency could work from one chat app, connected to all of its systems over MCP. The people and homes are examples, not real ones.",
   },
   about: {
     link: "About",

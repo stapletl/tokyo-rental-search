@@ -22,9 +22,33 @@ for (const [address, title, picture] of [
     expect(await page.locator("img").evaluate((e: HTMLImageElement) => [e.naturalWidth, e.naturalHeight].map(String))).toEqual([tag("og:image:width"), tag("og:image:height")]);
   });
 
+test("search engines are told one address for each page, however it is searched", async ({ request }) => {
+  const site = "https://tokyo-rental-search.loganstapleton.dev";
+  for (const [address, canonical] of [
+    ["/", "/"],
+    [searchFor({ pet: "cat" }), "/"],
+    ["/ja/search?pet=cat", "/ja"],
+    ["/ja/staff", "/ja/staff"],
+  ]) {
+    const html = await (await request.get(address)).text();
+    expect(html.match(/<link rel="canonical" href="([^"]*)"/)?.[1]).toBe(site + canonical);
+  }
+  expect(await (await request.get("/robots.txt")).text()).toContain(`${site}/sitemap.xml`);
+  expect((await request.get("/sitemap.xml")).ok()).toBe(true);
+});
+
 for (const size of [LAPTOP, PHONE])
   test.describe(named(size), () => {
     test.use(onDevice(size));
+
+    test("the page for agencies can be reached from the top of the search", async ({ page }) => {
+      for (const address of ["/", searchFor({ pet: "cat" }), "/ja"]) {
+        await page.goto(address);
+        await expect(page.locator("nav .links .staff")).toBeInViewport();
+      }
+      await press(page.locator("nav .links .staff"), size);
+      await expect(page).toHaveURL(/\/ja\/staff$/);
+    });
 
     test("every page says who built it, and leads to who that is", async ({ page }) => {
       for (const address of ["/", searchFor({ pet: "cat" }), "/staff", "/about", "/ja"]) {
@@ -45,22 +69,40 @@ for (const size of [LAPTOP, PHONE])
       await expect(page.locator("#maker")).toContainText("Logan Stapleton");
     });
 
-    test("the staff page runs a real search, asks before it sends and goes on with the story", async ({ page }) => {
+    test("the staff page asks the homes for real, asks a person before it acts and goes on to the next team", async ({ page }) => {
       await page.goto("/staff");
       const app = page.locator(".chatapp");
       await expect(app.locator(".found svg")).toHaveCount(3);
-      await press(app.locator(".calls summary"), size);
-      await expect(app.locator(".calls pre")).toContainText('"search_listings"');
+      // Every call can be opened, the last one too.
+      await press(app.locator(".calls > summary"), size);
+      for (const [i, tool] of ["get_request", "search_listings", "check_availability", "find_free_times"].entries()) {
+        const call = app.locator(".calls li").nth(i);
+        await press(call.locator("summary"), size);
+        await expect(call.locator("pre").first()).toContainText(tool);
+        await expect(call.locator("pre").last()).toBeVisible();
+      }
+      await expect(app.locator(".brief")).toContainText("a gym nearby");
       await noSidewaysScroll(page);
       await press(app.locator(".no"), size);
-      await expect(app.locator(".done")).toHaveText("Nothing was sent.");
+      await expect(app.locator(".done")).toHaveText("OK, I won't.");
 
       await press(app.locator("[data-next]"), size);
-      await expect(app.locator(".list .gone")).toContainText("Drifting Cloud Gardens");
+      await expect(app.locator(".chatname")).toContainText("Put a new home online");
       await expect(app).toBeInViewport();
+      await expect(page.locator(".servers .closed")).toHaveText([/Requests\s*No access/, /Contracts\s*No access/]);
       await press(app.locator(".yes"), size);
-      await expect(app.locator(".done")).toHaveText("Both viewings are requested.");
+      await expect(app.locator(".done")).toHaveText("Online in both languages.");
+
+      await press(app.locator("[data-next]"), size);
+      await expect(app.locator(".list")).toContainText("11 homes");
+      await press(app.locator("[data-next]"), size);
+      await expect(app.locator(".sources li")).toHaveCount(4);
+      // The longest bar fills its row, and the others are as long as their share.
+      const bars = await app.locator(".sources i").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width));
+      expect(bars.map((width) => Math.round((width / bars[0]) * 30))).toEqual([30, 20, 10, 8]);
       await noSidewaysScroll(page);
+      await press(app.locator("[data-next]"), size);
+      await expect(app.locator(".found svg")).toHaveCount(3);
     });
 
     test("the About page plays a search: the check catches what the AI forgot, and without it wrong homes stay", async ({ page }) => {
@@ -120,7 +162,7 @@ for (const size of [LAPTOP, PHONE])
       }
       await noSidewaysScroll(page);
       await press(page.locator("footer a[href='/ja/staff']"), size);
-      for (const scene of [0, 1, 2]) {
+      for (const scene of [0, 1, 2, 3]) {
         await press(page.locator(`[data-scene='${scene}']`), size);
         await expect(page.locator(".approval")).toBeVisible();
         expect(await leftoverEnglish(page)).toEqual([]);
@@ -128,6 +170,6 @@ for (const size of [LAPTOP, PHONE])
       await noSidewaysScroll(page);
       await switchLanguage(page, size);
       await expect(page).toHaveURL(/\/staff$/);
-      await expect(page.locator("h1")).toHaveText(/^From inquiry to application/);
+      await expect(page.locator("h1")).toHaveText(/^One source of truth/);
     });
   });

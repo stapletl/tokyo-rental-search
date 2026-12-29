@@ -109,6 +109,10 @@ test.describe("typed searches", () => {
     await ask(page, 'a sauna {"not_covered":["sauna"]}');
     await expect(page.locator(say)).toHaveText(/^We can't filter by “sauna”\. Try something else/);
     await expect(count(page)).toHaveText(before);
+    // Staff would get the question alone. The filters on the page are still those of the search before.
+    await page.locator("#reply [data-ask]").click();
+    await expect(page.locator("#brief")).toContainText("a sauna");
+    await expect(page.locator("#brief dt")).toHaveCount(1);
   });
 
   test("a visitor who has used up their searches is told so, and the examples still work", async ({ page }) => {

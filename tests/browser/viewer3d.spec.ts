@@ -510,11 +510,7 @@ test.describe("when it can't load", () => {
     await expect(page.locator("#s-body figure")).toHaveCount(1);
     await expect(page.locator("#s-body .go3")).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await expect(
-      cards(page)
-        .first()
-        .getByRole("button", { name: /^Details of/ }),
-    ).toBeVisible();
+    await expect(cards(page).first().locator("[data-view]")).toBeVisible();
     await expect(page.locator("[data-tour]")).toHaveCount(0);
   });
 });

@@ -102,8 +102,7 @@ export const homes = ({ exact, price }: Format): Words["homes"] => ({
   lines: (station, lines) => `${eki(station)}の路線：${lines.join("、")}`,
   sentences: (list) => list.map((s) => `${s}。`).join(""),
 
-  buttons: { details: "詳細", view3d: "3Dで見る", compare: "比較", comparing: "比較中", map: "地図で見る" },
-  detailsOf: (building) => `${building}の詳細`,
+  buttons: { view3d: "3Dで見る", compare: "比較", comparing: "比較中", map: "地図で見る" },
   view3dOf: (building) => `${building}を3Dで見る`,
   compareOf: (building, on) => `${building}を${on ? "比較中" : "比較に追加"}`,
   mapOf: (building) => `${building}を地図で見る`,

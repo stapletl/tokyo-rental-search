@@ -17,6 +17,7 @@ An independent prototype. All 1,500 homes are examples, not real listings. Built
 - **Real geography.** Travel times to any station, a map shaded by travel time or price, and any area you draw on it.
 - **Floor plans and 3D.** Every home has a furnished 3D model, built in your browser from its floor plan.
 - **Compare and share.** Up to four homes side by side, with move-in costs. A link reopens a search or a shortlist.
+- **Leads to a person.** Request a viewing, or ask staff when nothing matches. It shows what they would get, so that nobody has to say it twice. Nothing is sent.
 - **English and Japanese,** yen or dollars, light or dark.
 
 ![A two-story home in the 3D view, with furniture, room names and a parked car](docs/pictures/3d.webp)
@@ -33,9 +34,9 @@ It is React on TanStack Start, on one Cloudflare Worker, with MapLibre for the m
 
 ## For AI apps
 
-The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency that works from one chat app. It is an idea, and only its home search is real.
+The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency whose sales, listings, marketing and management teams all ask one source of truth. The AI prepares the work, and people talk to clients. The page is an illustration of the complete setup. [What comes next](docs/backlog.md#next-for-the-agencies-page) is in the backlog.
 
-![An illustration of a chat app that finds three homes for a client, drafts a reply, and asks before it is sent](docs/pictures/agency.webp)
+![An illustration of a chat app that reads what a client is looking for, finds three homes and asks before it keeps time free for viewings](docs/pictures/agency.webp)
 
 To use the server yourself, see [mcp/README.md](mcp/README.md).
 

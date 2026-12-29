@@ -189,6 +189,17 @@ dialog::backdrop {
 #compare .dfoot {
   justify-content: end;
 }
+#compare .plain {
+  flex: none;
+  padding: 0 16px;
+}
+a.go2 {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 99px;
+  text-decoration: none;
+}
 .go2 {
   border: 0;
   background: var(--fired);

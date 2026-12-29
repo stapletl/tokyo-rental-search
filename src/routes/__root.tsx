@@ -3,7 +3,7 @@ import latin from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { MAKER } from "~/features/site/Maker.tsx";
 import { wordsIn } from "~/i18n/index.ts";
-import { LOCALES, pageAt, pagePath, SITE, startPath } from "~/i18n/locale.ts";
+import { LOCALES, type Locale, pageAt, pagePath, SITE, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
 import { SET_THEME } from "~/ui/theme.ts";
 import "~/styles/index.css";
@@ -41,6 +41,7 @@ function Root() {
   const name = useRouterState({ select: (s) => pageAt(s.location.pathname) });
   const { page, site } = wordsIn(locale);
   const { title, description } = name ? site[name] : page;
+  const addressIn = (other: Locale) => SITE + (name ? pagePath(name, other) : startPath(other));
   return (
     // The script in the head may have put the chosen theme on it, which the server knows nothing of.
     <html lang={locale} suppressHydrationWarning>
@@ -48,9 +49,12 @@ function Root() {
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="author" content={MAKER.name} />
+        {/* For search engines: one address for each page, so that they don't list every search on its own, and the same page in each language */}
+        <link rel="canonical" href={addressIn(locale)} />
         {LOCALES.map((other) => (
-          <link key={other} rel="alternate" hrefLang={other} href={SITE + (name ? pagePath(name, other) : startPath(other))} />
+          <link key={other} rel="alternate" hrefLang={other} href={addressIn(other)} />
         ))}
+        <link rel="alternate" hrefLang="x-default" href={addressIn("en")} />
         {/* What chat apps show with a link. There is no og:url: it would send every shared search to the start page. */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={page.brand} />

@@ -276,6 +276,13 @@ body:has(#tray:not([hidden])) .homes button {
   gap: 8px;
   padding-top: 6px;
 }
+/* On a card the request has a row to itself: the four don't fit beside each other. */
+.foot .acts {
+  flex-wrap: wrap;
+}
+.foot [data-view] {
+  flex-basis: 100%;
+}
 .acts button,
 .plain {
   flex: 1;
@@ -294,6 +301,15 @@ body:has(#tray:not([hidden])) .homes button {
   padding: 0;
   display: grid;
   place-items: center;
+}
+.acts [data-view] {
+  background: var(--fired);
+  color: #fff;
+  border-color: var(--fired);
+}
+.acts [data-view]:hover {
+  background: #a83800;
+  border-color: #a83800;
 }
 .acts [aria-pressed="true"] {
   background: var(--ink);

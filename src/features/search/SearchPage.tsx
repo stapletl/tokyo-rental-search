@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import { useAssistant } from "~/features/assistant/useAssistant.ts";
+import { BriefDialog } from "~/features/brief/BriefDialog.tsx";
 import { CompareDialog } from "~/features/compare/CompareDialog.tsx";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { DetailsDialog } from "~/features/listings/Details.tsx";
@@ -47,6 +48,8 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
   const results = useMemo(() => resultsOf(catalogue, { args, limit, everything }, lang), [catalogue, lang, args, limit, everything]);
   const [open, setOpen] = useState<Window>(null);
   const [details, setDetails] = useState<string | null>(null);
+  /** The homes that someone wants to view, none for a question to staff. It opens over the details and the comparison. */
+  const [toView, setToView] = useState<string[] | null>(null);
   const map = useRef<MapControls | null>(null);
 
   useAddress(engine, lang, state, dispatch);
@@ -106,6 +109,7 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
     openHome,
     openFilters: (field) => setOpen({ name: "filters", field }),
     openCompare: () => setOpen({ name: "compare" }),
+    askStaff: setToView,
     showOnMap(id) {
       setDetails(null);
       map.current?.show(id);
@@ -160,6 +164,7 @@ export function SearchPage({ catalogue, locale, start, shared }: { catalogue: Ca
             }}
           />
           <CompareDialog open={open?.name === "compare"} onClose={() => setOpen(null)} />
+          <BriefDialog homes={toView} onClose={() => setToView(null)} />
           <FloorTextures />
         </div>
       </ViewerContext.Provider>

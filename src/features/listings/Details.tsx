@@ -4,6 +4,7 @@ import { wishName } from "~/features/search/filters.ts";
 import { waysTo } from "~/features/search/results.ts";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import { Dialog } from "~/ui/Dialog.tsx";
+import { PinIcon } from "~/ui/icons.tsx";
 import { FitBadge, Missing, Reasons, Tags } from "./Card.tsx";
 import { furnitureNote, hasFeature, isHouse, layoutName, reasonsFor, tagsOf } from "./describe.ts";
 import { Gallery } from "./Gallery.tsx";
@@ -102,7 +103,7 @@ function MoveInCost({ total, parts }: MoveIn) {
 }
 
 function Home({ id }: { id: string }) {
-  const { catalogue, state, results, pin, showOnMap, lang } = useSearch();
+  const { catalogue, results, lang } = useSearch();
   const { words, names } = lang;
   const { homes, format } = words;
   const { engine } = catalogue;
@@ -110,10 +111,8 @@ function Home({ id }: { id: string }) {
   const home = catalogue.home(id);
   const facts = engine.get({ id });
   const summary = engine.summary(home, args.commute_to, args, results.fitOf(home));
-  const building = names.building(home.building);
   const [before, station, after] = homes.address(names.address(home.ward), home.walk_minutes, names.station(home.station));
   const meaning = homes.layoutMeaning(home.layout);
-  const pinned = state.pinned.includes(id);
   const house = isHouse(home.home_type);
   const others = home.features.filter((f) => f !== "elevator" && f !== "separate bath and toilet");
   // Good things first, whatever they are.
@@ -180,16 +179,29 @@ function Home({ id }: { id: string }) {
           ])}
         </p>
         <p className="s">{homes.sample(id)}</p>
-        <div className="acts">
-          <button type="button" data-pin={id} aria-pressed={pinned} aria-label={homes.compareOf(building, pinned)} onClick={() => pin(id)}>
-            {pinned ? homes.buttons.comparing : homes.buttons.compare}
-          </button>
-          <button type="button" data-map={id} aria-label={homes.mapOf(building)} title={homes.buttons.map} onClick={() => showOnMap(id)}>
-            {homes.buttons.map}
-          </button>
-        </div>
       </div>
     </article>
+  );
+}
+
+/** What can be done with the home. It stays on screen while the rest scrolls. */
+function Actions({ id }: { id: string }) {
+  const { catalogue, state, pin, askStaff, showOnMap, lang } = useSearch();
+  const { brief, homes } = lang.words;
+  const building = lang.names.building(catalogue.home(id).building);
+  const pinned = state.pinned.includes(id);
+  return (
+    <div className="dfoot acts">
+      <button type="button" className="icon" data-map={id} aria-label={homes.mapOf(building)} title={homes.buttons.map} onClick={() => showOnMap(id)}>
+        <PinIcon />
+      </button>
+      <button type="button" data-pin={id} aria-pressed={pinned} aria-label={homes.compareOf(building, pinned)} onClick={() => pin(id)}>
+        {pinned ? homes.buttons.comparing : homes.buttons.compare}
+      </button>
+      <button type="button" data-view={id} aria-label={brief.viewOf(building)} onClick={() => askStaff([id])}>
+        {brief.view(1)}
+      </button>
+    </div>
   );
 }
 
@@ -213,6 +225,7 @@ export function DetailsDialog({ id, onClose }: { id: string | null; onClose(): v
       <div className="scroll" id="s-body" ref={body}>
         {id && <Home key={id} id={id} />}
       </div>
+      {id && <Actions id={id} />}
     </Dialog>
   );
 }

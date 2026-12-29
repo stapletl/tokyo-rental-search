@@ -6,6 +6,36 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+/* What can be done with the home stays below it, and what matters most is the widest. */
+#sheet .dfoot {
+  gap: 8px;
+}
+#sheet .dfoot button {
+  flex: 0 1 auto;
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+#sheet .dfoot .icon {
+  flex: 0 0 44px;
+  margin-inline-start: auto;
+  padding: 0;
+}
+@media (max-width: 560px) {
+  #sheet .dfoot {
+    padding: 10px 12px;
+  }
+  #sheet .dfoot button {
+    padding-inline: 12px;
+  }
+  #sheet .dfoot [data-view] {
+    flex-grow: 1;
+  }
+}
+@media (max-width: 360px) {
+  #sheet .dfoot button {
+    font-size: 14px;
+  }
+}
 #sheet article {
   border: 0;
   border-radius: 0;
@@ -31,14 +61,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: var(--ink);
-  color: var(--card);
-  border-color: var(--ink);
   white-space: nowrap;
-}
-.acts [data-tour]:hover {
-  border-color: var(--ink);
-  opacity: 0.88;
 }
 .acts [data-tour] svg {
   width: 18px;

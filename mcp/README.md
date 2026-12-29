@@ -80,7 +80,7 @@ These are estimates, not measurements. Counts of real bars, cafes and parks woul
 ## Files
 
 - `src/domain/engine/`: all the search and rail routing, with no dependencies. The web app runs the same code.
-- `mcp/rentals.ts`: the server itself, a thin layer over the engine. The staff page of the web app (`/staff`) runs it too, in the browser, for the one part of its story that is real: the search.
+- `mcp/rentals.ts`: the server itself, a thin layer over the engine. The staff page of the web app (`/staff`) runs it too, in the browser, for the one part of its chats that is real: what they ask the homes.
 - `mcp/server.ts`: runs it over stdio.
 - `tests/mcp.test.js`: starts the real server and checks it as an MCP client.
 - `scripts/listings/generate.js`: writes `data/listings.json` and `data/region.json`. The same seed gives the same homes.

@@ -12,7 +12,7 @@ const SIZES: Size[] = [
 const measure = () =>
   [...document.querySelectorAll("#list article")].map((card) => {
     const top = card.getBoundingClientRect().top;
-    const button = card.querySelector(".acts [data-tour]")?.getBoundingClientRect();
+    const button = card.querySelector(".acts [data-view]")?.getBoundingClientRect();
     return { height: Math.round(card.getBoundingClientRect().height), button: Math.round((button?.top ?? 0) - top) };
   });
 

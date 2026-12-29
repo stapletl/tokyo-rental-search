@@ -73,6 +73,11 @@ for (const size of [LAPTOP, PHONE])
       await press(cards(page).first().locator(".yen"), size);
       await expect(page.locator("#s-body")).toContainText("Key money");
       expect(await leftoverYen(page)).toEqual([]);
+      await press(page.locator("#sheet .dfoot [data-view]"), size);
+      await expect(page.locator("#brief")).toContainText("Up to $926/month");
+      expect(await leftoverYen(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#brief")).toBeHidden();
       await page.keyboard.press("Escape");
 
       // Round dollars to choose from. The address stays in yen, so that a link means the same to everyone.
