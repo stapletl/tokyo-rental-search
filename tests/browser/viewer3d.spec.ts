@@ -1,7 +1,7 @@
 // The 3D view. Drawn without a graphics card, so these are the slow ones: npx playwright test --project 3d
 import type { Locator } from "@playwright/test";
 import listings from "../../data/listings.json" with { type: "json" };
-import { cards, expect, fingers, LAPTOP, leftoverEnglish, named, open, PHONE, press, type Size, searchFor, test, onDevice as withScreen } from "./page.ts";
+import { cards, expect, fingers, LAPTOP, leftoverEnglish, named, noSidewaysScroll, open, PHONE, press, type Size, searchFor, test, onDevice as withScreen } from "./page.ts";
 
 test.use({ draws3D: true });
 /** The same layout with fewer pixels, because each one is drawn without a graphics card. */
@@ -27,6 +27,14 @@ const pose = (page: Page): Promise<Pose> =>
 const inView = (page: Page) => page.locator("#tour.on").waitFor({ timeout: 40_000 });
 const pressed = (at: Locator) => expect(at).toHaveAttribute("aria-pressed", "true");
 const photos = (page: Page) => page.locator("#s-body figure canvas");
+const thumbs = (page: Page) => page.locator("#s-body .thumbs button");
+/** The small picture of a photo, by its name: a compass direction, or a floor and one of its rooms. */
+const thumb = (page: Page, k: string) => page.locator(`#s-body .thumbs [data-k="${k}"]`);
+/** Waits until every small picture but the floor plan has its photo. */
+const allPhotos = async (page: Page) => {
+  await thumbs(page).first().waitFor();
+  await expect(photos(page)).toHaveCount((await thumbs(page).count()) - 1, { timeout: 60_000 });
+};
 /** Homes with more than one floor, and a flat. */
 const [TWO_FLOORS, THREE_FLOORS, FLAT] = ["TR-1330", "TR-1378", "TR-1007"];
 
@@ -66,7 +74,8 @@ for (const size of [LAPTOP, PHONE])
 
       await press(page.locator("[data-do=details]"), size);
       await expect(page.locator("#sheet")).toBeVisible();
-      await expect.poll(() => photos(page).count(), { timeout: 40_000 }).toBeGreaterThanOrEqual(4);
+      await allPhotos(page);
+      expect(await photos(page).count()).toBeGreaterThanOrEqual(6);
       // Real pictures have many colours.
       const colours = await photos(page).evaluateAll((all) =>
         (all as HTMLCanvasElement[]).map((c) => {
@@ -77,7 +86,7 @@ for (const size of [LAPTOP, PHONE])
         }),
       );
       expect(Math.min(...colours)).toBeGreaterThan(12);
-      await press(page.locator("#s-body [data-at='2']"), size);
+      await press(thumb(page, "e"), size);
       await expect(page.locator("#s-body .cap")).toHaveText("From the east");
       await press(page.locator("#s-body .go3"), size);
       await inView(page);
@@ -93,7 +102,7 @@ for (const size of [LAPTOP, PHONE])
     test("the pictures of a home keep their shape", async ({ page }) => {
       await open(page);
       await press(cards(page).first().locator(".shot"), size);
-      await expect.poll(() => photos(page).count(), { timeout: 40_000 }).toBeGreaterThan(0);
+      await allPhotos(page);
       const shown = await page.evaluate(() => {
         const box = (e: Element | null) => (e as Element).getBoundingClientRect();
         const shape = ({ width, height }: { width: number; height: number }) => width / height;
@@ -114,9 +123,8 @@ for (const size of [LAPTOP, PHONE])
       const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
       await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
       await press(page.locator(`[data-home=${FLAT}] .shot`), size);
-      const small = page.locator("#s-body .thumbs button");
-      await expect(small.locator("span")).toHaveText(["Plan", "North", "Northeast", "South", "Southwest"]);
-      await press(small.nth(4), size);
+      await expect(thumbs(page).locator("span")).toHaveText(["Plan", "Living", "Bedroom", "Bath", "North", "Northeast", "South", "Southwest"]);
+      await press(thumb(page, "sw"), size);
       await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
       await press(page.locator("#s-body .go3"), size);
       await inView(page);
@@ -192,7 +200,7 @@ test.describe("with moving pictures", () => {
     const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
     await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
     await page.locator(`[data-home=${FLAT}] .shot`).click();
-    await page.locator("#s-body .thumbs button").nth(4).click();
+    await thumb(page, "sw").click();
     await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
     const { turn, tilt, distance } = await firstPicture(page, "#s-body .go3");
     expect([turn, tilt, distance]).toEqual([0, 0, 1]);
@@ -236,26 +244,98 @@ test.describe("with moving pictures", () => {
     });
 });
 
+test.describe("photos of the rooms", () => {
+  test.use(onDevice(LAPTOP));
+
+  /** What the 3D view shows, but for the tip, which goes away by itself. */
+  const view = async (page: Page) => {
+    await page.mouse.move(700, 60);
+    return page.locator("#tour canvas").screenshot({ style: ".tip { display: none; }" });
+  };
+
+  test("each says which room it shows, and the 3D view opened from one is the same as ever", async ({ page }) => {
+    // First as it looks before any photo was taken.
+    await visit(page, TWO_FLOORS, LAPTOP);
+    await page.locator("#tour [data-side=s]").click();
+    let before = await view(page);
+    await expect
+      .poll(
+        async () => {
+          const last = before;
+          before = await view(page);
+          return before.equals(last);
+        },
+        { intervals: [1000], timeout: 40_000 },
+      )
+      .toBe(true);
+    const { goal, walls } = await page.evaluate(() => {
+      const { stage, state } = (document.querySelector("#tour") as unknown as { view: { stage: { mode: string }; state: { goal: Pose } } }).view;
+      return { goal: { ...state.goal }, walls: stage.mode };
+    });
+
+    await page.locator("#tour [data-do=details]").click();
+    await allPhotos(page);
+    const rooms = [
+      ["Living", "Living room"],
+      ["Bedroom 1", "Bedroom 1"],
+      ["Bedroom 2", "Bedroom 2"],
+      ["Bedroom 3", "Bedroom 3"],
+      ["Tatami", "Tatami room"],
+      ["Bath", "Bathroom"],
+    ];
+    await expect(thumbs(page).locator("span")).toHaveText(["Plan", ...rooms.map(([short]) => short), "North", "East", "South", "West", "All"]);
+    for (const [i, [, name]] of rooms.entries()) {
+      await thumbs(page)
+        .nth(i + 1)
+        .click();
+      await expect(page.locator("#s-body .cap")).toHaveText(name);
+      await expect(page.getByRole("figure", { name, exact: true }).locator("canvas")).toBeInViewport({ ratio: 0.9 });
+    }
+
+    await page.locator("#s-body .go3").click();
+    await inView(page);
+    await pressed(page.locator("#tour [data-side=s]"));
+    const now = await page.evaluate(() => {
+      const { stage, state } = (document.querySelector("#tour") as unknown as { view: { stage: { mode: string }; state: { goal: Pose } } }).view;
+      return { goal: { ...state.goal }, walls: stage.mode };
+    });
+    expect(now.walls).toBe(walls);
+    for (const [k, v] of Object.entries(goal)) expect(now.goal[k as keyof Pose], k).toBeCloseTo(v, 4);
+    await expect.poll(async () => (await view(page)).equals(before), { intervals: [1000], timeout: 40_000 }).toBe(true);
+  });
+});
+
 test.describe("on the smallest phone", () => {
   const small = { width: 320, height: 600, touch: true };
   test.use(withScreen(small));
 
-  test("the names of the corners have room", async ({ page }) => {
+  test("the names under the pictures have room, and their row scrolls without the page", async ({ page }) => {
     const { lat, lng } = listings.find((l) => l.id === FLAT) as (typeof listings)[number];
     await open(page, searchFor({ near: { lat, lng, km: 0.05 } }));
     await press(page.locator(`[data-home=${FLAT}] .shot`), small);
-    await press(page.locator("#s-body .thumbs button").nth(4), small);
+    await press(thumb(page, "sw"), small);
     await expect(page.locator("#s-body .cap")).toHaveText("From the southwest");
-    const rows = await page.evaluate(() =>
+    // Where the words themselves begin and end, which can be wider than the picture above them.
+    const [names, controls] = await page.evaluate(() =>
       ["#s-body .thumbs span", "#s-body .cap, #s-body .go3"].map((row) =>
-        [...document.querySelectorAll(row)].map((e) => e.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+        [...document.querySelectorAll(row)].map((e) => {
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const { left, right } = (e.matches("span:not(.cap)") ? words : e).getBoundingClientRect();
+          return { left, right };
+        }),
       ),
     );
-    for (const row of rows) {
+    for (const row of [names, controls]) {
       expect(row.length).toBeGreaterThan(1);
-      for (const [i, { left }] of row.entries()) expect(left).toBeGreaterThan(i ? row[i - 1].right + 3 : 0);
+      for (const [i, { left }] of row.slice(1).entries()) expect(left).toBeGreaterThan(row[i].right + 3);
+      // The picture that was picked is the last one, and the row has moved to it.
       expect(row.at(-1)?.right).toBeLessThan(small.width);
     }
+    expect(controls[0].left).toBeGreaterThan(0);
+    expect(await page.locator("#s-body .thumbs").evaluate((row) => row.scrollWidth - row.clientWidth)).toBeGreaterThan(100);
+    expect(await page.locator("#sheet .scroll").evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth)).toBeLessThanOrEqual(0);
+    await noSidewaysScroll(page);
   });
 });
 

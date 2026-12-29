@@ -142,6 +142,18 @@ export const homes = ({ exact, price }: Format) => ({
     w: ["From the west", "West"],
     nw: ["From the northwest", "Northwest"],
     all: ["All floors", "All"],
+    /** The rooms by kind. `studio` is the only room beside the kitchen and the bath, and `eatIn` the kitchen of a 1DK. */
+    rooms: {
+      l: ["Living room", "Living"],
+      eatIn: ["Eat-in kitchen", "Kitchen"],
+      studio: ["Main room", "Room"],
+      r: ["Bedroom", "Bedroom"],
+      t: ["Tatami room", "Tatami"],
+      k: ["Kitchen", "Kitchen"],
+      b: ["Bathroom", "Bath"],
+      u: ["Bathroom", "Bath"],
+    },
+    numbered: (room: string, n: number) => `${room} ${n}`,
     previous: "Previous picture",
     next: "Next picture",
     explore: "Explore in 3D",

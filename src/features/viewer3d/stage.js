@@ -617,6 +617,24 @@ export class Stage {
     }
     this.walls(true);
   }
+  // A picture from inside a room, with its floor alone and all walls up, or another floor would show through the windows.
+  // Every other picture starts with pose() or the 3D view, which set all of this again.
+  enter(level, { from, at }, fov, aspect) {
+    this.mode = "full";
+    this.spread(0);
+    this.only(level);
+    const c = this.cam,
+      y = this.lift[level],
+      [X, Z] = this.shift[level];
+    Object.assign(c, { fov, aspect, near: 0.05, far: 200 });
+    c.updateProjectionMatrix();
+    c.position.set(from[0] + X, from[1] + y, from[2] + Z);
+    this.target.set(at[0] + X, at[1] + y, at[2] + Z);
+    c.lookAt(this.target);
+    c.updateMatrixWorld();
+    this.light();
+    this.walls(true);
+  }
   resize(w, h, dpr = 1) {
     this.r.setPixelRatio(dpr);
     this.r.setSize(w, h, false);

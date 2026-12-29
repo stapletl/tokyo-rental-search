@@ -1,6 +1,7 @@
 // The 3D side of the page: renders the fixed photos for the details, and runs the full-screen 3D view.
-import { DEGREES, viewsOf } from "~/domain/plans/index.ts";
+import { DEGREES, roomsOf, viewsOf } from "~/domain/plans/index.ts";
 import { buildHome } from "./model/house.js";
+import { LENS, spotFinder } from "./model/spots.ts";
 import { Stage } from "./stage.js";
 import "./view3d.css";
 
@@ -11,6 +12,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   TOUCH = matchMedia("(hover: none)").matches;
 /** How many pictures are averaged into a smooth one. The browser tests draw without a graphics card, where each takes seconds, so they make do with a few. */
 const SAMPLES = import.meta.env.MODE === "test" ? { quick: 1, best: 2, still: 2 } : TOUCH ? { quick: 4, best: 20, still: 24 } : { quick: 5, best: 32, still: 48 };
+/** How many finished pictures are kept, for homes that are opened again. One takes 3 to 4 MB, and a home has 6 to 11. */
+const KEPT = TOUCH ? 12 : 36;
+/** How long the search for a place to stand in a room may go on before the page gets its turn, in milliseconds. */
+const SLICE = 8;
 const ico = (d, w = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // The sides with a button. A photo can also be taken from a corner, and then the view opens there with no button pressed.
@@ -54,7 +59,12 @@ export function create3D({ model, title, onDetails, words }) {
   // ---- fixed photos ----
   const albums = new Map();
   let job = 0;
-  const shotsOf = (id, many) => [...viewsOf(model(id)).map((k) => ({ k, deg: DEGREES[k] })), ...(many ? [{ k: "all", deg: 150 }] : [])];
+  // In the order of the gallery: the rooms, then the home from outside.
+  const shotsOf = (plan, many) => [
+    ...roomsOf(plan).map(({ k, level, room }) => ({ k, level, room })),
+    ...viewsOf(plan).map((k) => ({ k, deg: DEGREES[k] })),
+    ...(many ? [{ k: "all", deg: 150 }] : []),
+  ];
   const paint = (s, many) => {
     const c = s.canvas,
       x = c.getContext("2d"),
@@ -66,7 +76,7 @@ export function create3D({ model, title, onDetails, words }) {
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);
     x.drawImage(canvas, 0, 0, w, h);
-    if (!many) return;
+    if (!many || s.spot) return;
     const f = Math.round(w / 38),
       stacked = s.k === "all";
     x.font = `600 ${f}px "DM Sans Variable", system-ui, sans-serif`;
@@ -83,6 +93,14 @@ export function create3D({ model, title, onDetails, words }) {
       x.fillText(`${i + 1}F`, X, Y + f * 0.06);
     });
   };
+  // The pictures of the homes looked at last stay, as many as there is memory for.
+  const trim = (id) => {
+    let n = 0;
+    for (const [key, album] of [...albums].reverse()) {
+      n += album.length;
+      if (n > KEPT && key !== id) albums.delete(key);
+    }
+  };
   // Quick versions of every photo first, then each one is finished in turn. Work is cut into slices so the page stays responsive.
   async function photos(id, on, { w = TOUCH ? 1080 : 1200, h = TOUCH ? 720 : 800, quick = SAMPLES.quick, best = SAMPLES.best } = {}) {
     const mine = ++job,
@@ -94,21 +112,37 @@ export function create3D({ model, title, onDetails, words }) {
     await tick();
     if (over()) return;
     const home = built(id),
-      many = home.floors.length > 1;
+      plan = model(id),
+      many = home.floors.length > 1,
+      find = spotFinder(home, plan);
+    // Where to stand in a room. Nothing if the page has moved on meanwhile.
+    const seek = async ({ level, room }) => {
+      const search = find(level, room);
+      for (let from = performance.now(); ; ) {
+        const { done, value } = search.next();
+        if (done) return value;
+        if (performance.now() - from < SLICE) continue;
+        await tick();
+        if (over()) return null;
+        from = performance.now();
+      }
+    };
     let a = albums.get(id);
     if (!a) {
-      a = shotsOf(id, many).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
+      a = shotsOf(plan, many).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
       albums.set(id, a);
-      if (albums.size > (TOUCH ? 2 : 6)) albums.delete(albums.keys().next().value);
+      trim(id);
     }
     on(a);
     for (const goal of [quick, best])
       for (const s of a) {
         if (s.n >= goal) continue;
+        if (s.room !== undefined) s.spot ??= await seek(s);
         if (over()) return;
         use(id);
         stage.resize(w, h, 1);
-        stage.pose(s.k, s.deg, w / h);
+        if (s.spot) stage.enter(s.level, s.spot, LENS, w / h);
+        else stage.pose(s.k, s.deg, w / h);
         for (let i = 0; i < goal; i++) {
           stage.refine(w, h, goal);
           if (TOUCH || i % 2) {

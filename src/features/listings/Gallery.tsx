@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
-import { type Direction, viewsOf } from "~/domain/plans/index.ts";
+import { type Direction, roomsOf, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
 import { useViewer } from "~/features/viewer3d/ViewerContext.tsx";
 import { useNo3D } from "~/features/viewer3d/viewer.ts";
@@ -9,14 +9,17 @@ import { CubeIcon, NextIcon, PreviousIcon } from "~/ui/icons.tsx";
 import { scrollBehavior } from "~/ui/motion.ts";
 import { useFloorPlan } from "./FloorPlan.tsx";
 
-type Slide = "plan" | Direction | "all";
+interface Slide {
+  k: string;
+  /** What it is called in full, then as short as the small pictures need it. */
+  name: string[];
+  /** The 3D view opens at the angle of the picture, or else from the south. */
+  side: Direction;
+}
 const THUMB = { width: 216, height: 144 };
 
-/** The 3D view opens at the angle of the picture, or else from the south. */
-const sideOf = (slide: Slide): Direction => (slide === "plan" || slide === "all" ? "s" : slide);
-
 /**
- * The floor plan, then pictures of a 3D model made from it. The pictures are drawn one by one as the window opens:
+ * The floor plan, then pictures of a 3D model made from it: every main room from inside, and the home from outside. The pictures are drawn one by one as the window opens:
  * a quick version of each first, then the finished ones. The strip can also be swiped, so where it stands is
  * the truth, and the caption and the small pictures follow it.
  */
@@ -26,8 +29,16 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
   const { viewer, round } = useViewer();
   const no3D = useNo3D();
   const plan = useFloorPlan(home);
-  const views = useMemo(() => viewsOf(catalogue.model(home, lang)), [catalogue, home, lang]);
-  const slides: Slide[] = no3D ? ["plan"] : ["plan", ...views, ...(home.floors_inside > 1 ? (["all"] as const) : [])];
+  const slides = useMemo((): Slide[] => {
+    const plain = (k: "plan" | "all"): Slide => ({ k, name: gallery[k], side: "s" });
+    if (no3D) return [plain("plan")];
+    const model = catalogue.model(home, lang);
+    const rooms = roomsOf(model).map(({ k, type, number }): Slide => {
+      const kind = type === "r" && model.studio ? "studio" : type === "l" && home.layout === "1DK" ? "eatIn" : type;
+      return { k, name: gallery.rooms[kind].map((name) => (number ? gallery.numbered(name, number) : name)), side: "s" };
+    });
+    return [plain("plan"), ...rooms, ...viewsOf(model).map((k): Slide => ({ k, name: gallery[k], side: k })), ...(home.floors_inside > 1 ? [plain("all")] : [])];
+  }, [catalogue, gallery, home, lang, no3D]);
   const [at, setAt] = useState(0);
   const reel = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
@@ -113,7 +124,8 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
     };
   }, [home.id, no3D, round, viewer]);
 
-  const open = (slide: Slide) => explore.current && tour(home.id, sideOf(slide), explore.current);
+  const { name, side } = slides[at] ?? slides[0];
+  const open = (from: Direction) => explore.current && tour(home.id, from, explore.current);
   const onKeyDown = (e: KeyboardEvent) => {
     if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
@@ -129,8 +141,8 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={gallery.label}>
           {slides.map((slide) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the button below does the same
-            <figure key={slide} data-k={slide} aria-label={gallery[slide][0]} onClick={() => !no3D && open(slide)}>
-              <Drawing className="photo" html={slide === "plan" ? plan : SOON} />
+            <figure key={slide.k} data-k={slide.k} aria-label={slide.name[0]} onClick={() => !no3D && open(slide.side)}>
+              <Drawing className="photo" html={slide.k === "plan" ? plan : SOON} />
             </figure>
           ))}
         </div>
@@ -143,9 +155,9 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
               <NextIcon size={20} />
             </button>
             <span className="cap" aria-live="polite">
-              {gallery[slides[at] ?? "plan"][0]}
+              {name[0]}
             </span>
-            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={sideOf(slides[at] ?? "plan")} onClick={() => open(slides[at] ?? "plan")}>
+            <button type="button" className="go3" ref={explore} data-tour={home.id} data-side={side} onClick={() => open(side)}>
               <CubeIcon />
               {gallery.explore}
             </button>
@@ -158,9 +170,9 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         <>
           <div className="thumbs" ref={thumbs}>
             {slides.map((slide, i) => (
-              <button type="button" key={slide} data-at={i} data-k={slide} aria-label={gallery[slide][0]} title={gallery[slide][0]} aria-current={i === at} onClick={() => look(i)}>
-                <Drawing className="photo" html={slide === "plan" ? plan : WAITING} />
-                <span>{gallery[slide][1]}</span>
+              <button type="button" key={slide.k} data-at={i} data-k={slide.k} aria-label={slide.name[0]} title={slide.name[0]} aria-current={i === at} onClick={() => look(i)}>
+                <Drawing className="photo" html={slide.k === "plan" ? plan : WAITING} />
+                <span>{slide.name[1]}</span>
               </button>
             ))}
           </div>

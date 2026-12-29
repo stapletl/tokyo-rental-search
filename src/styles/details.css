@@ -185,12 +185,17 @@
   width: 19px;
   height: 19px;
 }
+/* Up to 12 pictures in one row. They shrink until their names just fit, and then the row scrolls, not the page. */
 .thumbs {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 112px);
+  grid-auto-columns: minmax(76px, 112px);
   gap: 8px;
-  padding: 12px 16px 4px;
+  padding: 12px 16px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .thumbs button {
   min-width: 0;
@@ -243,8 +248,10 @@
   #sheet .hero {
     border-radius: 16px;
   }
+  /* With space for the ring around the current one, which the row would cut off. */
   #sheet .thumbs {
-    padding-inline: 0;
+    margin-inline: -3px;
+    padding-inline: 3px;
   }
   #sheet .gal > .s {
     padding-inline: 0;
