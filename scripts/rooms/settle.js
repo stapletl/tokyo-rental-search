@@ -2,8 +2,10 @@
 // Templates are stretched to the size of each home, so a piece that was fine in one can block a door in another. Each room is checked:
 // can every door open, can you get through it and across the room, is there space to stand at the basin, sit on the toilet, open the
 // closet and reach the balcony? Where not, the pieces of that room (and if need be the hang of its doors) move to the nearest arrangement that works.
+// Where a door would still hit something, it gets a little narrower, a single bed becomes a semi-single, or a kitchen counter gets shorter.
 // This takes a moment for each home, so solve.js runs it for all of them ahead of time and saves the answers in data/rooms.json.
 import { backOf, layOut as layout, openingsOf as openings, parsePieces as parse, scaleOf, DIRECTION as V } from "../../src/domain/plans/geometry.ts";
+import { chairsOf, gapToSwing } from "./swing.js";
 
 const REAL = {
   tub: [
@@ -216,14 +218,14 @@ export function settle(l, t, onStuck) {
       return !slab.some((w) => meets(r, w, 0.004));
     };
   const FRONT = { wc: 0.4, basin: 0.42, wm: 0.36, desk: 0.5, sofa: 0.3, kit: 0.55 },
-    stood = (q, d) => {
+    stood = (q, d, edge = 0.06) => {
       const n = V[FLIP[q[5]]],
         [x0, y0, x1, y1] = box(q),
-        m = 0.06;
+        m = edge;
       return n[0] ? [n[0] > 0 ? x1 : x0 - d, y0 + m, n[0] > 0 ? x1 + d : x0, y1 - m] : [x0 + m, n[1] > 0 ? y1 : y0 - d, x1 - m, n[1] > 0 ? y1 + d : y0];
     };
   // What must stay free in a room, from strict to just bearable.
-  const keep = (i, gs, lv) => {
+  const keep = (i, gs, lv, tight) => {
     const out = [],
       deep = [0.5, 0.45, 0.38, 0.3][lv],
       trim = [0.05, 0.08, 0.12, 0.16][lv];
@@ -232,7 +234,7 @@ export function settle(l, t, onStuck) {
         if (r !== i) continue;
         if ("dsom".includes(g.o)) {
           out.push(strip(g, n, ty(i) === "o" ? [0.42, 0.36, 0.32, 0.28][lv] : deep, trim));
-          if (g.o === "d" && n[0] * g.sw[0] + n[1] * g.sw[1] > 0.5) out.push(strip(g, n, g.len - 0.04, 0.02));
+          if (!tight && g.o === "d" && n[0] * g.sw[0] + n[1] * g.sw[1] > 0.5) out.push(strip(g, n, g.len - 0.04, 0.02));
         }
         if (g.o === "f") out.push(strip(g, n, lv > 1 ? 0.3 : 0.42, lv ? g.len * 0.22 : 0.08));
         if (g.full) out.push(strip(g, n, 0.42, Math.max(0.06, (g.len - [0.9, 0.7, 0.55, 0.5][lv]) / 2)));
@@ -293,17 +295,26 @@ export function settle(l, t, onStuck) {
       return false;
     });
   };
+  // A door may not hit anything on its way, chairs included. The space beside its path gets a little smaller where there is no other way.
+  const intoRoom = (g, i) => g.o === "d" && at(g.mx + g.sw[0] * 0.15, g.my + g.sw[1] * 0.15) === i,
+    swept = (g, q, spare) => {
+      const r = box(q);
+      return [r, ...chairsOf(q[0], r, V[q[5]])].some((w) => gapToSwing({ x: g.x, y: g.y, dir: g.d, swing: g.sw, len: g.len }, w) < spare);
+    };
   const together = (a, b) => ((a === "tub" && b === "basin") || (a === "basin" && b === "tub") ? 0.1 : a === "table" || b === "table" ? 0 : 0.012);
-  const fine = (i, items, gs, lv) => {
-    const no = keep(i, gs, lv),
+  // While a room is rearranged for a door, the small basins keep nearly their whole front free. Elsewhere they stay as they are.
+  let moving = false;
+  const fine = (i, items, gs, lv, tight) => {
+    const no = keep(i, gs, lv, tight),
+      swings = gs.filter((g) => intoRoom(g, i)),
       rs = items.map(box);
     for (let a = 0; a < items.length; a++) {
       const q = items[a],
         r = rs[a];
-      if (!inside(r, i) || no.some((w) => meets(r, w, 0.015))) return false;
+      if (!inside(r, i) || no.some((w) => meets(r, w, 0.015)) || swings.some((g) => swept(g, q, tight || lv > 1 ? 0.01 : 0.02))) return false;
       const f = FRONT[q[0]];
       if (f) {
-        const s = stood(q, f * [1, 0.85, 0.68, 0.5][lv]);
+        const s = stood(q, f * [1, 0.85, 0.68, 0.5][lv], q[0] === "basin" && moving ? 0.03 : 0.06);
         if (
           slab.some((w) => meets(s, w, 0.02)) ||
           rs.some((w, b) => b !== a && !(q[0] === "sofa" && items[b][0] === "table") && !(q[0] === "kit" && items[b][0] === "dining" && lv) && meets(s, w, 0.02))
@@ -316,7 +327,7 @@ export function settle(l, t, onStuck) {
   };
 
   // Places along the walls of a room, with the piece's back to the wall. A tub may lie either way.
-  const places = (i, [f, x, y, w, h, back], no, step) => {
+  const places = (i, [f, x, y, w, h, back], no, step, tight) => {
     const along = "ns".includes(back) ? w : h,
       deep = "ns".includes(back) ? h : w,
       out = [],
@@ -337,7 +348,7 @@ export function settle(l, t, onStuck) {
                 [Math.min(along, 0.36), Math.min(deep, 0.32)],
               ]
             : f === "bed"
-              ? [[along, deep], ...(along > 1.25 ? [[1.22, deep]] : []), ...(along > 1 ? [[0.97, deep]] : [])]
+              ? [[along, deep], ...(along > 1.25 ? [[1.22, deep]] : []), ...(along > 1 ? [[0.97, deep]] : []), ...(tight ? [[0.85, deep]] : [])]
               : f === "desk"
                 ? [
                     [along, deep],
@@ -412,8 +423,11 @@ export function settle(l, t, onStuck) {
     if (!mine.length || "gz".includes(ty(i))) return;
     const still = mine.filter((q) => !MOVES.includes(q[0])),
       all = mine.filter((q) => MOVES.includes(q[0])).sort((a, b) => MOVES.indexOf(a[0]) - MOVES.indexOf(b[0])),
-      wet = "wobu".includes(ty(i));
-    if (!all.length || fine(i, mine, geoms, 0)) return;
+      wet = "wobu".includes(ty(i)),
+      caught = geoms.some((g) => intoRoom(g, i) && mine.some((q) => swept(g, q, 0.01)));
+    moving = false;
+    if ((!all.length && !caught) || fine(i, mine, geoms, 0)) return;
+    moving = caught;
     // Doors of this room may be hung the other way round, or open outwards.
     const hang = geoms.map((g, n) => (g.o === "d" && sides(g).some(([r]) => r === i) ? n : -1)).filter((n) => n >= 0),
       ways = [[geoms, 0]];
@@ -432,6 +446,49 @@ export function settle(l, t, onStuck) {
           ways.push([s, c + e]);
         }
       }
+    // Strict first. In a very small washroom the washing machine goes (many such flats have it on the balcony) before the space to stand does.
+    const small = wet && all.some((q) => q[0] === "wm"),
+      squeeze = caught || small;
+    // Where a door would be caught, or a washing machine would have to go, the door may be a little narrower, at either end.
+    const narrower = [[geoms, 0]];
+    if (squeeze)
+      for (const n of hang.filter((n) => intoRoom(geoms[n], i))) {
+        const g = geoms[n],
+          [, x, y, dir, sw] = g.q,
+          least = sides(g).some(([r]) => "wobu".includes(ty(r) || "-")) ? 0.55 : 0.6;
+        for (const [set, c] of narrower.slice())
+          for (let len = g.len; len > least; ) {
+            len = +Math.max(least, len - 0.02).toFixed(3);
+            for (const from of [0, g.len - len]) {
+              const s = set.slice();
+              s[n] = geom(["d", x + (g.d[0] * from) / kx, y + (g.d[1] * from) / ky, dir, sw, len]);
+              narrower.push([s, c + (g.len - len) * 4]);
+            }
+          }
+      }
+    // A kitchen counter alone doesn't move. If a narrower door is not enough, it gets shorter at the end that is in the way.
+    if (!all.length) {
+      const catches = (gs) => gs.some((g) => intoRoom(g, i) && mine.some((q) => swept(g, q, 0.01))),
+        way = narrower.sort((a, b) => a[1] - b[1]).find(([gs]) => !catches(gs));
+      if (way) {
+        geoms = way[0];
+        return;
+      }
+      for (const q of mine) {
+        const o = q[3] > q[4] ? 1 : 2,
+          [from, long] = [q[o], q[o + 2]];
+        for (let less = 0.02; q[0] === "kit" && long - less >= 1.05; less += 0.02)
+          for (const start of [from, from + less]) {
+            q[o] = start;
+            q[o + 2] = long - less;
+            if (!catches(geoms)) return;
+          }
+        q[o] = from;
+        q[o + 2] = long;
+      }
+      onStuck?.(i, ty(i));
+      return;
+    }
     const doorsFit = (gs) =>
       hang.every((n) => {
         const g = gs[n],
@@ -442,37 +499,37 @@ export function settle(l, t, onStuck) {
           (a[0] >= 0 &&
             !"csz".includes(ty(a[0])) &&
             inside(r, a[0]) &&
-            (a[0] === i || !fix.some((q) => roomOf(q) === a[0] && meets(box(q), r, 0.02))) &&
+            (a[0] === i || !fix.some((q) => roomOf(q) === a[0] && (meets(box(q), r, 0.02) || swept(g, q, 0.01)))) &&
             !gs.some(
               (o, m) => m !== n && o.o === "d" && sides(o).some(([s, k]) => s === a[0] && k[0] * o.sw[0] + k[1] * o.sw[1] > 0.5 && meets(strip(o, k, o.len - 0.05, 0.03), r, 0.05)),
             ))
         );
       });
-    // Strict first. In a very small washroom the washing machine goes (many such flats have it on the balcony) before the space to stand does.
-    const small = wet && all.some((q) => q[0] === "wm"),
-      plans = [
-        [all, 0],
-        [all, 1],
-        ...(small ? [] : [[all, 2]]),
-        ...(small ? [0, 1, 2].map((lv) => [all.filter((q) => q[0] !== "wm"), lv]) : []),
-        ...(all.some((q) => q[0] === "desk") ? [0, 1, 2].map((lv) => [all.filter((q) => q[0] !== "desk"), lv]) : []),
-        [all, 3],
-        ...(small ? [[all.filter((q) => q[0] !== "wm"), 3]] : []),
-      ];
-    for (const [loose, lv] of plans) {
+    const plans = [
+      [all, 0],
+      [all, 1],
+      ...(squeeze ? [0, 1].map((lv) => [all, lv, true]) : []),
+      ...(small ? [] : [[all, 2], ...(squeeze ? [[all, 2, true]] : [])]),
+      ...(small ? [0, 1, 2].map((lv) => [all.filter((q) => q[0] !== "wm"), lv]) : []),
+      ...(all.some((q) => q[0] === "desk") ? [0, 1, 2].map((lv) => [all.filter((q) => q[0] !== "desk"), lv]) : []),
+      [all, 3],
+      ...(caught ? [[all, 3, true]] : []),
+      ...(small ? [[all.filter((q) => q[0] !== "wm"), 3]] : []),
+    ];
+    for (const [loose, lv, tight] of plans) {
       let best = null,
         top = lv < 3 ? 2.6 + lv : 9;
-      for (const [gs, extra] of ways.sort((a, b) => a[1] - b[1])) {
-        if (extra >= top || !doorsFit(gs)) continue;
-        const no = keep(i, gs, lv),
-          lists = loose.map((q) => (q[0] === "table" || q[0] === "dining" ? null : places(i, q, no, wet ? 0.07 : 0.16)));
+      for (const [gs, extra] of (tight ? narrower : ways).sort((a, b) => a[1] - b[1])) {
+        if (extra >= top || (!tight && !doorsFit(gs))) continue;
+        const no = keep(i, gs, lv, tight),
+          lists = loose.map((q) => (q[0] === "table" || q[0] === "dining" ? null : places(i, q, no, wet ? 0.07 : 0.16, tight)));
         if (lists.some((q) => q && !q.length)) continue;
         let tries = 0;
         const next = (n, set, cost) => {
           if (cost >= top || tries > 60000) return;
           if (n === loose.length) {
             tries++;
-            if (fine(i, [...still, ...set], gs, lv)) {
+            if (fine(i, [...still, ...set], gs, lv, tight)) {
               top = cost;
               best = { gs, set: set.slice() };
             }
