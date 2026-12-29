@@ -156,6 +156,8 @@ export const homes = ({ exact, price }: Format) => ({
     numbered: (room: string, n: number) => `${room} ${n}`,
     previous: "Previous picture",
     next: "Next picture",
+    before: "Show earlier pictures",
+    after: "Show more pictures",
     explore: "Explore in 3D",
     no3d: "This browser can't show 3D pictures, so here is the floor plan.",
     note: (furniture: string) => `Pictures of a 3D model made from the floor plan. ${furniture}`,

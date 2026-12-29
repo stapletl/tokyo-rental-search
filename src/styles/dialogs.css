@@ -143,6 +143,10 @@ dialog[open] {
   display: flex;
   flex-direction: column;
 }
+/* A press on its text puts the focus on the window itself, and the next key would draw a ring around all of it. */
+dialog:focus-visible {
+  outline: 0;
+}
 dialog::backdrop {
   background: #0b0e12a6;
 }

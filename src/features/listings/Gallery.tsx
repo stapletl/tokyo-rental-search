@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import { type Direction, roomsOf, viewsOf } from "~/domain/plans/index.ts";
 import { useSearch } from "~/features/search/SearchContext.tsx";
@@ -17,6 +17,10 @@ interface Slide {
   side: Direction;
 }
 const THUMB = { width: 216, height: 144 };
+/** The least width of a small picture and the space between two, in pixels as in details.css, and how much of the last one in view shows. */
+const [SMALLEST, GAP, PEEK] = [76, 8, 0.4];
+/** The keys that go through the pictures. */
+const STEPS: Partial<Record<string, number>> = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
 
 /**
  * The floor plan, then pictures of a 3D model made from it: every main room from inside, and the home from outside. The pictures are drawn one by one as the window opens:
@@ -26,6 +30,7 @@ const THUMB = { width: 216, height: 144 };
 export function Gallery({ home, note }: { home: Listing; note: string }) {
   const { tour, lang, catalogue } = useSearch();
   const { gallery } = lang.words.homes;
+  const { key } = lang.words.viewer;
   const { viewer, round } = useViewer();
   const no3D = useNo3D();
   const plan = useFloorPlan(home);
@@ -40,6 +45,8 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
     return [plain("plan"), ...rooms, ...viewsOf(model).map((k): Slide => ({ k, name: gallery[k], side: k })), ...(home.floors_inside > 1 ? [plain("all")] : [])];
   }, [catalogue, gallery, home, lang, no3D]);
   const [at, setAt] = useState(0);
+  /** Whether the row of small pictures goes on to the left and to the right of what is in view. */
+  const [more, setMore] = useState({ before: false, after: false });
   const reel = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
@@ -93,6 +100,62 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
     };
   }, [look]);
 
+  // The keys work wherever the focus is in this window, but not while another one lies over it. In Safari a press on a button leaves the focus nowhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const step = STEPS[e.key.toLowerCase()];
+      if (!step || no3D || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const mine = reel.current?.closest("dialog");
+      const windows = document.querySelectorAll("dialog[open]");
+      if (((e.target as Element).closest("dialog") ?? (windows.length === 1 ? windows[0] : null)) !== mine) return;
+      e.preventDefault();
+      // Held down, it goes on when the last picture has arrived.
+      if (e.repeat && sliding.current) return;
+      look(current.current + step);
+      // From one small picture the focus moves to the next, or its ring would stay behind.
+      const row = thumbs.current;
+      if (row?.contains(document.activeElement)) (row.children[current.current] as HTMLElement).focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [look, no3D]);
+
+  // If the small pictures don't all fit, they grow until the last one in view is cut off, which says that the row goes on. The arrows and
+  // the soft edges say it too.
+  useLayoutEffect(() => {
+    const [row, wide] = [thumbs.current, reel.current];
+    if (!row || !wide || no3D) return;
+    const measure = () => {
+      const space = row.clientWidth - Number.parseFloat(getComputedStyle(row).paddingLeft);
+      const each = SMALLEST + GAP;
+      const size = space / (Math.floor(space / each - PEEK) + PEEK) - GAP;
+      const strip = row.parentElement as HTMLElement;
+      if (row.children.length * each > space) strip.style.setProperty("--each", `${size.toFixed(1)}px`);
+      else strip.style.removeProperty("--each");
+      see();
+    };
+    const see = () => {
+      const [before, after] = [row.scrollLeft > 4, row.scrollLeft < row.scrollWidth - row.clientWidth - 4];
+      setMore((was) => (was.before === before && was.after === after ? was : { before, after }));
+    };
+    measure();
+    const size = new ResizeObserver(measure);
+    size.observe(wide);
+    row.addEventListener("scroll", see, { passive: true });
+    return () => {
+      size.disconnect();
+      row.removeEventListener("scroll", see);
+    };
+  }, [no3D]);
+  /** Goes on by as many small pictures as are in view but one, so that nobody loses their place. */
+  const scrollRow = (way: 1 | -1) => {
+    const row = thumbs.current;
+    if (!row) return;
+    const [first, second] = row.children as unknown as HTMLElement[];
+    const each = second.offsetLeft - first.offsetLeft;
+    row.scrollBy({ left: way * each * Math.max(1, Math.floor(row.clientWidth / each) - 1), behavior: scrollBehavior() });
+  };
+
   // Keep the small picture of the current one in view.
   useEffect(() => {
     const row = thumbs.current;
@@ -126,15 +189,9 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
 
   const { name, side } = slides[at] ?? slides[0];
   const open = (from: Direction) => explore.current && tour(home.id, from, explore.current);
-  const onKeyDown = (e: KeyboardEvent) => {
-    if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey) return;
-    e.preventDefault();
-    look(at + (e.key === "ArrowRight" ? 1 : -1));
-  };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the arrow keys work on any of the buttons inside
-    <div className="gal" onKeyDown={onKeyDown}>
+    <div className="gal">
       <div className="hero">
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would change the layout */}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a strip that scrolls has to be reachable by keyboard */}
@@ -148,10 +205,10 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         </div>
         {!no3D && (
           <>
-            <button type="button" className="nav prev" data-step="-1" aria-label={gallery.previous} onClick={() => look(at - 1)}>
+            <button type="button" className="nav prev" data-step="-1" aria-label={gallery.previous} title={key(gallery.previous, "← / A")} onClick={() => look(at - 1)}>
               <PreviousIcon size={20} />
             </button>
-            <button type="button" className="nav next" data-step="1" aria-label={gallery.next} onClick={() => look(at + 1)}>
+            <button type="button" className="nav next" data-step="1" aria-label={gallery.next} title={key(gallery.next, "→ / D")} onClick={() => look(at + 1)}>
               <NextIcon size={20} />
             </button>
             <span className="cap" aria-live="polite">
@@ -168,13 +225,22 @@ export function Gallery({ home, note }: { home: Listing; note: string }) {
         <p className="s">{gallery.no3d}</p>
       ) : (
         <>
-          <div className="thumbs" ref={thumbs}>
-            {slides.map((slide, i) => (
-              <button type="button" key={slide.k} data-at={i} data-k={slide.k} aria-label={slide.name[0]} title={slide.name[0]} aria-current={i === at} onClick={() => look(i)}>
-                <Drawing className="photo" html={slide.k === "plan" ? plan : WAITING} />
-                <span>{slide.name[1]}</span>
-              </button>
-            ))}
+          {/* The arrows are for a mouse: fingers swipe, and the Tab key brings each small picture into view. */}
+          <div className="strip" data-before={more.before} data-after={more.after}>
+            <div className="thumbs" ref={thumbs}>
+              {slides.map((slide, i) => (
+                <button type="button" key={slide.k} data-at={i} data-k={slide.k} aria-label={slide.name[0]} title={slide.name[0]} aria-current={i === at} onClick={() => look(i)}>
+                  <Drawing className="photo" html={slide.k === "plan" ? plan : WAITING} />
+                  <span>{slide.name[1]}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="nav prev" tabIndex={-1} disabled={!more.before} aria-label={gallery.before} title={gallery.before} onClick={() => scrollRow(-1)}>
+              <PreviousIcon size={16} />
+            </button>
+            <button type="button" className="nav next" tabIndex={-1} disabled={!more.after} aria-label={gallery.after} title={gallery.after} onClick={() => scrollRow(1)}>
+              <NextIcon size={16} />
+            </button>
           </div>
           <p className="s">{gallery.note(note)}</p>
         </>

@@ -179,6 +179,8 @@ export const homes = ({ exact, price }: Format): Words["homes"] => ({
     numbered: (room, n) => `${room}${n}`,
     previous: "前の画像",
     next: "次の画像",
+    before: "左へスクロール",
+    after: "右へスクロール",
     explore: "3Dで見る",
     no3d: "このブラウザでは3D画像を表示できないため、間取り図だけを表示しています。",
     note: (furniture) => `間取り図から作った3Dモデルの画像です。${furniture}`,
