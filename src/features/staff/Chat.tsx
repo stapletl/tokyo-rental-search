@@ -13,7 +13,12 @@ import type { Call, Step } from "./asks.ts";
 import type { Found } from "./desk.ts";
 import { exchanges } from "./exchanges.ts";
 import { Glyph } from "./Glyph.tsx";
-import type { Approval, Item, Scene, SceneId, System, ToolCall, Turn } from "./scenes.ts";
+import bath from "./photos/bath.webp";
+import bedroom from "./photos/bedroom.webp";
+import kitchen from "./photos/kitchen.webp";
+import { type Approval, type Item, PHOTOS, type Scene, type SceneId, type System, type ToolCall, type Turn } from "./scenes.ts";
+
+const FILES = { kitchen, bedroom, bath };
 
 /** What the agency's data answered, or why there is nothing yet. */
 export type Answers = Found | "waiting" | "failed";
@@ -56,7 +61,7 @@ export function Chat({ scene: { id, turns }, sent, ...shared }: Shared & { scene
 /** A message, and the reply to it. */
 function Message({ id, i, turn, still, ...shared }: Shared & { id: SceneId; i: number; turn: Turn; still: boolean }) {
   const { words, locale, format, found, allowed, onAnswer } = shared;
-  const { ask, brief, calls, say, shows, draft, approve } = turn;
+  const { photos, ask, brief, calls, say, shows, draft, approve } = turn;
   const { day } = words;
   const real = typeof found === "object" ? found : undefined;
   const step = real?.stories[id]?.[i] as Step | undefined;
@@ -64,8 +69,15 @@ function Message({ id, i, turn, still, ...shared }: Shared & { id: SceneId; i: n
   return (
     <div className="message" data-still={still || undefined}>
       <div className="ask">
-        {brief && <Brief facts={brief} words={wordsIn(locale).brief} />}
+        {photos && (
+          <div className="photos">
+            {PHOTOS.map((name) => (
+              <img key={name} src={FILES[name]} alt={photos[name]} width={720} height={480} />
+            ))}
+          </div>
+        )}
         <p>{ask}</p>
+        {brief && <Brief facts={brief} words={wordsIn(locale).brief} />}
       </div>
       {calls && (
         <details className="calls turn" style={at(1)}>

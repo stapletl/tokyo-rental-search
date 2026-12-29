@@ -19,19 +19,20 @@ export const CLOSED: Record<Team, readonly System[]> = {
 };
 /** The accounts to switch between, and the projects that each of them is in. The first is who a visitor starts as. */
 export const PROJECTS: Record<Team, readonly Team[]> = {
-  management: ["sales", "listings", "marketing", "management"],
-  sales: ["sales"],
+  management: ["listings", "sales", "marketing", "management"],
   listings: ["listings"],
+  sales: ["sales"],
   marketing: ["marketing"],
 };
 export const ACCOUNTS = Object.keys(PROJECTS) as Team[];
 
-/** The order of the chats in the sidebar, the project of each, and the day it was last used. */
+/** The order of the chats in the sidebar, the project of each, and the day it was last used. The first is what a visitor sees first. */
 export const SCENES = {
+  ad: { team: "listings", day: "2027-01-06" },
+  update: { team: "listings", day: "2027-01-05" },
   client: { team: "sales", day: "2027-01-07" },
   followUps: { team: "sales", day: "2027-01-07" },
   newHome: { team: "sales", day: "2027-01-06" },
-  ad: { team: "listings", day: "2027-01-06" },
   guide: { team: "marketing", day: "2027-01-07" },
   budget: { team: "marketing", day: "2027-01-05" },
   newsletter: { team: "marketing", day: "2027-01-04" },
@@ -55,10 +56,16 @@ export interface Item {
   sign?: "look" | "person" | "calendar" | "requests" | "figures" | "homes" | "lock";
 }
 
+/** The photos of the new home, which scripts/staff/photos.mts takes in its 3D model. The files are in photos/. */
+export const PHOTOS = ["kitchen", "bedroom", "bath"] as const;
+export type PhotoName = (typeof PHOTOS)[number];
+
 /** A message and its reply. */
 export interface Turn {
-  /** What the member of staff types. */
+  /** What the member of staff types. The first message of a chat has to say what it is about: whoever reads it knows nothing yet. */
   ask: string;
+  /** The photos that they send along, each with what it shows, for those who can't see it. */
+  photos?: Record<PhotoName, string>;
   /** What the client wants, as the search page hands it over. */
   brief?: BriefFacts;
   calls?: ToolCall[];

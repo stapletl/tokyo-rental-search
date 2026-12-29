@@ -1,17 +1,19 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAFF, type Team, toolsFor } from "~/domain/agency/index.ts";
-import { TOOLS } from "~/domain/engine/index.ts";
+import { moveIn } from "~/domain/engine/geo.ts";
+import { type Listing, TOOLS } from "~/domain/engine/index.ts";
 import { briefOf } from "~/features/brief/brief.ts";
 import { loadCatalogue } from "~/features/data/catalogue.ts";
 import { staff as english } from "~/i18n/en/staff.ts";
 import { languageFor, wordsIn } from "~/i18n/index.ts";
 import { staff as japanese } from "~/i18n/ja/staff.ts";
 import data from "../../../data/agency.json" with { type: "json" };
-import { NEW_HOME, type Step, type Stories } from "./asks.ts";
-import { chatApp, progressOf, START, search, viewOf } from "./chatApp.ts";
+import { CHEAPER_HOME, NEW_HOME, type Step, type Stories } from "./asks.ts";
+import { chatApp, chatIn, progressOf, START, search, viewOf } from "./chatApp.ts";
 import { askAgency } from "./desk.ts";
 import { exchanges } from "./exchanges.ts";
-import { ACCOUNTS, CLOSED, type Item, PERSONAL, PROJECTS, SCENES, type Scene, type SceneId, type System, scenesOf, type Turn } from "./scenes.ts";
+import { ACCOUNTS, CLOSED, type Item, PERSONAL, PHOTOS, PROJECTS, SCENES, type Scene, type SceneId, type System, scenesOf, type Turn } from "./scenes.ts";
 
 const inEnglish = english(wordsIn("en").format);
 const inJapanese = japanese(wordsIn("ja").format);
@@ -119,16 +121,55 @@ describe("what the chats say", () => {
     expect(home).toMatchObject({ year_built: 2024, furnished: true, pets: "small dog or cat", available_from: "2027-02-15" });
   });
 
-  it("writes an ad with the facts of the home", () => {
-    expect(stories.ad[0].calls[0].received).toMatchObject({
+  it("writes a listing with the facts of the home, and asks only for what our data doesn't say", () => {
+    const [{ received: home }, checked] = stories.ad[0].calls;
+    expect(home).toMatchObject({
       building: "Winter Orange Park Residence",
+      floor: 2,
       layout: "1DK",
       year_built: 2024,
       furnished: true,
       pets: "small dog or cat",
       station: "Fuchu",
       walk_minutes: 5,
+      available_from: "2027-02-15",
     });
+    expect(home.features).toContain("balcony");
+    expect(JSON.stringify(home)).not.toMatch(/washing|viewing/i);
+    expect(checked.received.homes).toMatchObject([{ id: NEW_HOME, status: "open", may_advertise: true }]);
+  });
+
+  it.each(PAGES)("starts in %s with photos that are there, and says what each of them shows", (_, words) => {
+    const photos = chat(words, "ad")[0].photos ?? {};
+    expect(Object.keys(photos)).toEqual([...PHOTOS]);
+    for (const [name, shows] of Object.entries(photos)) {
+      expect(shows).not.toBe("");
+      expect(existsSync(new URL(`photos/${name}.webp`, import.meta.url))).toBe(true);
+    }
+  });
+
+  it.each(PAGES)("updates in %s a listing by what differs from our data, and by nothing else", async (locale, words) => {
+    const [{ received: home }, checked] = stories.update[0].calls;
+    expect(home).toMatchObject({ building: "Blue Heron Place", bedrooms: 2, floor: 3, floors_in_building: 3, station: "Asaka", walk_minutes: 7 });
+    for (const feature of ["balcony", "walk-in closet"]) expect(home.features).toContain(feature);
+    expect(checked.received.homes).toMatchObject([{ id: CHEAPER_HOME, status: "open", may_advertise: true }]);
+    const found = await askAgency(locale, "management");
+    const received = (turn: number, tool: string) => exchanges("update", turn, tool, found)[0];
+    const page = received(0, "read_ad").received as Record<string, unknown>;
+    const now = { ...home, move_in_cost: home.move_in.total } as unknown as Record<string, unknown>;
+    expect(Object.keys(page).filter((key) => page[key] !== now[key])).toEqual(["rent", "move_in_cost", "pets"]);
+    expect(page.pets).toBe("none");
+    // Moving in did cost that much with the old rent.
+    expect(page.move_in_cost).toBe(moveIn({ ...home, rent: page.rent as number } as unknown as Listing).total);
+    expect(received(2, "update_ad").sent.arguments).toMatchObject({ rent: now.rent, move_in_cost: now.move_in_cost, pets: now.pets });
+
+    const { price } = wordsIn(locale).format;
+    const [first, , last] = chat(words, "update");
+    for (const said of [CHEAPER_HOME, price(home.rent)]) expect(first.ask).toContain(said);
+    for (const [i, key] of ["rent", "move_in_cost"].entries()) {
+      for (const amount of [page[key], now[key]]) expect(items(first)[i].note).toContain(price(amount as number));
+      expect(last.approve?.makes.note).toContain(price(now[key] as number));
+    }
   });
 
   it.each(PAGES)("counts in %s for the guide what the data counts", (locale, words) => {
@@ -144,6 +185,7 @@ describe("what the chats say", () => {
 
   it.each(PAGES)("says in %s about the budget and the report only what the numbers say", (locale, words) => {
     const { friends, guides, listingSites, ads } = stories.budget[0].sources;
+    expect(chat(words, "budget")[0].ask).toContain(wordsIn(locale).format.price(ads.cost));
     expect([guides.cost_per_contract, ads.cost_per_contract]).toEqual([20_000, 100_000]);
     expect([ads.contracts, guides.inquiries]).toEqual([6, 60]);
     // The proposal moves no more than there is.
@@ -194,10 +236,13 @@ describe("what the chats say", () => {
         for (const { sent } of step?.calls ?? []) expect(calls.map(([tool]) => tool)).toContain(sent.name);
       }
     if (!scenesOf(account).includes("ad")) return;
-    // The last ad differs from the home in the pets alone, as the chat says.
-    const [{ received: ad }] = exchanges("ad", 0, "get_last_ad", found);
-    const home = found.stories.ad?.[0].calls[0].received as unknown as Record<string, unknown>;
-    expect(Object.entries(ad as Record<string, unknown>).filter(([key, value]) => home[key] !== value)).toEqual([["pets", "none"]]);
+    // What the listing takes from our data is there, and the AI has a question for everything that it says is missing.
+    const [{ received }] = exchanges("ad", 0, "start_listing", found);
+    const { from_our_data, missing } = received as Record<"from_our_data" | "missing", string[]>;
+    for (const fact of from_our_data) expect(found.stories.ad?.[0].calls[0].received).toHaveProperty(fact);
+    expect(items(chat(inJapanese, "ad")[0])).toHaveLength(missing.length);
+    const [{ sent }] = exchanges("ad", 1, "write_ad", found);
+    for (const fact of missing) expect(sent.arguments).toHaveProperty(fact);
   });
 
   it("is the same for a manager as for the team, but for whose clients they mean", async () => {
@@ -216,6 +261,12 @@ describe("what the chats say", () => {
 });
 
 describe("the chats", () => {
+  it("each start with a message that says what it is about, and has more to it than a question", () => {
+    for (const [locale, { scenes }] of PAGES)
+      for (const account of ACCOUNTS)
+        for (const { id, turns } of scenes(account)) expect([id, (turns[0].ask.match(locale === "en" ? /[.?](?=\s|$)/g : /[。？]/g) ?? []).length > 1]).toEqual([id, true]);
+  });
+
   it("each have three messages, of which the last one ends with a question to a person", () => {
     for (const [, { scenes }] of PAGES) for (const { turns } of scenes("management")) expect(turns.map(({ approve }) => !!approve)).toEqual([false, false, true]);
   });
@@ -299,20 +350,31 @@ describe("the chat app", () => {
     for (const team of ACCOUNTS) expect(PROJECTS[team]).toContain(team);
   });
 
+  it("starts with the first chat in the sidebar, or with the one that a link names", () => {
+    expect(viewOf(START)).toEqual({ kind: "chat", id: "ad" });
+    expect(scenesOf("management")[0]).toBe("ad");
+    // The chats stand under their projects, so the first chat has to be from the first project.
+    expect([...new Set(scenesOf("management").map((id) => SCENES[id].team))]).toEqual([...PROJECTS.management]);
+    expect(["#client", "#nothing", "client", ""].map(chatIn)).toEqual(["client", undefined, undefined, undefined]);
+    // The arrows then have nothing to go back to.
+    const landed = chatApp(START, { type: "land", id: "client" });
+    expect([landed.views, landed.at]).toEqual([[{ kind: "chat", id: "client" }], 0]);
+  });
+
   it("goes back and forward through what was opened, like a browser", () => {
-    let app = [open("ad"), open("ad"), open("guide")].reduce(chatApp, START);
+    let app = [open("client"), open("client"), open("guide")].reduce(chatApp, START);
     expect(app.views).toHaveLength(3);
     app = chatApp(chatApp(app, { type: "go", by: -1 }), { type: "go", by: -1 });
-    expect(viewOf(app)).toEqual({ kind: "chat", id: "client" });
+    expect(viewOf(app)).toEqual({ kind: "chat", id: "ad" });
     expect(chatApp(app, { type: "go", by: -1 })).toBe(app);
-    expect(viewOf(chatApp(app, { type: "go", by: 1 }))).toEqual({ kind: "chat", id: "ad" });
+    expect(viewOf(chatApp(app, { type: "go", by: 1 }))).toEqual({ kind: "chat", id: "client" });
     // Something new takes the place of what lay ahead.
-    expect(chatApp(app, open("report")).views.map((view) => "id" in view && view.id)).toEqual(["client", "report"]);
+    expect(chatApp(app, open("report")).views.map((view) => "id" in view && view.id)).toEqual(["ad", "report"]);
   });
 
   it("stays in a chat until its last message, and remembers how far each one came", () => {
     const send = { type: "send", id: "client", turns: 3 } as const;
-    let app = [send, send, send, send].reduce(chatApp, START);
+    let app = [open("client"), send, send, send, send].reduce(chatApp, START);
     expect([progressOf(app, "client"), viewOf(app)]).toEqual([{ sent: 3 }, { kind: "chat", id: "client" }]);
     app = chatApp(chatApp(app, { type: "answer", id: "client", allowed: true }), open("ad"));
     expect([progressOf(app, "ad"), progressOf(app, "client")]).toEqual([{ sent: 1 }, { sent: 3, allowed: true }]);
@@ -333,7 +395,7 @@ describe("the chat app", () => {
 
   it("finds chats and projects by name and by what was said so far, and only one's own", () => {
     const find = (request: string, words: Words = inEnglish, app = START) => search(words, app, request).map(({ title }) => title);
-    expect(find("")).toHaveLength(12);
+    expect(find("")).toHaveLength(13);
     expect(find("emma")).toEqual(["Get ready for a client", "Follow up with clients"]);
     expect(find("  MARKETING budget ")).toEqual(["Plan the ad budget"]);
     expect(find("エマ", inJapanese)).toEqual(["お客様への返信の準備", "今日連絡するお客様"]);
@@ -344,6 +406,6 @@ describe("the chat app", () => {
     const maria = chatApp(START, { type: "switch", account: "marketing" });
     expect([find("emma", inEnglish, maria), find("", inEnglish, maria).length]).toEqual([[], 4]);
     // What it found is shown from a whole word on.
-    expect(search(inEnglish, START, "emma")[0].note).toBe("…to write to Emma.");
+    expect(search(inEnglish, START, "emma")[0].note).toBe("…new client, Emma, who wants the following. Which homes should Aiko suggest when she writes back today?");
   });
 });

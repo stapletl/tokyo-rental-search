@@ -41,6 +41,7 @@ The server knows who is asking before the AI starts, and the AI can't change it.
 - **A sign-in.** Today `--team` and `--staff` are typed by whoever starts the server. Online they must come from the sign-in: see the [backlog](backlog.md#1-put-the-mcp-server-online-with-a-sign-in).
 - **What people are told.** The privacy notice must name these uses, news about other homes among them.
 - **What people type.** A request can say more than we ask, such as an illness. The client's own member of staff sees it, and so does the AI. Nothing filters it yet. It can also hold instructions meant for the AI. Our tools only read, so keep a person's yes before anything is sent through other tools.
+- **Photos of a home.** They can show who lives there: family pictures, mail, a name at the door. Those in the chat about a new home show none of that. Someone has to look at each photo before the AI gets it, not only before it goes online.
 - **What goes into other tools.** A calendar or a team chat may be open to colleagues who don't see clients here. In the chats on the staff page, events with a client's name are private, and what is posted names nobody. Our server can't enforce that: the calendar and the chat tool have to.
 - **How long.** Decide when a request without news is closed, and how long the record of looks is kept. Today that record only goes to the terminal.
 - **If something leaks.** Who reports it to the commission and to the people concerned, and how fast (Art. 26).

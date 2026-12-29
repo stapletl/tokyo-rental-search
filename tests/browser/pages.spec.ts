@@ -76,7 +76,7 @@ for (const size of [LAPTOP, PHONE])
     };
 
     test("a chat on the staff page goes on where it is, for real, and asks a person before it acts", async ({ page }) => {
-      await page.goto("/staff");
+      await page.goto("/staff#client");
       const app = page.locator(".chatapp");
       const send = app.locator("[data-send]");
       await expect(app.locator(".found svg")).toHaveCount(3);
@@ -101,8 +101,9 @@ for (const size of [LAPTOP, PHONE])
       await press(send, size);
       await expect(app.locator(".message")).toHaveCount(3);
       await expect(app.locator(".chatname")).toContainText("Get ready for a client");
-      await expect(app.locator(".composer")).toHaveText("This example ends here. Restart");
-      await expect(send).toHaveAttribute("aria-disabled", "true");
+      await expect(app.locator(".composer")).toHaveText("This example ends here.");
+      await expect(send).toHaveAccessibleName("Restart the chat");
+      await expect(send.locator("[data-glyph=restart]")).toBeVisible();
       await expect(page.locator(".servers .on")).toHaveText(["Homes", "Listing network", /^\s*Requests/, "Calendar"]);
       // It says what it would do before the yes, and what it did after it.
       const event = ["Viewings with Emma", "Saturday 9 January, 10:00 to 13:00, Aiko's calendar"];
@@ -129,6 +130,14 @@ for (const size of [LAPTOP, PHONE])
         const widths = await all.evaluateAll((bars) => bars.map((e) => e.getBoundingClientRect().width));
         return widths.map((width) => Math.round((width / Math.max(...widths)) * 120));
       };
+      // Photos that come with a message stand above it, next to each other.
+      await open("ad", "Put a new home online");
+      const photos = app.locator(".photos img");
+      await expect(photos).toHaveCount(3);
+      await expect.poll(() => photos.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+      const boxes = await photos.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, width }) => [Math.round(top), Math.round(width)]));
+      expect(new Set(boxes.map(String)).size).toBe(1);
+      await noSidewaysScroll(page);
       await open("budget", "Plan the ad budget");
       expect(await bars(0)).toEqual([0, 24, 96, 120]);
       await open("report", "See what brings clients");
@@ -145,15 +154,17 @@ for (const size of [LAPTOP, PHONE])
       await open("client", "Get ready for a client");
       await expect(app.locator(".message")).toHaveCount(3);
       await expect(app.locator(".done")).toContainText("The time is blocked in Aiko's calendar.");
-      await press(app.locator(".again"), size);
+      await press(send, size);
       await expect(app.locator(".message")).toHaveCount(1);
       await expect(app.locator(".brief")).toBeInViewport();
-      await expect(send).toBeFocused();
+      await expect(send).toHaveAccessibleName("Send: What do they cost to move into?");
       // A press anywhere in the box sends what stands in it.
       await app.locator(".composer").click({ position: { x: 40, y: 20 } });
       await expect(last.locator(".ask")).toHaveText("What do they cost to move into?");
-      await press(send, size);
+      // A double click sends the last message and doesn't restart the chat with its second click.
+      await send.dblclick();
       await expect(app.locator(".approval")).toBeVisible();
+      await expect(app.locator(".message")).toHaveCount(3);
     });
 
     for (const [staff, scene, commute] of [
@@ -193,7 +204,8 @@ for (const size of [LAPTOP, PHONE])
       await sidebar(page);
       await expect(user).toContainText("Hiro");
       await expect(user.locator(".tip")).toHaveText("See what other roles see");
-      await expect(groups).toHaveText(["Sales", "Listings", "Marketing", "Management"]);
+      await expect(groups).toHaveText(["Listings", "Sales", "Marketing", "Management"]);
+      await expect(page.locator(".chatname")).toContainText("Put a new home online");
       await press(page.locator("[data-scene=guide]"), size);
       await sidebar(page);
       await expect(user).toContainText("Hiro");
@@ -216,7 +228,7 @@ for (const size of [LAPTOP, PHONE])
 
       await become("sales");
       await expect(page.locator(".chatname")).toContainText("Get ready for a client");
-      await expect(page.locator(".ask p").last()).toHaveText("Get me ready to write to Emma.");
+      await expect(page.locator(".ask > p").last()).toContainText("I have a new client, Emma");
       await expect(page.locator(".found svg")).toHaveCount(3);
       await expect(page.locator(".servers .on", { hasText: "Requests" })).toContainText("Own clients");
       // A press beside it closes the list of accounts, and so does Escape.
@@ -243,8 +255,9 @@ for (const size of [LAPTOP, PHONE])
       await press(name.locator(".up"), size);
       await expect(page.locator(".rows li")).toHaveCount(4);
       await noSidewaysScroll(page);
-      await press(page.locator(".rows button").nth(1), size);
-      await press(page.locator(".rows button"), size);
+      await press(page.locator(".rows button").first(), size);
+      await expect(page.locator(".rows li")).toHaveText([/Put a new home online\s*6 Jan/, /Update a listing\s*5 Jan/]);
+      await press(page.locator(".rows button").first(), size);
       await expect(name).toContainText("Put a new home online");
 
       await sidebar(page);
@@ -380,15 +393,15 @@ for (const size of [LAPTOP, PHONE])
 
         const [back, forward] = [page.locator(".titlebar .back"), page.locator(".titlebar .forward")];
         await expect(back).toHaveAttribute("aria-disabled", "true");
-        await page.locator("[data-scene=ad]").click();
+        await page.locator("[data-scene=client]").click();
         await page.locator(".side .all").click();
         await back.click();
-        await expect(name).toHaveText("Put a new home online");
-        await back.click();
         await expect(name).toHaveText("Get ready for a client");
+        await back.click();
+        await expect(name).toHaveText("Put a new home online");
         await expect(back).toHaveAttribute("aria-disabled", "true");
         await forward.click();
-        await expect(name).toHaveText("Put a new home online");
+        await expect(name).toHaveText("Get ready for a client");
 
         await page.locator(".pinned").click();
         await expect(page.locator("[data-scene=ad]")).toBeHidden();
@@ -457,7 +470,7 @@ for (const size of [LAPTOP, PHONE])
         await noSidewaysScroll(page);
         expect(await leftoverEnglish(page)).toEqual([]);
       };
-      for (const scene of ["client", "followUps", "newHome", "ad", "guide", "budget", "newsletter", "report"]) {
+      for (const scene of ["ad", "update", "client", "followUps", "newHome", "guide", "budget", "newsletter", "report"]) {
         await sidebar(page);
         await press(page.locator(`[data-scene=${scene}]`), size);
         for (const messages of [2, 3]) {
@@ -472,7 +485,7 @@ for (const size of [LAPTOP, PHONE])
       await clean();
       await page.keyboard.press("Escape");
       await sidebar(page);
-      for (const project of ["sales", "listings", "marketing", "management"]) {
+      for (const project of ["listings", "sales", "marketing", "management"]) {
         await sidebar(page);
         await press(page.locator(`[data-project=${project}]`), size);
         await clean();

@@ -1,8 +1,8 @@
 // What each tool call in a chat sent and got back, for whoever opens it. What our data answers is real (desk.ts). The rest are examples, as
 // nothing runs behind them, and they say the same as the words of the chat.
-import { type Call, NEW_HOME, type Step } from "./asks.ts";
+import { type Call, CHEAPER_HOME, NEW_HOME, type Step } from "./asks.ts";
 import type { Found } from "./desk.ts";
-import type { SceneId } from "./scenes.ts";
+import { PHOTOS, type SceneId } from "./scenes.ts";
 
 const TODAY = "2027-01-07";
 const SATURDAY = "2027-01-09";
@@ -21,12 +21,24 @@ const examples = ({ stories }: Found): Partial<Record<SceneId, Answers>> => ({
   },
   newHome: { post_message: [{ channel: "sales", text: "Winter Orange Park Residence is still open. Does it suit one of your clients?", home: NEW_HOME }, { status: "posted" }] },
   ad: {
-    get_last_ad: [{ id: NEW_HOME }, { id: NEW_HOME, layout: "1DK", station: "Fuchu", walk_minutes: 5, pets: "none" }],
-    draft_ad: [
-      { id: NEW_HOME, languages: ["en", "ja"] },
-      { status: "draft", facts: { layout: "ok", year_built: "ok", furnished: "ok", walk_minutes: "ok", pets: "differs from the last ad" } },
+    start_listing: [
+      { id: NEW_HOME, photos: PHOTOS },
+      { status: "draft", from_our_data: ["layout", "rent", "station", "pets", "available_from"], missing: ["what_stays", "washing_machine", "viewings_from"] },
     ],
-    publish_ad: [{ id: NEW_HOME, languages: ["en", "ja"], pets: "small dog or cat" }, { status: "online" }],
+    write_ad: [
+      { id: NEW_HOME, what_stays: "everything but the computer screen", washing_machine: true, viewings_from: "2027-01-16", languages: ["en", "ja"] },
+      { status: "draft", missing: [] },
+    ],
+    publish_ad: [{ id: NEW_HOME, photos: PHOTOS, languages: ["en", "ja"] }, { status: "online" }],
+  },
+  update: {
+    // The page as it was: the old rent, what moving in cost with it, and no pets.
+    read_ad: [{ id: CHEAPER_HOME }, { id: CHEAPER_HOME, layout: "2LDK", station: "Asaka", walk_minutes: 7, rent: 114_000, move_in_cost: 454_900, pets: "none" }],
+    write_ad: [
+      { id: CHEAPER_HOME, changed: ["pets"], languages: ["en", "ja"] },
+      { status: "draft", new_sentences: 1 },
+    ],
+    update_ad: [{ id: CHEAPER_HOME, rent: 106_000, move_in_cost: 426_100, pets: "small dog or cat", languages: ["en", "ja"] }, { status: "online" }],
   },
   guide: {
     draft_guide: [{ topic: "A dog and two bedrooms near Shibuya", languages: ["en", "ja"] }, { status: "draft" }],

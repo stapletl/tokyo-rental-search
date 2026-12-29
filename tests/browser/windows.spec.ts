@@ -110,8 +110,12 @@ for (const size of [LAPTOP, PHONE])
       await press(page.locator("#t-go"), size);
       await press(page.locator("#c-view"), size);
       await wanted(2);
+      // It leads to the chat that starts with such a brief, not to the first one.
       await press(brief.locator("a.go2"), size);
-      await expect(page).toHaveURL(/\/staff$/);
+      await expect(page).toHaveURL(/\/staff#client$/);
+      await expect(page.locator(".chatname")).toContainText("Get ready for a client");
+      await expect(page.locator(".chat .brief")).toBeVisible();
+      await expect(page.locator(".titlebar .back")).toHaveAttribute("aria-disabled", "true");
     });
 
     test("when nothing matches, staff can be asked", async ({ page }) => {

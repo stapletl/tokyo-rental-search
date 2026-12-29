@@ -21,13 +21,18 @@ export interface ChatApp {
 }
 export type Action =
   | { type: "open"; view: View }
+  /** A link led to this chat, so it takes the place of the first one. */
+  | { type: "land"; id: SceneId }
   | { type: "go"; by: -1 | 1 }
   | { type: "switch"; account: Team }
   | { type: "send"; id: SceneId; turns: number }
   | { type: "answer"; id: SceneId; allowed: boolean }
   | { type: "restart"; id: SceneId };
 
-export const START: ChatApp = { account: ACCOUNTS[0], views: [{ kind: "chat", id: "client" }], at: 0, chats: {} };
+export const START: ChatApp = { account: ACCOUNTS[0], views: [{ kind: "chat", id: scenesOf(ACCOUNTS[0])[0] }], at: 0, chats: {} };
+
+/** The chat that an address names, as in /staff#client. */
+export const chatIn = (hash: string) => scenesOf(START.account).find((id) => `#${id}` === hash);
 
 export const viewOf = ({ views, at }: ChatApp) => views[at];
 export const progressOf = ({ account, chats }: ChatApp, id: SceneId): Progress => chats[`${account} ${id}`] ?? { sent: 1 };
@@ -40,6 +45,8 @@ export function chatApp(app: ChatApp, action: Action): ChatApp {
   switch (action.type) {
     case "open":
       return sameView(viewOf(app), action.view) ? app : { ...app, views: [...app.views.slice(0, app.at + 1), action.view], at: app.at + 1 };
+    case "land":
+      return { ...app, views: [{ kind: "chat", id: action.id }], at: 0 };
     case "go":
       return app.views[app.at + action.by] ? { ...app, at: app.at + action.by } : app;
     case "switch": {

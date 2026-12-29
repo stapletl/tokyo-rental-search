@@ -383,20 +383,34 @@
     margin-inline: auto;
   }
   .ask {
-    align-self: end;
     display: grid;
     justify-items: end;
     gap: 8px;
+  }
+  .ask > * {
     max-width: min(90%, 470px);
   }
   .ask > p {
-    max-width: 100%;
     overflow-wrap: anywhere;
     padding: 11px 16px;
     border-radius: 12px;
     background: var(--bubble);
   }
-  /* What comes with a message stands above it, in the colours of the app. */
+  /* Photos that come with a message stand above it, side by side. */
+  .ask .photos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    max-width: none;
+  }
+  .photos img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+  }
+  /* What a client wants stands below the message that speaks of it, in the colours of the app. */
   .ask .brief {
     --line: var(--rule);
     --soft: var(--quiet);
@@ -733,24 +747,17 @@
   .composer[data-ended] {
     color: var(--quiet);
   }
-  .composer[data-ended] .send {
+  .composer .send:disabled {
     opacity: 0.25;
   }
-  .composer .again {
+  /* Easier to hit than the button alone */
+  .composer[data-ended] .send:enabled {
     position: relative;
-    min-height: 0;
-    padding: 0 2px;
-    border-radius: 4px;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    color: var(--text);
-  }
-  /* Easier to hit than the word alone */
-  .again::after {
-    content: "";
-    position: absolute;
-    inset: -12px -10px;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
   }
   .under {
     flex: none;

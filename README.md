@@ -36,7 +36,7 @@ It is React on TanStack Start, on one Cloudflare Worker, with MapLibre for the m
 
 The same search engine is also an MCP server, so an AI app can find and compare homes in a chat. The [agency page](https://tokyo-rental-search.loganstapleton.dev/staff) shows where that could lead: a real estate agency whose sales, listings, marketing and management teams all ask one source of truth. The AI prepares the work, and people talk to clients. The page is an illustration of the complete setup, but its chat window works, and what the chats ask the agency's data is really looked up. You start as a manager, and can switch to someone in Sales, Listings or Marketing to see what they may. Each team gets tools of its own, built around [Japan's privacy rules](docs/privacy.md). [What comes next](docs/backlog.md#next-for-the-agencies-page) is in the backlog.
 
-![An illustration of a chat app that reads what a client is looking for and finds three homes, with the projects of four teams on the left and the systems it asks on the right](docs/pictures/agency.webp)
+![An illustration of a chat app that starts a listing from three photos of a home and asks for what is missing, with the projects of four teams on the left and the systems it uses on the right](docs/pictures/agency.webp)
 
 To use the servers yourself, see [mcp/README.md](mcp/README.md).
 

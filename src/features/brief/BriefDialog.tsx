@@ -57,7 +57,7 @@ export function BriefDialog({ homes, onClose }: { homes: string[] | null; onClos
         <p className="s">{brief.demo}</p>
       </div>
       <div className="dfoot">
-        <a className="go2" href={pagePath("staff", lang.locale)}>
+        <a className="go2" href={`${pagePath("staff", lang.locale)}#client`}>
           {brief.next}
         </a>
       </div>

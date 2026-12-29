@@ -25,6 +25,8 @@ export interface Step {
 
 /** Listings: the home that gets its ad, and that Sales then asks about. Winter Orange Park Residence, the only one in that building. */
 export const NEW_HOME = "TR-1444";
+/** Listings: the home whose rent went down. Blue Heron Place has two much alike, so the message gives its number. Our data has the new rent already. */
+export const CHEAPER_HOME = "TR-2440";
 /** How many homes to offer a client. */
 const OFFER = 3;
 
@@ -54,7 +56,10 @@ const STORIES = {
     return [{ calls: [home, open, await ask("match_clients", { ...whose, home: NEW_HOME })] }, NOTHING, NOTHING] as const;
   },
   async ad(...[ask]: Asking) {
-    return [{ calls: [await ask("get_listing", { id: NEW_HOME })] }, NOTHING, NOTHING] as const;
+    return [{ calls: [await ask("get_listing", { id: NEW_HOME }), await ask("check_homes", { ids: [NEW_HOME] })] }, NOTHING, NOTHING] as const;
+  },
+  async update(...[ask]: Asking) {
+    return [{ calls: [await ask("get_listing", { id: CHEAPER_HOME }), await ask("check_homes", { ids: [CHEAPER_HOME] })] }, NOTHING, NOTHING] as const;
   },
   async guide(...[ask]: Asking) {
     const nowhere = await ask("most_wanted", { homes_at_most: 0, limit: 1 });

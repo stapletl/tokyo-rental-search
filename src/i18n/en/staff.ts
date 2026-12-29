@@ -54,11 +54,102 @@ const teams: Record<Team, { name: string; user: string; about: string; instructi
  */
 const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "Aiko's" : "your"): Scene[] => [
   {
+    id: "ad",
+    name: "Put a new home online",
+    turns: [
+      {
+        photos: {
+          kitchen: "The kitchen and the dining table, with a glass door to the balcony",
+          bedroom: "The bedroom, with a desk and a computer screen by the window",
+          bath: "The bathroom, with a tub and a shower",
+        },
+        ask: `We have a new home to put online: Winter Orange Park Residence, the furnished one-bedroom on the second floor. ${manager ? "Ken" : "I"} took these photos. Please start the listing with what our data says, and ask me for anything that's missing.`,
+        calls: [
+          ["get_listing", "Read the home's data", "homes"],
+          ["check_homes", "Looked up whether we may advertise it", "network"],
+          ["start_listing", "Started the listing with the photos", "site"],
+        ],
+        say: "I started the listing with the photos, the rent, the station and the rule on pets, and we may advertise this home. Our data doesn't answer three questions:",
+        shows: [
+          { title: "Does everything in the photos stay?", note: "We only know that it is furnished", sign: "look" },
+          { title: "Is there a washing machine?", note: "None in the photos", sign: "look" },
+          { title: "When can people view it?", note: "It is free from 15 February", sign: "look" },
+        ],
+      },
+      {
+        ask: "Everything but the computer screen. Yes, next to the bathroom. And from 16 January.",
+        calls: [["write_ad", "Wrote the text in English and Japanese", "site"]],
+        say: "Thank you, that was all I needed. This is the English text. The Japanese one has the same facts:",
+        draft: {
+          to: "The listing in English",
+          lang: "en",
+          text: "A furnished one-bedroom with an eat-in kitchen and a balcony, built in 2024, five minutes on foot from Fuchu Station. It comes with a washing machine. A small dog or a cat is welcome. Viewings from 16 January.",
+        },
+      },
+      {
+        ask: "Good. Start with the photo of the kitchen, and put it online.",
+        say: "It is ready. The photo of the bedroom shows the screen, so the line under it says that it doesn't stay.",
+        approve: {
+          tool: "publish_ad",
+          system: "site",
+          title: "Publish this listing on our website?",
+          makes: { title: "Winter Orange Park Residence", note: "Three photos, the kitchen first, with the text in English and Japanese" },
+          what: "Published the listing",
+          done: "The listing is online, in English and Japanese.",
+        },
+      },
+    ],
+  },
+  {
+    id: "update",
+    name: "Update a listing",
+    turns: [
+      {
+        ask: `The owner of TR-2440, a two-bedroom at Blue Heron Place, lowered the rent to ${price(106_000)}. Our data has the new rent, but the listing on our website doesn't yet. What do we have to change there?`,
+        calls: [
+          ["get_listing", "Read the home's data", "homes"],
+          ["check_homes", "Looked up whether it is still open", "network"],
+          ["read_ad", "Read the listing on our website", "site"],
+        ],
+        say: "The home is still open. Three things on the page differ from our data. The first two come from the new rent, but is the one on pets right?",
+        shows: [
+          { title: "Rent", note: `Page: ${price(114_000)}. Our data: ${price(106_000)}`, sign: "homes" },
+          { title: "Move-in cost", note: `Page: ${price(454_900)}. Our data: ${price(426_100)}`, sign: "homes" },
+          { title: "Pets", note: "Page: none. Our data: small dog or cat", sign: "look" },
+        ],
+      },
+      {
+        ask: "Yes, the owner agreed to pets last week. What will the new text say?",
+        calls: [["write_ad", "Changed the text in English and Japanese", "site"]],
+        say: "The rent isn't part of the text, so only the last sentence is new:",
+        draft: {
+          to: "The listing in English",
+          lang: "en",
+          text: "A two-bedroom on the top floor with a balcony and a walk-in closet, seven minutes on foot from Asaka Station. A small dog or a cat is welcome.",
+        },
+      },
+      {
+        ask: "Good. Update the page.",
+        say: "This changes the page in both languages. The photos stay as they are.",
+        approve: {
+          tool: "update_ad",
+          system: "site",
+          title: "Update this listing on our website?",
+          makes: { title: "Blue Heron Place", note: `Rent ${price(106_000)}, move-in cost ${price(426_100)}, a small dog or cat allowed` },
+          what: "Updated the listing",
+          done: "The page now says the same as our data, in English and Japanese.",
+        },
+      },
+    ],
+  },
+  {
     id: "client",
     name: "Get ready for a client",
     turns: [
       {
-        ask: manager ? "Help Aiko get ready to write to Emma." : "Get me ready to write to Emma.",
+        ask: manager
+          ? "Aiko has a new client, Emma, who wants the following. Which homes should Aiko suggest when she writes back today?"
+          : "I have a new client, Emma, who wants the following. Which homes should I suggest when I write back today?",
         brief: {
           said: `A quiet one-bedroom for me and my cat, up to ${price(200_000)}, within 35 minutes of Shibuya, with a gym nearby`,
           wants: ["Cat allowed", "1 bedroom", `Up to ${price(200_000)}/month`, "35 min to Shibuya"],
@@ -108,7 +199,9 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     name: "Follow up with clients",
     turns: [
       {
-        ask: manager ? "Who should Aiko follow up with today?" : "Who should I follow up with today?",
+        ask: manager
+          ? "I'm planning the day with Aiko. Which of her clients are waiting for an answer, and who else should she get back to?"
+          : "I'm planning my day. Which of my clients are waiting for an answer, and who else should I get back to?",
         calls: [["list_follow_ups", `Looked through ${whose} clients`, "requests"]],
         say: "Five clients need something today. Lucas has waited longest for an answer:",
         shows: [
@@ -150,7 +243,7 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     name: "Match a new home",
     turns: [
       {
-        ask: manager ? "Which of Aiko's clients would like Winter Orange Park Residence?" : "Who would like Winter Orange Park Residence?",
+        ask: `Our Listings team just put a new home online: Winter Orange Park Residence, a furnished one-bedroom near Fuchu Station. Which of ${manager ? "Aiko's" : "my"} clients would it suit?`,
         calls: [
           ["get_listing", "Read the home's data", "homes"],
           ["check_homes", "Looked up whether it is still open", "network"],
@@ -184,48 +277,11 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     ],
   },
   {
-    id: "ad",
-    name: "Put a new home online",
-    turns: [
-      {
-        ask: "Write the ad for Winter Orange Park Residence.",
-        calls: [
-          ["get_listing", "Read the home's data", "homes"],
-          ["get_last_ad", "Read the last ad for it", "site"],
-          ["draft_ad", "Wrote it in English and Japanese", "site"],
-        ],
-        say: "Both texts are written, and each fact in them is checked against our data. One differs from the last ad:",
-        shows: [{ title: "Layout, year and furniture" }, { title: "Walk to the station" }, { title: "Pets", note: "Our data: small dog or cat. Last ad: none", sign: "look" }],
-      },
-      {
-        ask: "Show me the text.",
-        say: "This is the English one. The Japanese one has the same facts:",
-        draft: {
-          to: "The ad in English",
-          lang: "en",
-          text: "A furnished one-bedroom with an eat-in kitchen, built in 2024, five minutes on foot from Fuchu Station. A small dog or a cat is welcome.",
-        },
-      },
-      {
-        ask: "Good. Put both online.",
-        say: "Pets are what changes, so please look at that once more.",
-        approve: {
-          tool: "publish_ad",
-          system: "site",
-          title: "Publish both ads on our website?",
-          makes: { title: "Winter Orange Park Residence", note: "English and Japanese, with a small dog or cat allowed" },
-          what: "Published the ads",
-          done: "Both ads are online, with the new line on pets.",
-        },
-      },
-    ],
-  },
-  {
     id: "guide",
     name: "Find the next guide",
     turns: [
       {
-        ask: "What should our next guide be about?",
+        ask: "I'm planning the next guide for our website, and want it to help with something people really look for. What did they search for last month and not find?",
         calls: [
           ["most_wanted", "Looked up what people can't find", "figures"],
           ["search_listings", "Looked for what there is instead", "homes"],
@@ -266,7 +322,7 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     name: "Plan the ad budget",
     turns: [
       {
-        ask: "Where should next month's ad budget go?",
+        ask: `I'm preparing next month's ad budget. We spent ${price(600_000)} on ads in December, and I'm not sure it was worth it. Where should the money go?`,
         calls: [["compare_sources", "Compared costs and contracts", "figures"]],
         say: "To our guides. Last month a contract from ads cost five times as much:",
         shows: "costs",
@@ -306,7 +362,7 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     name: "Fill the newsletter",
     turns: [
       {
-        ask: "Which homes should go in our next newsletter?",
+        ask: "I'm putting together our next newsletter, and have room for three homes. Which new ones fit what most people are looking for?",
         calls: [
           ["most_wanted", "Looked up what people want most", "figures"],
           ["search_listings", "Found the newest homes for it", "homes"],
@@ -340,14 +396,14 @@ const scenes = ({ price, count }: Format, manager: boolean, whose = manager ? "A
     name: "See what brings clients",
     turns: [
       {
-        ask: "Where did our clients come from last month?",
+        ask: "I'm getting ready for a meeting with the other managers. Where did last month's inquiries come from, and which of them became contracts?",
         calls: [["compare_sources", "Counted inquiries and contracts", "figures"]],
         say: "Most inquiries come from listing sites. Those from friends and from our guides become contracts more often:",
         shows: "became",
       },
       { ask: "How many came to a viewing?", say: "The order is the same. More than half of those from friends and guides did:", shows: "viewed" },
       {
-        ask: "The other managers should see this.",
+        ask: "The others should see this before we meet.",
         say: "The report is ready. It has counts in it and no names.",
         approve: {
           tool: "send_report",
@@ -402,7 +458,7 @@ export const staff = (format: Format) => ({
     received: "Response",
     send: (message: string) => `Send: ${message}`,
     ended: "This example ends here.",
-    restart: "Restart",
+    restart: "Restart the chat",
     mistakes: "AI can make mistakes.",
     loading: "Looking it up…",
     failed: "The data could not be loaded. Reload the page to try again.",

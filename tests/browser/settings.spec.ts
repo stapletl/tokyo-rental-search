@@ -100,10 +100,16 @@ for (const size of [LAPTOP, PHONE])
       await ready(page);
       await expect(chips(page).last()).toHaveText("月額1,000ドル以下");
       expect(await leftoverYen(page)).toEqual([]);
-      for (const address of ["/about", "/ja/about", "/staff", "/ja/staff"]) {
+      // On the staff page, two chats with amounts in them: on the cards of homes, and in the words of a message and its reply.
+      for (const [address, place] of [
+        ["/about", ".wishes"],
+        ["/ja/about", ".wishes"],
+        ["/staff#client", ".found"],
+        ["/ja/staff#update", ".ask"],
+      ]) {
         await page.goto(address);
-        await expect(page.locator(address.endsWith("about") ? ".wishes" : ".found")).toContainText(address.startsWith("/ja") ? "ドル" : "$");
-        if (address.endsWith("staff")) await press(page.locator("[data-send]"), size);
+        await expect(page.locator(place)).toContainText(address.startsWith("/ja") ? "ドル" : "$");
+        if (address.includes("staff")) await press(page.locator("[data-send]"), size);
         expect(await leftoverYen(page)).toEqual([]);
         await noSidewaysScroll(page);
       }

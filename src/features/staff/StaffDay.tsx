@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import type { Team } from "~/domain/agency/index.ts";
 import type { Format } from "~/i18n/en/format.ts";
 import type { StaffWords } from "~/i18n/en/staff.ts";
@@ -6,7 +6,7 @@ import type { Locale } from "~/i18n/locale.ts";
 import { announce } from "~/ui/announce.ts";
 import { useNarrow } from "~/ui/useNarrow.ts";
 import { type Answers, Chat } from "./Chat.tsx";
-import { chatApp, progressOf, START, viewOf } from "./chatApp.ts";
+import { chatApp, chatIn, progressOf, START, viewOf } from "./chatApp.ts";
 import { Glyph } from "./Glyph.tsx";
 import { Project, Projects } from "./Project.tsx";
 import { Reach } from "./Reach.tsx";
@@ -44,6 +44,11 @@ const usedIn = ({ turns }: Scene, sent: number, allowed?: boolean): System[] =>
 export function StaffDay({ words, locale, format }: { words: StaffWords; locale: Locale; format: Format }) {
   const { teams, day } = words;
   const [app, dispatch] = useReducer(chatApp, START);
+  // The page is a file with the first chat in it. A link to another one, as from the search page, is followed here.
+  useLayoutEffect(() => {
+    const id = chatIn(location.hash);
+    if (id) dispatch({ type: "land", id });
+  }, []);
   // Beside the chat the sidebar is there until it is folded away. On a phone it covers the chat once it is asked for.
   const narrow = useNarrow();
   const [beside, setBeside] = useState(true);
@@ -62,7 +67,6 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
   const { sent, allowed, again = 0 } = view.kind === "chat" ? progressOf(app, view.id) : { sent: 0 };
   const fold = useRef<HTMLButtonElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
-  const sendButton = useRef<HTMLButtonElement>(null);
   const nameOf = (to: View) => (to.kind === "chat" ? (scenes.find(({ id }) => id === to.id)?.name ?? "") : to.kind === "project" ? teams[to.id].name : day.projects);
 
   function show(to: View) {
@@ -173,38 +177,24 @@ export function StaffDay({ words, locale, format }: { words: StaffWords; locale:
                   allowed={allowed}
                   onAnswer={answer}
                 />
-                {/* The next message is ready in the message box, all of which sends it. After the last one the chat can start again. */}
+                {/* The next message is ready in the message box, all of which sends it. After the last one the same button starts the chat again. */}
                 <div className="composer" data-ended={!next || undefined}>
-                  <span aria-hidden={next && true}>
-                    {next ? next.ask : day.ended}{" "}
-                    {!next && (
-                      <button
-                        type="button"
-                        className="again"
-                        onClick={() => {
-                          // This button goes. The one beside it stays, and sends the next message again.
-                          sendButton.current?.focus({ preventScroll: true });
-                          dispatch({ type: "restart", id: scene.id });
-                        }}
-                      >
-                        {day.restart}
-                      </button>
-                    )}
-                  </span>
+                  <span aria-hidden={next && true}>{next ? next.ask : day.ended}</span>
                   <button
                     type="button"
                     className="send"
                     data-send
-                    ref={sendButton}
-                    aria-disabled={!next}
-                    aria-label={next ? day.send(next.ask) : day.ended}
-                    onClick={() => {
-                      if (!next) return;
-                      dispatch({ type: "send", id: scene.id, turns: scene.turns.length });
-                      announce(next.say);
+                    aria-label={next ? day.send(next.ask) : day.restart}
+                    title={next ? undefined : day.restart}
+                    onClick={({ detail }) => {
+                      if (next) {
+                        dispatch({ type: "send", id: scene.id, turns: scene.turns.length });
+                        announce(next.say);
+                        // The second click of a double click was meant for the message before.
+                      } else if (detail < 2) dispatch({ type: "restart", id: scene.id });
                     }}
                   >
-                    <Glyph name="send" />
+                    <Glyph name={next ? "send" : "restart"} />
                   </button>
                 </div>
                 <p className="under" aria-hidden="true">
