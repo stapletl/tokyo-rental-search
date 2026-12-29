@@ -6,6 +6,7 @@
 // So were three entries in engine.json, when "any" pet and the wish for a view were added: the digest of the tools and two error messages that list the wishes.
 // So were the digest of the tools and the message that lists the filters, when train lines, a lowest floor, a largest size, air conditioning and the
 // newest listings were added. The tests take the new details out of the homes first, and every answer was the same.
+// So were 680 homes in plans.json and 71 in houses.json, when 13 floor plans got a wider toilet room. The other homes came out the same.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
