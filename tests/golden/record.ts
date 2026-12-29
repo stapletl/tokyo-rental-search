@@ -6,6 +6,8 @@
 // So were three entries in engine.json, when "any" pet and the wish for a view were added: the digest of the tools and two error messages that list the wishes.
 // So were the digest of the tools and the message that lists the filters, when train lines, a lowest floor, a largest size, air conditioning and the
 // newest listings were added. The tests take the new details out of the homes first, and every answer was the same.
+// So were 680 homes in plans.json and 71 in houses.json, when 13 floor plans got a wider toilet room. The other homes came out the same.
+// So were 309 homes in plans.json and 29 in houses.json, when no door was allowed to hit the furniture any more. The other homes came out the same.
 // So was all of houses.json, when round shapes got as many sides as their size needs (`sides` in mesh.js) and the teapot, cups, bowls and taps a better
 // form. In all 1,500 homes the rest stayed as it was but for the edge of the bath water: the walls, the blocks that shade and where each piece stands.
 // They were recorded once more when faults in single pieces were put right: the car's window posts and lights, the sun in some pictures, the fan of the
