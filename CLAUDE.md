@@ -147,6 +147,7 @@ The wheel at the top of every page (`Settings.tsx`) has the language, the curren
 - **The examples in the prompt must not be in `scripts/models/cases.ts`**, or the comparison measures nothing. A unit test checks this. Nor should `overlooked.ts` object to a right answer: each false alarm costs several seconds, and a test runs it on all of them.
 - **The model's tool is the engine's search with some descriptions extended** (`src/server/ask/tools.ts`). Change them there: the MCP server and a golden test use the engine's own.
 - **Map and 3D are islands outside React.** `map.js` fills in the elements with an `m-` id that `MapPanel.tsx` puts on the page, so React must not give those changing content.
+- **How many sides a round shape gets comes from its size** (`sides` in `mesh.js`), so that no corners show up close. Don't pass a number. `curve` rounds off an outline or a bent bar.
 - **A photo is named after where its camera stands.** `viewsOf` in `src/domain/plans/views.ts` picks the four views of a home, for the names, the camera and the 3D view alike. Long homes get two corners. Don't turn a photo's camera anywhere else.
 - **The map can't zoom out past the drawn ground** (`GROUND` in `map.js`), and a tall phone gets there soon. More padding in `fit` then changes nothing.
 - **On a phone the map loads only when it is opened.** Until then `MapPreview` shows a still picture. Go through `MapControls`, which waits for the map.

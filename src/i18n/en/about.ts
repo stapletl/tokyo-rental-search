@@ -133,7 +133,7 @@ export const about = ({ price }: Format) => ({
       ["Walls and doors", "Walls stand where rooms meet"],
       ["Furniture", "The washing machine blocked a door, so it moved"],
       ["Walls go up", "The same plan, 2.4\u00a0m high"],
-      ["Furniture in 3D", "About 180,000 triangles, all from code"],
+      ["Furniture in 3D", "About 250,000 triangles, all from code"],
       ["Light and surfaces", "Sun, shade and wood grain, all calculated"],
     ],
     note: "No 3D files and no AI pictures. The furniture is placed ahead of time, and your browser builds the rest.",

@@ -1,7 +1,7 @@
 // Turns a floor plan into a furnished doll-house model: slabs, walls with doors and windows cut in, stairs, balcony and furniture.
 // Plain geometry only; stage.js draws it. Metres, y up, x and z as on the plan.
 import * as F from "./furniture.js";
-import { Mesh, mix, S } from "./mesh.js";
+import { Mesh, mix, S, sides } from "./mesh.js";
 export const WALL = 2.4,
   STOREY = 2.72;
 const EXT = 0.1,
@@ -461,7 +461,6 @@ function floorOf(m, f, level, st, onPart) {
               [hx, 1.3, z],
             ],
             0.011,
-            8,
           );
           for (const y of [0.8, 1.25])
             B.tube(
@@ -470,7 +469,6 @@ function floorOf(m, f, level, st, onPart) {
                 [hx, y, 0],
               ],
               0.007,
-              6,
             );
         }
       }
@@ -608,7 +606,6 @@ function floorOf(m, f, level, st, onPart) {
               [o.s1 + r1, 2.19, s.th + 0.065],
             ],
             0.011,
-            8,
           );
           for (const x of [o.s0 - r0, o.s1 + r1]) B.puff(x, 2.168, s.th + 0.065, 0.04, 0.044, 0.04, 1, 1);
           B.pop();
@@ -925,7 +922,6 @@ function floorOf(m, f, level, st, onPart) {
           [post.at(-1)[0], post.at(-1)[1] + 0.84, z],
         ],
         0.022,
-        10,
       );
     } else {
       const cx = X0 + W / 2,
@@ -953,7 +949,7 @@ function floorOf(m, f, level, st, onPart) {
         step([[cx, cz], edge(t0), ...mid.map(edge), edge(t1)], i);
       }
       wood(B, st.dark);
-      B.cyl(cx, Math.max(0, from * rise - 0.3), cz, 0.045, (to - from) * rise + (from ? 0.3 : 0) + 0.85, 14);
+      B.cyl(cx, Math.max(0, from * rise - 0.3), cz, 0.045, (to - from) * rise + (from ? 0.3 : 0) + 0.85);
     }
   };
   if (f.up) {
@@ -1893,7 +1889,7 @@ function floorOf(m, f, level, st, onPart) {
         Z = z + d / 2 + (long ? 0 : seat);
       B.to(X, top, Z, long ? 0 : 1, long ? 1 : 0);
       wood(B, st.wood);
-      B.cyl(0, 0.4, 0, 0.2, 0.022, 24);
+      B.cyl(0, 0.4, 0, 0.2, 0.022);
       B.tube(
         [
           [0, 0, 0],
@@ -1901,7 +1897,7 @@ function floorOf(m, f, level, st, onPart) {
         ],
         0.014,
       );
-      B.cyl(0, 0, 0, 0.13, 0.012, 18);
+      B.cyl(0, 0, 0, 0.13, 0.012);
       for (const s of [-1, 1]) {
         B.push().move(s * 0.52, 0, 0, -s * 1.2);
         F.chair(B, ctx(next(), 0));
@@ -2078,6 +2074,7 @@ function floorOf(m, f, level, st, onPart) {
   function lawn(r, y0, y1) {
     const [a, b, c, d] = r,
       k = 0.5,
+      n = sides(k) / 4,
       P = [];
     for (const [cx, cz, s] of [
       [c - k, d - k, 0],
@@ -2085,8 +2082,8 @@ function floorOf(m, f, level, st, onPart) {
       [a + k, b + k, 2],
       [c - k, b + k, 3],
     ])
-      for (let i = 0; i <= 6; i++) {
-        const t = ((s + i / 6) * Math.PI) / 2;
+      for (let i = 0; i <= n; i++) {
+        const t = ((s + i / n) * Math.PI) / 2;
         P.push([cx + k * Math.cos(t), cz + k * Math.sin(t)]);
       }
     B.slab(P, y0, y1);
