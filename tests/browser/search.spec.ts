@@ -12,7 +12,8 @@ for (const size of [LAPTOP, PHONE])
       for (let i = 0; i < 8; i++) {
         await example(page, i);
         await expect(page.locator("#q")).toHaveValue(/./);
-        await page.waitForTimeout(100);
+        // The page starts with the first one. Each of the others has to change the count.
+        if (i) await expect(count(page)).not.toHaveText([...seen].at(-1) ?? "", { useInnerText: true });
         seen.add(await count(page).innerText());
       }
       expect(seen.size).toBe(8);
