@@ -188,7 +188,7 @@ test.describe("on a laptop", () => {
     test(`the city behind the heading and the footer go with the theme on ${address}`, async ({ page }) => {
       const city = () => page.locator(".sky").evaluate((e) => getComputedStyle(e).backgroundImage);
       await page.goto(address);
-      await ready(page, "#gear");
+      await ready(page);
       for (const system of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: system });
         for (const [theme, picture] of [

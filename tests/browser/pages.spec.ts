@@ -1,6 +1,6 @@
 // The pages beside the search: the staff page and the About page.
 import type { Page } from "@playwright/test";
-import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, searchFor, switchLanguage, test } from "./page.ts";
+import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, open, PHONE, press, ready, searchFor, switchLanguage, test } from "./page.ts";
 
 // Chat apps read the page as it is sent and run no scripts.
 for (const [address, title, picture] of [
@@ -76,7 +76,7 @@ for (const size of [LAPTOP, PHONE])
     };
 
     test("a chat on the staff page goes on where it is, for real, and asks a person before it acts", async ({ page }) => {
-      await page.goto("/staff#client");
+      await open(page, "/staff#client");
       const app = page.locator(".chatapp");
       const send = app.locator("[data-send]");
       await expect(app.locator(".found svg")).toHaveCount(3);
@@ -117,30 +117,46 @@ for (const size of [LAPTOP, PHONE])
       await expect(last.locator("pre", { hasText: "create_event" })).toBeVisible();
       await noSidewaysScroll(page);
 
-      const open = async (id: string, name: string) => {
+      const chat = async (id: string, name: string) => {
         await sidebar(page);
         await press(app.locator(`[data-scene=${id}]`), size);
         await expect(app.locator(".chatname")).toContainText(name);
         await expect(app.locator(".message").last()).toBeInViewport();
       };
       // The longest bar fills its row, and the others are as long as their share.
-      const bars = async (chart: number) => {
+      const bars = async (chart: number, count = 4) => {
         const all = app.locator(".sources").nth(chart).locator("i");
-        await expect(all).toHaveCount(4);
+        await expect(all).toHaveCount(count);
         const widths = await all.evaluateAll((bars) => bars.map((e) => e.getBoundingClientRect().width));
         return widths.map((width) => Math.round((width / Math.max(...widths)) * 120));
       };
       // Photos that come with a message stand above it, next to each other.
-      await open("ad", "Put a new home online");
+      await chat("ad", "Put a new home online");
       const photos = app.locator(".photos img");
       await expect(photos).toHaveCount(3);
       await expect.poll(() => photos.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
       const boxes = await photos.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, width }) => [Math.round(top), Math.round(width)]));
       expect(new Set(boxes.map(String)).size).toBe(1);
       await noSidewaysScroll(page);
-      await open("budget", "Plan the ad budget");
-      expect(await bars(0)).toEqual([0, 24, 96, 120]);
-      await open("report", "See what brings clients");
+      await chat("guide", "Write the next guide");
+      expect(await bars(0, 5)).toEqual([47, 54, 64, 86, 120]);
+      // An email is shown as readers would get it, and nothing in it is wider than its sheet.
+      for (const [id, name, inside] of [
+        ["weekly", "Fill the weekly email", 3],
+        ["fourHomes", "Email four homes", 4],
+      ] as const) {
+        await chat(id, name);
+        await press(send, size);
+        await press(send, size);
+        const mail = app.locator(".mail");
+        await expect(mail.locator("section")).toHaveCount(inside);
+        await expect(mail.locator("section svg")).toHaveCount(inside);
+        expect(await mail.evaluate((e) => [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5).length)).toBe(0);
+        await noSidewaysScroll(page);
+        await press(app.locator(".yes"), size);
+        await expect(app.locator(".done")).toBeInViewport();
+      }
+      await chat("report", "See what brings clients");
       await press(send, size);
       expect([await bars(0), await bars(1)]).toEqual([
         [120, 80, 40, 32],
@@ -151,7 +167,7 @@ for (const size of [LAPTOP, PHONE])
       await expect(app.locator(".done")).toHaveText("OK, I won't.");
       await noSidewaysScroll(page);
       // Each chat is as it was left, until it is started again.
-      await open("client", "Get ready for a client");
+      await chat("client", "Get ready for a client");
       await expect(app.locator(".message")).toHaveCount(3);
       await expect(app.locator(".done")).toContainText("The time is blocked in Aiko's calendar.");
       await press(send, size);
@@ -169,7 +185,7 @@ for (const size of [LAPTOP, PHONE])
 
     for (const [staff, scene, commute] of [
       ["/staff", "client", "Getting to Shibuya"],
-      ["/ja/staff", "newsletter", "新宿駅"],
+      ["/ja/staff", "fourHomes", "新宿駅"],
     ])
       test(`a home in a chat on ${staff} leads to its details on the search page`, async ({ page, context }) => {
         await page.goto(staff);
@@ -196,7 +212,7 @@ for (const size of [LAPTOP, PHONE])
       });
 
     test("on the staff page one account stays signed in, and the others see what their role may", async ({ page }) => {
-      await page.goto("/staff");
+      await open(page, "/staff");
       const user = page.locator(".user");
       const groups = page.locator(".side .folder");
       // On a phone a dot on the button leads to the account, which is behind it.
@@ -222,8 +238,8 @@ for (const size of [LAPTOP, PHONE])
       await expect(page.locator(".tip")).toHaveCount(0);
       await expect(groups).toHaveText(["Marketing"]);
       // She has the chat that was open too, and can't open what names clients.
-      await expect(page.locator(".chatname")).toContainText("Find the next guide");
-      await expect(page.locator(".list")).toContainText("11 homes");
+      await expect(page.locator(".chatname")).toContainText("Write the next guide");
+      await expect(page.locator(".sources")).toContainText("15 homes");
       await expect(page.locator(".servers .closed")).toHaveText([/Requests\s*No access/, /Contracts\s*No access/]);
 
       await become("sales");
@@ -244,13 +260,13 @@ for (const size of [LAPTOP, PHONE])
     });
 
     test("projects and the search work in the window on the staff page", async ({ page }) => {
-      await page.goto("/staff");
+      await open(page, "/staff");
       const name = page.locator(".chatname");
       await sidebar(page);
       await press(page.locator("[data-project=marketing]"), size);
       await expect(page.locator(".project h2")).toHaveText("Marketing");
       await expect(page.locator(".project .send")).toBeDisabled();
-      await expect(page.locator(".rows li")).toHaveText([/Find the next guide\s*7 Jan/, /Plan the ad budget\s*5 Jan/, /Fill the newsletter\s*4 Jan/]);
+      await expect(page.locator(".rows li")).toHaveText([/Write the next guide\s*7 Jan/, /Fill the weekly email\s*5 Jan/, /Email four homes\s*4 Jan/]);
       await noSidewaysScroll(page);
       await press(name.locator(".up"), size);
       await expect(page.locator(".rows li")).toHaveCount(4);
@@ -294,7 +310,7 @@ for (const size of [LAPTOP, PHONE])
         }, ends);
       const button = page.locator(".chatname .share");
       const copied = page.locator("#toast");
-      await page.goto("/ja/staff?from=somewhere");
+      await open(page, "/ja/staff?from=somewhere");
       const address = new URL("/ja/staff", page.url()).href;
       for (const ends of [undefined, "AbortError"]) {
         await menu(ends);
@@ -328,7 +344,7 @@ for (const size of [LAPTOP, PHONE])
     if (size.touch)
       test("the sidebar on the staff page covers the chat, until something is chosen in it", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await page.goto("/staff");
+        await open(page, "/staff");
         const fold = page.locator(".fold");
         const side = page.locator(".side");
         await expect(side).toBeHidden();
@@ -346,9 +362,9 @@ for (const size of [LAPTOP, PHONE])
         await press(fold, size);
         await expect(side).toBeHidden();
         await press(fold, size);
-        await press(page.locator("[data-scene=budget]"), size);
+        await press(page.locator("[data-scene=weekly]"), size);
         await expect(side).toBeHidden();
-        await expect(page.locator(".chatname")).toContainText("Plan the ad budget");
+        await expect(page.locator(".chatname")).toContainText("Fill the weekly email");
         await expect(fold).toBeFocused();
         // Escape closes one thing at a time.
         await press(fold, size);
@@ -370,7 +386,7 @@ for (const size of [LAPTOP, PHONE])
     else
       test("the sidebar on the staff page folds away, and the arrows go back and forward", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await page.goto("/staff");
+        await open(page, "/staff");
         const name = page.locator(".chatname b");
         const side = page.locator(".side");
         // On its way the chat pushes the sidebar out: they never lie over each other, nor does the name over the buttons.
@@ -451,7 +467,7 @@ for (const size of [LAPTOP, PHONE])
     });
 
     test("both pages in Japanese have no English left, and link to each other", async ({ page }) => {
-      await page.goto("/ja/about");
+      await open(page, "/ja/about");
       await expect(page).toHaveTitle(/^このデモについて/);
       // The small print was once squeezed by a rule for the cards.
       await page.locator(".print summary").evaluate((e: HTMLElement) => e.click());
@@ -466,11 +482,12 @@ for (const size of [LAPTOP, PHONE])
       }
       await noSidewaysScroll(page);
       await press(page.locator("footer a[href='/ja/staff']"), size);
+      await ready(page, "[data-send]");
       const clean = async () => {
         await noSidewaysScroll(page);
         expect(await leftoverEnglish(page)).toEqual([]);
       };
-      for (const scene of ["ad", "update", "client", "followUps", "newHome", "guide", "budget", "newsletter", "report"]) {
+      for (const scene of ["ad", "update", "client", "followUps", "newHome", "guide", "weekly", "fourHomes", "report"]) {
         await sidebar(page);
         await press(page.locator(`[data-scene=${scene}]`), size);
         for (const messages of [2, 3]) {

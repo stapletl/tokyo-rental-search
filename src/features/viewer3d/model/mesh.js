@@ -39,8 +39,34 @@ export const mix = (a, b, t) => {
 };
 const spow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
 
+// How many sides a circle of this radius gets, in metres. Its corners stay within a fifth of a millimetre of the true curve, so a table
+// needs more than a cup, and neither shows them however close the 3D view goes.
+export const sides = (r) => 4 * Math.ceil((Math.PI * Math.sqrt(r / 0.0004)) / 4);
+
+// A smooth line through a few points, for bent bars and the outlines of turned shapes (a centripetal Catmull-Rom spline, "n" steps to each point).
+export function curve(pts, n = 5) {
+  const beyond = (a, b) => a.map((v, k) => 2 * v - b[k]),
+    P = [beyond(pts[0], pts[1]), ...pts, beyond(pts.at(-1), pts.at(-2))],
+    out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b, c, d] = P.slice(i - 1, i + 3),
+      gap = (p, q) => Math.sqrt(Math.hypot(...p.map((v, k) => v - q[k]))),
+      tb = gap(a, b),
+      tc = tb + gap(b, c),
+      td = tc + gap(c, d),
+      mid = (p, q, t0, t1, t) => p.map((v, k) => (v * (t1 - t) + q[k] * (t - t0)) / (t1 - t0));
+    for (let s = 1; s < n; s++) {
+      const t = tb + ((tc - tb) * s) / n,
+        bc = mid(b, c, tb, tc, t);
+      out.push(mid(mid(mid(a, b, 0, tb, t), bc, 0, tc, t), mid(bc, mid(c, d, tc, td, t), tb, td, t), tb, tc, t));
+    }
+    out.push(c);
+  }
+  return out;
+}
+
 // A ring of points for lofts: a rounded rectangle or an ellipse, both with the same number of points.
-export const RING = 28;
+const RING = 64;
 export function rr(w, d, r, y, cx = 0, cz = 0) {
   const out = [],
     n = RING / 4 - 1,
@@ -225,13 +251,15 @@ export class Mesh {
       }
     this.low(lo);
     const at = (i, j) => P[j * (nu + 1) + i],
-      sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+      across = (i, j) => sub(at(wrap && i === nu ? 1 : Math.min(i + 1, nu), j), at(wrap && i === 0 ? nu - 1 : Math.max(i - 1, 0), j));
     for (const sg of two ? [1, -1] : [1]) {
       const first = this.n;
       for (let j = 0; j <= nv; j++)
         for (let i = 0; i <= nu; i++) {
+          let a = across(i, j);
+          if (!Math.hypot(...a)) a = across(i, j ? j - 1 : 1); // The middle of a disc, where all its points meet, faces as those beside it do.
           const p = at(i, j),
-            a = sub(at(wrap && i === nu ? 1 : Math.min(i + 1, nu), j), at(wrap && i === 0 ? nu - 1 : Math.max(i - 1, 0), j)),
             b = sub(at(i, Math.min(j + 1, nv)), at(i, Math.max(j - 1, 0)));
           const x = b[1] * a[2] - b[2] * a[1],
             y = b[2] * a[0] - b[0] * a[2],
@@ -311,14 +339,14 @@ export class Mesh {
       if (on) this.lid(r, up * sg);
     return this;
   }
-  // A flat, convex face through a ring of points.
-  lid(r, up = 1) {
+  // A flat, convex face through a ring of points, level unless it is told which way it faces.
+  lid(r, up = 1, [nx, ny, nz] = [0, up, 0]) {
     const cx = r.reduce((a, p) => a + p[0], 0) / r.length,
       cy = r.reduce((a, p) => a + p[1], 0) / r.length,
       cz = r.reduce((a, p) => a + p[2], 0) / r.length,
-      c = this.v(cx, cy, cz, 0, up, 0, cx, cz),
+      c = this.v(cx, cy, cz, nx, ny, nz, cx, cz),
       f = this.n;
-    for (const p of r) this.v(p[0], p[1], p[2], 0, up, 0, p[0], p[2]);
+    for (const p of r) this.v(p[0], p[1], p[2], nx, ny, nz, p[0], p[2]);
     for (let i = 0; i < r.length; i++) {
       const a = f + i,
         b = f + ((i + 1) % r.length);
@@ -326,30 +354,27 @@ export class Mesh {
     }
     return this;
   }
-  // Turned shapes: a profile of [radius, height], optionally squashed into an oval.
-  turn(cx, cz, prof, seg = 20, sx = 1, sz = 1) {
+  // Turned shapes: a profile of [radius, height]. One that starts or ends at 0 is closed there, and any other gets a flat lid, which would cover
+  // whatever lies inside a ring. So a ring is "open".
+  turn(cx, cz, prof, open = false) {
+    const seg = sides(Math.max(...prof.map(([r]) => r)));
     return this.loft(
       prof.map(([r, y]) =>
         Array.from({ length: seg }, (_, i) => {
           const t = (i / seg) * Math.PI * 2;
-          return [cx + Math.cos(t) * r * sx, y, cz + Math.sin(t) * r * sz];
+          return [cx + Math.cos(t) * r, y, cz + Math.sin(t) * r];
         }),
       ),
-      { start: prof[0][0] > 0.002, end: prof.at(-1)[0] > 0.002 },
+      { start: !open && prof[0][0] > 0, end: !open && prof.at(-1)[0] > 0 },
     );
   }
-  cyl(cx, y, cz, r, h, seg = 16, r2 = r, bev = Math.min(0.006, r * 0.3, h * 0.3)) {
-    return this.turn(
-      cx,
-      cz,
-      [
-        [r - bev, y],
-        [r, y + bev],
-        [r2, y + h - bev],
-        [r2 - bev, y + h],
-      ],
-      seg,
-    );
+  cyl(cx, y, cz, r, h, r2 = r, bev = Math.min(0.006, r * 0.3, h * 0.3)) {
+    return this.turn(cx, cz, [
+      [r - bev, y],
+      [r, y + bev],
+      [r2, y + h - bev],
+      [r2 - bev, y + h],
+    ]);
   }
   // A board that runs up a slope, for the sides of stairs: from (x0, y0) to (x1, y1) along local x, h tall.
   board(x0, y0, x1, y1, z, h, d) {
@@ -385,8 +410,13 @@ export class Mesh {
     f([P(B, a), P(B, b), P(C, b), P(C, a)], sg, 0, 0);
     return this;
   }
-  // A round bar through a line of points.
-  tube(pts, r, seg = 8) {
+  // A round bar through a line of points, closed at both ends. One that gets thicker or thinner has a function for its radius, from 0 at the
+  // first point to 1 at the last.
+  tube(pts, r) {
+    const thick = typeof r === "function" ? pts.map((_, i) => r(i / (pts.length - 1))) : pts.map(() => r),
+      most = Math.max(...thick),
+      seg = sides(most),
+      ways = [];
     // The cross-section is carried along the line, so that it never twists at a bend.
     let u = null;
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -406,22 +436,30 @@ export class Mesh {
         u = unit([u[0] - k * d[0], u[1] - k * d[1], u[2] - k * d[2]]);
       }
       const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      ways.push(d);
       return Array.from({ length: seg }, (_, k) => {
         const t = (-k / seg) * Math.PI * 2,
-          c = Math.cos(t) * r,
-          s = Math.sin(t) * r;
+          c = Math.cos(t) * thick[i],
+          s = Math.sin(t) * thick[i];
         return [p[0] + u[0] * c + v[0] * s, p[1] + u[1] * c + v[1] * s, p[2] + u[2] * c + v[2] * s];
       });
     });
-    const lo = Math.min(...pts.map((p) => p[1])) - r,
+    const lo = Math.min(...pts.map((p) => p[1])) - most,
       was = this.n;
     this.loft(rings, { start: false, end: false });
+    this.lid(
+      rings[0],
+      -1,
+      ways[0].map((v) => -v),
+    );
+    this.lid(rings.at(-1), 1, ways.at(-1));
     this.low(lo);
     for (let i = was; i < this.n; i++) this.wal[i * 2 + 1] = this.base;
     return this;
   }
   // Cushions and pillows. "sq" near 0 is square seen from above, 1 is round.
   puff(cx, y, cz, w, h, d, sq = 0.35, el = 0.8) {
+    const n = Math.min(40, sides(Math.max(w, d) / 2)); // Cloth and leaves have no hard edge that would show more.
     this.low(y);
     return this.grid(
       (u, v) => {
@@ -430,8 +468,8 @@ export class Mesh {
           cb = Math.cos(b) ** el;
         return [cx + (w / 2) * cb * spow(Math.cos(a), sq), y + h / 2 + (h / 2) * spow(Math.sin(b), 0.9), cz + (d / 2) * cb * spow(Math.sin(a), sq)];
       },
-      24,
-      10,
+      n,
+      2 * Math.round(n / 5),
       false,
       true,
     );

@@ -74,12 +74,13 @@ export interface Hit {
 }
 
 const plain = (text: string) => text.normalize("NFKC").toLowerCase();
-const linesOf = ({ ask, brief, say, shows, draft }: Turn) => [
+const linesOf = ({ ask, brief, say, shows, draft, mail }: Turn) => [
   ask,
   ...(brief ? [brief.said ?? ""] : []),
   say,
   ...(Array.isArray(shows) ? shows.map(({ title, note }) => [title, note].filter(Boolean).join(": ")) : []),
   ...(draft ? [draft.text] : []),
+  ...(mail ? [mail.subject, ...(mail.guides ?? []).map(({ title }) => title), ...(mail.homes ?? [])] : []),
 ];
 /** The words around the place, so that they fit into one row. It starts with a whole word where there are spaces. */
 function around(line: string, word: string) {

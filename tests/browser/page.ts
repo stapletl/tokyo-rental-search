@@ -47,8 +47,9 @@ export async function open(page: Page, address = "/") {
   await page.goto(address);
   await ready(page);
 }
-export async function ready(page: Page, of = "#q") {
-  await page.waitForFunction((of) => Object.keys(document.querySelector(of) ?? {}).some((k) => k.startsWith("__reactProps")), of);
+/** Of two presses before this, the page would only do the last. After a link, name something that the page before didn't have. */
+export async function ready(page: Page, of = "#gear") {
+  await page.waitForFunction((of) => !window.early && Object.keys(document.querySelector(of) ?? {}).some((k) => k.startsWith("__reactProps")), of);
 }
 export const mapReady = (page: Page) => page.locator("#map.ready").waitFor();
 export const searchFor = (args: SearchArgs) => `/search?${new URLSearchParams(Object.entries(args).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]))}`;
@@ -60,6 +61,7 @@ export const count = (page: Page) => page.locator("#count");
 export const example = (page: Page, i: number) => page.locator(`#eg [data-i="${i}"]`).evaluate((b: HTMLElement) => b.click());
 export const press = (at: Locator, { touch }: Size) => (touch ? at.tap() : at.click());
 
+/** Types a request and sends it. The answer comes later: wait for what the page says to it before reading or pressing a card, or it may be one of the old ones. */
 export async function ask(page: Page, words: string) {
   await page.locator("#q").fill(words);
   await page.locator("#go").click();

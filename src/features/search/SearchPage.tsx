@@ -17,6 +17,7 @@ import { type Lang, languageFor } from "~/i18n/index.ts";
 import type { Locale } from "~/i18n/locale.ts";
 import { useCurrency } from "~/i18n/useCurrency.ts";
 import { announce } from "~/ui/announce.ts";
+import { Early } from "~/ui/early.ts";
 import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
 import { Chips, firmFilters, Wishes } from "./Controls.tsx";
@@ -180,6 +181,7 @@ export function SearchPage({ catalogue, locale, start, shared, linked }: Props) 
           <CompareDialog open={open?.name === "compare"} onClose={() => setOpen(null)} />
           <BriefDialog homes={toView} onClose={() => setToView(null)} />
           <FloorTextures />
+          <Early />
         </div>
       </ViewerContext.Provider>
     </SearchProvider>

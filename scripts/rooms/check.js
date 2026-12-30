@@ -3,6 +3,7 @@
 //   npm run check-rooms -- 1K#0  one template
 import { readFileSync } from "node:fs";
 import { createPlan, modelOf } from "../../src/domain/plans/index.ts";
+import { chairsOf, gapToSwing } from "./swing.js";
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), "utf8"));
 const L = read("listings"),
@@ -98,25 +99,12 @@ for (const l of L) {
           if (v < min) bad(`doorway ${o.k} into ${ty(i)}`, v);
         }
       if (o.k === "d") {
-        const w = o.len - 0.06;
-        const worst = 90;
-        for (let g = 6; g <= 84; g += 6) {
-          const c = Math.cos((g * Math.PI) / 180),
-            s = Math.sin((g * Math.PI) / 180);
-          let h = null;
-          for (let u = 0.1; u <= w; u += 0.05) {
-            const X = o.x + (o.dir[0] * c + o.swing[0] * s) * u,
-              Z = o.z + (o.dir[1] * c + o.swing[1] * s) * u;
-            h =
-              fx.find((p) => p.k !== "tub" && X > p.r[0] + 0.01 && X < p.r[2] - 0.01 && Z > p.r[1] + 0.01 && Z < p.r[3] - 0.01) ??
-              fx.find((p) => p.k === "tub" && X > p.r[0] + 0.01 && X < p.r[2] - 0.01 && Z > p.r[1] + 0.01 && Z < p.r[3] - 0.01);
-            if (h) break;
+        const into = room(mx + o.swing[0] * 0.15, mz + o.swing[1] * 0.15);
+        for (const p of fx.filter((p) => p.room === into))
+          for (const [k, r] of [[p.k, p.r], ...chairsOf(p.k, p.r, p.back).map((r) => ["chair", r])]) {
+            const gap = gapToSwing({ x: o.x, y: o.z, dir: o.dir, swing: o.swing, len: o.len }, r);
+            if (gap < 0) bad(`door ${ty(a)}|${ty(b)} hits ${k}`, -gap);
           }
-          if (h) {
-            bad(`door ${ty(a)}|${ty(b)} hits ${h.k}`, g);
-            break;
-          }
-        }
       }
       if (o.k === "f") {
         const i = "cs".includes(ty(a) || "-") ? -1 : 1;

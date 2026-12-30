@@ -10,7 +10,7 @@ This design goes by the texts of the laws as of December 2026. It is not legal a
 | --- | --- | --- | --- |
 | Sales | Their own only. Of colleagues' clients, how many a home suits | Not in their tools | All |
 | Listings | None | Not in their tools | All |
-| Marketing | None | Searches, guides and sources of inquiries, without names | All |
+| Marketing | None | Searches, guides and sources of inquiries, without names | All, and averages of them |
 | Management | Those of the one colleague they name | The same as Marketing | All |
 
 The server knows who is asking before the AI starts, and the AI can't change it. A tool of another team doesn't exist for it. For Sales, asking for a colleague's client gives the same answer as asking for nobody.
@@ -30,8 +30,10 @@ The server knows who is asking before the AI starts, and the AI can't change it.
 | Keep it safe, and supervise the staff who use it (Art. 23, 24; guidelines 10-3, 10-6) | Tools by team, clients by member of staff, managers who can look at a colleague's, and a record of each look at a client: who, when, which tool, which request. Never what was in it |
 | Counts are not personal data if nothing leads back to a person (guidelines 2-8) | Counts under 5 are hidden, and so is a second one if the first could be worked out from the total. The law gives no number: 5 is this project's own choice |
 | Brokers and their staff keep clients' secrets, also after they leave (Real Estate Brokerage Act, Art. 45, 75-3) | No names outside of Sales and its managers, and none in what the chats post or send |
-| No ads for homes that are gone, or that mislead (Brokerage Act, Art. 32, and the ministry's notices on bait ads) | `check_homes` says whether a home is still open and may be advertised, and the server's instructions ask for it first |
-| Marketing emails only to people who agreed (Anti-Spam Act, Art. 3, 4) | No tool sends anything. The newsletter is for readers who signed up |
+| No ads for homes that are gone, or that mislead (Brokerage Act, Art. 32, and the ministry's notices on bait ads) | `check_homes` says whether a home is still open and may be advertised, and the server's instructions ask for it first. It also gives what an ad should say openly. Which points those are is this project's own choice |
+| Marketing emails only to people who agreed, with who sent them and how to stop them (Anti-Spam Act, Art. 3, 4) | No tool sends anything. The emails in the chats are for readers who signed up, and say how to unsubscribe. An agency adds its name and address |
+
+`average_rents` is about homes and names nobody. It gives no average of fewer than 5 homes either, as that would say more about one of them than about the area.
 
 `src/domain/agency/agency.test.ts` holds the code to each of these that code can keep.
 

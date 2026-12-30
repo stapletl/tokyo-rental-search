@@ -1,6 +1,6 @@
 // Furniture for the doll-house models. Every piece stands with its back at z = 0, facing +z, centred on x = 0, and fills the width
 // and depth it is given, so that it lands exactly where the floor plan shows it.
-import { mix, oval, rr, S } from "./mesh.js";
+import { curve, mix, oval, rr, S, sides } from "./mesh.js";
 
 const base = { trim: "#f5f2ec", wall: "#f4f0e8", white: "#f7f5f1", steel: "#c3c7c9", chrome: "#dfe3e5", black: "#26282b", ceramic: "#fbfbf9", water: "#a9d3dc" };
 export const STYLES = [
@@ -181,11 +181,37 @@ const onWall = (B, c, f) => {
   B.wall = was;
 };
 
+// A throw over the arm of a sofa: out of the seat, over the top and down the outside, where it hangs in soft folds.
+// The arm starts at x, is "a" wide and "top" high with edges rounded by r, and the throw covers it from z on, "wide" along it.
+function overArm(B, x, a, top, r, z, wide) {
+  const line = [0.4, 0.45].map((y) => [0, y, -1, 0, 0]);
+  for (const [cx, from] of [
+    [r, Math.PI],
+    [a - r, Math.PI / 2],
+  ])
+    for (let i = 0; i < 6; i++) {
+      const t = from - (i * Math.PI) / 10;
+      line.push([cx + Math.cos(t) * r, top - r + Math.sin(t) * r, Math.cos(t), Math.sin(t), 0]);
+    }
+  for (let i = 1; i < 8; i++) line.push([a, top - r - i * 0.038, 1, 0, i / 7]);
+  B.grid(
+    (u, v) => {
+      const [px, py, nx, ny, down] = line[Math.round(v * (line.length - 1))],
+        q = u * wide,
+        fold = Math.sin(q * 74 + Math.sin(q * 17) * 1.5),
+        out = 0.002 + 0.008 * Math.min(1, down * 1.6) * (1 + fold);
+      return [x + px + nx * out, py + ny * out + down * (0.004 * fold - 0.006 * Math.sin(q * 21 + 1)), z + q + 0.008 * down * Math.sin(q * 9 - 1), q, v * 0.7];
+    },
+    36,
+    line.length - 1,
+    true,
+  );
+}
 export function sofa(B, w, d, c) {
   const t = c.st,
     a = 0.15;
   metal(B, "#3a3835", 0.5);
-  for (const x of [-1, 1]) for (const z of [0.09, d - 0.09]) B.cyl(x * (w / 2 - 0.1), 0, z, 0.016, 0.1, 8);
+  for (const x of [-1, 1]) for (const z of [0.09, d - 0.09]) B.cyl(x * (w / 2 - 0.1), 0, z, 0.016, 0.1);
   cloth(B, t.sofa);
   B.cbox(0, 0.1, d / 2, w - 0.02, 0.2, d - 0.02, 0.04, 2);
   B.box(-w / 2, 0.12, 0, w, 0.6, 0.2, 0.075, 3);
@@ -213,11 +239,7 @@ export function sofa(B, w, d, c) {
     }
   if (make === 1) {
     cloth(B, t.throw, 7);
-    B.push().move(w / 2 - a - 0.02, 0, 0);
-    B.box(-0.012, 0.555, 0.2, a + 0.03, 0.022, 0.36, 0.009, 2);
-    B.box(a + 0.012, 0.24, 0.2, 0.016, 0.33, 0.36, 0.007, 2);
-    B.box(-0.022, 0.4, 0.2, 0.016, 0.17, 0.36, 0.007, 2);
-    B.pop();
+    overArm(B, w / 2 - a, a, 0.56, 0.06, 0.2, 0.36);
   }
   cloth(B, t.cushA, 3);
   B.push().move(-iw / 2 + 0.16, 0.43, 0.36, 0.35);
@@ -285,33 +307,25 @@ export function bed(B, w, d, c) {
 export function lamp(B, c, x, y, z, h = 0.4) {
   const t = c.st;
   plain(B, c.k % 2 ? t.dark : t.cushB, 0.35);
-  B.turn(
-    x,
-    z,
-    [
-      [0.001, y],
-      [0.055, y],
+  B.turn(x, z, [
+    [0, y],
+    [0.055, y],
+    ...curve([
       [0.06, y + 0.01],
       [0.045, y + 0.05],
       [0.02, y + h * 0.45],
       [0.008, y + h * 0.5],
-      [0.008, y + h * 0.6],
-    ],
-    16,
-  );
+    ]),
+    [0.008, y + h * 0.6],
+  ]);
   B.paint("#ffedc8", S.glow, 0.9);
-  B.turn(
-    x,
-    z,
-    [
-      [0.105, y + h * 0.52],
-      [0.075, y + h],
-      [0.07, y + h],
-      [0.1, y + h * 0.52],
-    ],
-    20,
-  );
-  B.paint("#fff6dc", S.glow, 0.9).cyl(x, y + h * 0.6, z, 0.03, 0.08, 10);
+  B.turn(x, z, [
+    [0.105, y + h * 0.52],
+    [0.075, y + h],
+    [0.07, y + h],
+    [0.1, y + h * 0.52],
+  ]);
+  B.paint("#fff6dc", S.glow, 0.9).cyl(x, y + h * 0.6, z, 0.03, 0.08);
 }
 export function books(B, c, x, y, z, w, d, tilt) {
   const hue = [c.st.cushA, c.st.cushB, c.st.accent, "#e9e4d8", c.st.throw, "#3f4b55", c.st.rug2];
@@ -336,47 +350,38 @@ const stack = (B, c, x, y, z, turn = 0.2) => {
 };
 const mug = (B, x, y, z, col = "#f4f1ea") => {
   plain(B, col, 0.25);
-  B.turn(
-    x,
-    z,
-    [
-      [0.001, y],
-      [0.03, y],
-      [0.036, y + 0.01],
-      [0.036, y + 0.08],
-      [0.031, y + 0.08],
-      [0.03, y + 0.02],
-      [0.001, y + 0.02],
-    ],
-    14,
-  );
+  B.turn(x, z, [
+    [0, y],
+    [0.03, y],
+    [0.036, y + 0.01],
+    [0.036, y + 0.08],
+    [0.031, y + 0.08],
+    [0.03, y + 0.02],
+    [0, y + 0.02],
+  ]);
   B.tube(
-    [
+    curve([
       [x + 0.034, y + 0.065, z],
       [x + 0.058, y + 0.06, z],
       [x + 0.058, y + 0.03, z],
       [x + 0.034, y + 0.022, z],
-    ],
+    ]),
     0.005,
-    6,
   );
 };
 export function vase(B, c, x, y, z, s = 1) {
   plain(B, c.k % 2 ? c.st.cushB : "#e8e3d8", 0.4);
-  B.turn(
-    x,
-    z,
-    [
-      [0.001, y],
+  B.turn(x, z, [
+    [0, y],
+    ...curve([
       [0.035 * s, y],
       [0.06 * s, y + 0.06 * s],
       [0.055 * s, y + 0.11 * s],
       [0.025 * s, y + 0.16 * s],
       [0.03 * s, y + 0.19 * s],
-      [0.022 * s, y + 0.19 * s],
-    ],
-    18,
-  );
+    ]),
+    [0.022 * s, y + 0.19 * s],
+  ]);
   for (let i = 0; i < 6; i++) {
     const a = i * 1.1 + c.k,
       l = (0.2 + c.r() * 0.12) * s,
@@ -391,7 +396,6 @@ export function vase(B, c, x, y, z, s = 1) {
         [X, Y, Z],
       ],
       0.003 * s,
-      5,
     );
     B.paint(i % 2 ? "#f3e7d3" : c.st.throw, S.leaf, 0.8);
     B.puff(X, Y - 0.02 * s, Z, 0.055 * s, 0.06 * s, 0.055 * s, 1, 0.8);
@@ -422,10 +426,9 @@ export function chair(B, c) {
       [
         [x * 1.12, 0, -0.2],
         [x, 0.44, -0.165],
-        [x, 0.8, -0.2],
+        [x, 0.802, -0.217],
       ],
-      0.014,
-      8,
+      (t) => (t < 1 ? 0.014 : 0.01),
     );
     B.tube(
       [
@@ -433,7 +436,6 @@ export function chair(B, c) {
         [x, 0.43, 0.16],
       ],
       0.014,
-      8,
     );
     B.tube(
       [
@@ -441,7 +443,6 @@ export function chair(B, c) {
         [x * 1.06, 0.2, 0.17],
       ],
       0.008,
-      6,
     );
   }
   B.cbox(0, 0.415, 0, 0.4, 0.03, 0.39, 0.014, 2);
@@ -452,7 +453,6 @@ export function chair(B, c) {
   B.tube(
     Array.from({ length: 7 }, (_, i) => [(i / 6 - 0.5) * 0.4, 0.81, -0.2 - 0.035 * Math.cos((i / 6 - 0.5) * 2.4)]),
     0.011,
-    6,
   );
 }
 export function dining(B, w, d, c) {
@@ -468,7 +468,6 @@ export function dining(B, w, d, c) {
           [x * (w / 2 - 0.1), 0.7, z * (d / 2 - 0.1)],
         ],
         0.022,
-        10,
       );
   B.cbox(0, 0.65, 0, w - 0.24, 0.05, 0.03, 0.004);
   B.cbox(-w / 2 + 0.11, 0.65, 0, 0.03, 0.05, d - 0.24, 0.004);
@@ -485,19 +484,14 @@ export function dining(B, w, d, c) {
   const set = (c.k >> 3) % 4;
   const plate = (x, z, r, col) => {
     plain(B, col, 0.22);
-    B.turn(
-      x,
-      z,
-      [
-        [0.001, 0.737],
-        [r * 0.55, 0.737],
-        [r, 0.75],
-        [r * 0.97, 0.753],
-        [r * 0.6, 0.742],
-        [0.001, 0.741],
-      ],
-      26,
-    );
+    B.turn(x, z, [
+      [0, 0.737],
+      [r * 0.55, 0.737],
+      [r, 0.75],
+      [r * 0.97, 0.753],
+      [r * 0.6, 0.742],
+      [0, 0.741],
+    ]);
     B.paint(mix(t.cushB, col, 0.35), 0, 0.25);
     B.turn(
       x,
@@ -505,9 +499,9 @@ export function dining(B, w, d, c) {
       [
         [r * 0.99, 0.7505],
         [r * 0.97, 0.7545],
-        [r * 0.93, 0.7535],
+        [r * 0.93, 0.7515],
       ],
-      26,
+      true,
     );
   };
   if (set < 2)
@@ -520,34 +514,30 @@ export function dining(B, w, d, c) {
         plate(X, Z, 0.1, set ? mix(t.accent, "#ffffff", 0.75) : "#f7f4ee");
         if (set) {
           plain(B, t.cushB, 0.35);
-          B.turn(
-            X,
-            Z,
-            [
-              [0.001, 0.742],
+          B.turn(X, Z, [
+            [0, 0.742],
+            ...curve([
               [0.03, 0.742],
+              [0.05, 0.755],
               [0.058, 0.775],
-              [0.054, 0.775],
-              [0.028, 0.748],
-              [0.001, 0.748],
-            ],
-            20,
-          );
+            ]),
+            ...curve([
+              [0.0555, 0.775],
+              [0.047, 0.757],
+              [0.028, 0.747],
+              [0, 0.746],
+            ]),
+          ]);
         }
         plain(B, "#dfe9ec", 0.08);
-        B.turn(
-          X + 0.14,
-          Z - z * 0.1,
-          [
-            [0.001, 0.736],
-            [0.026, 0.736],
-            [0.03, 0.82],
-            [0.027, 0.82],
-            [0.024, 0.742],
-            [0.001, 0.742],
-          ],
-          14,
-        );
+        B.turn(X + 0.14, Z - z * 0.1, [
+          [0, 0.736],
+          [0.026, 0.736],
+          [0.03, 0.82],
+          [0.027, 0.82],
+          [0.024, 0.742],
+          [0, 0.742],
+        ]);
         metal(B, "#c9cdcf", 0.3);
         for (const q of [-0.13, 0.13]) B.cbox(X + q, 0.736, Z, 0.012, 0.004, 0.16, 0.0018);
       }
@@ -556,8 +546,8 @@ export function dining(B, w, d, c) {
     B.cbox(0, 0.732, 0, w * 0.94, 0.004, d * 0.32, 0.002);
     for (const x of [-0.28, 0.28]) {
       plain(B, "#efe8da", 0.85);
-      B.cyl(x * w, 0.736, 0, 0.032, 0.11, 14);
-      B.paint("#fff0c9", S.glow, 0.8).cyl(x * w, 0.846, 0, 0.006, 0.02, 8);
+      B.cyl(x * w, 0.736, 0, 0.032, 0.11);
+      B.paint("#fff0c9", S.glow, 0.8).cyl(x * w, 0.846, 0, 0.006, 0.02);
     }
   }
   if (set === 3) {
@@ -576,19 +566,20 @@ export function dining(B, w, d, c) {
   if (c.k % 2) vase(B, c, 0, 0.732, 0, 0.9);
   else {
     plain(B, t.cushB, 0.4);
-    B.turn(
-      0,
-      0,
-      [
-        [0.001, 0.732],
+    B.turn(0, 0, [
+      [0, 0.732],
+      ...curve([
         [0.05, 0.732],
+        [0.105, 0.755],
         [0.13, 0.79],
-        [0.124, 0.79],
-        [0.05, 0.742],
-        [0.001, 0.742],
-      ],
-      24,
-    );
+      ]),
+      ...curve([
+        [0.126, 0.79],
+        [0.1, 0.759],
+        [0.05, 0.739],
+        [0, 0.737],
+      ]),
+    ]);
     const F = ["#d98236", "#c9453a", "#e0b13c"];
     for (let i = 0; i < 4; i++) {
       plain(B, F[i % 3], 0.5);
@@ -605,7 +596,7 @@ export function coffee(B, w, d, c, low) {
   wood(B, c.k % 3 ? t.wood : t.dark, 3);
   if (round) {
     const r = Math.min(w, d) / 2;
-    B.cyl(0, h - 0.03, 0, r, 0.03, 40, r, 0.01);
+    B.cyl(0, h - 0.03, 0, r, 0.03, r, 0.01);
     for (let i = 0; i < 3; i++) {
       const a = i * 2.094 + 0.5;
       B.tube(
@@ -614,7 +605,6 @@ export function coffee(B, w, d, c, low) {
           [Math.cos(a) * r * 0.55, h - 0.03, Math.sin(a) * r * 0.55],
         ],
         0.016,
-        8,
       );
     }
   } else {
@@ -627,7 +617,6 @@ export function coffee(B, w, d, c, low) {
             [x * (w / 2 - 0.08), h - 0.035, z * (d / 2 - 0.08)],
           ],
           0.015,
-          8,
         );
     if (!low) B.cbox(0, 0.12, 0, w - 0.14, 0.016, d - 0.14, 0.005);
   }
@@ -645,7 +634,7 @@ export function zabuton(B, c, x, z, turn = 0, col = 0) {
   B.push().move(x, 0, z, turn);
   B.puff(0, 0, 0, 0.5, 0.09, 0.5, 0.22, 0.4);
   plain(B, "#efe8da", 0.8);
-  B.cyl(0, 0.075, 0, 0.012, 0.012, 8);
+  B.cyl(0, 0.075, 0, 0.012, 0.012);
   B.pop();
 }
 
@@ -653,9 +642,9 @@ export function rug(B, w, d, c, round) {
   const t = c.st;
   if (round) {
     cloth(B, t.rug2);
-    B.cyl(0, 0.001, 0, w / 2, 0.012, 48, w / 2, 0.004);
+    B.cyl(0, 0.001, 0, w / 2, 0.012, w / 2, 0.004);
     B.paint(t.rug, S.rug, 0.95);
-    B.cyl(0, 0.003, 0, w / 2 - 0.07, 0.013, 48, w / 2 - 0.07, 0.003);
+    B.cyl(0, 0.003, 0, w / 2 - 0.07, 0.013, w / 2 - 0.07, 0.003);
     return;
   }
   B.paint(t.rug2, S.rug, 0.95, 0, 1);
@@ -733,11 +722,11 @@ export function officeChair(B, c) {
     plain(B, "#2b2c2e", 0.5).puff(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24, 0.05, 0.05, 0.05, 1, 1);
     metal(B, "#3a3c3f", 0.45);
   }
-  B.cyl(0, 0.07, 0, 0.022, 0.34, 12);
+  B.cyl(0, 0.07, 0, 0.022, 0.34);
   cloth(B, t.seat, 2);
   B.cbox(0, 0.41, 0, 0.44, 0.07, 0.43, 0.035, 3);
   for (let i = -2; i < 3; i++) {
-    B.push().move(i * 0.083, 0, -0.215 - 0.012 * (4 - i * i), i * 0.16);
+    B.push().move(i * 0.083, 0, -0.215 - 0.012 * (4 - i * i), -i * 0.16);
     B.box(-0.0455, 0.56, -0.02, 0.091, 0.38, 0.042, 0.018, 2);
     B.pop();
   }
@@ -758,22 +747,17 @@ export function plant(B, c, h, kind = c.k % 3) {
     r = Math.min(0.15, 0.08 + h * 0.06) * (h < 0.3 ? 0.55 : 1),
     ph = h < 0.3 ? h * 0.42 : Math.min(0.3, h * 0.26);
   plain(B, pot, 0.55);
-  B.turn(
-    0,
-    0,
-    [
-      [0.001, 0],
-      [r * 0.72, 0],
-      [r * 0.76, 0.008],
-      [r, ph],
-      [r * 0.9, ph],
-      [r * 0.88, ph - 0.03],
-      [0.001, ph - 0.03],
-    ],
-    22,
-  );
+  B.turn(0, 0, [
+    [0, 0],
+    [r * 0.72, 0],
+    [r * 0.76, 0.008],
+    [r, ph],
+    [r * 0.9, ph],
+    [r * 0.88, ph - 0.03],
+    [0, ph - 0.03],
+  ]);
   plain(B, "#4d3b2d", 0.95);
-  B.cyl(0, ph - 0.034, 0, r * 0.87, 0.006, 16);
+  B.cyl(0, ph - 0.034, 0, r * 0.87, 0.006);
   const leaf = (x, y, z, a, L, W, up, bend, col) => {
     B.paint(col, S.leaf, 0.62);
     B.push().move(x, y, z, a);
@@ -814,7 +798,6 @@ export function plant(B, c, h, kind = c.k % 3) {
           [lean, ph + H * 0.82, -lean * 0.3],
         ],
         0.011,
-        7,
       );
       const m = n > 1 ? 9 : 17;
       for (let i = 0; i < m; i++) {
@@ -848,8 +831,10 @@ export function kitchen(B, w, d, c) {
   B.box(sx - sl / 2, 0.6, z1, sl, 0.2, D - 0.035 - z1);
   B.box(sx - sl / 2, 0.6, 0, sl, 0.2, z0);
   const n = Math.max(2, Math.round(w / 0.48)),
-    cw = w / n;
+    cw = w / n,
+    fridge = c.mini ? (way > 0 ? 0 : n - 1) : -1; // A small fridge takes the place of the cabinet at the end.
   for (let i = 0; i < n; i++) {
+    if (i === fridge) continue;
     const x = -w / 2 + i * cw;
     B.paint(kit, sid, 0.42, 0, i);
     if (i % 3 === 1)
@@ -872,14 +857,13 @@ export function kitchen(B, w, d, c) {
   B.paint(mix(kit, "#000000", 0.3), sid, 0.6);
   for (let i = 1; i < n; i++) B.box(-w / 2 + i * cw - 0.002, 0.1, -0.0012, 0.004, 0.68, 0.0014);
   if (c.mini) {
-    const x = way * (w / 2 - Math.min(0.24, w * 0.22)) * (tiny ? -1 : -1);
+    const x = -w / 2 + (fridge + 0.5) * cw;
     plain(B, "#e9ebeb", 0.3);
-    const fw = Math.min(0.48, w * 0.42);
-    B.cbox(x, 0.09, D - 0.018, fw, 0.69, 0.024, 0.012, 2);
+    B.cbox(x, 0.09, D - 0.0205, cw - 0.008, 0.692, 0.029, 0.012, 2);
     metal(B, "#b8bcbe", 0.25);
-    B.cbox(x + way * (fw / 2 - 0.05), 0.5, D + 0.002, 0.014, 0.2, 0.02, 0.006);
+    B.cbox(x + way * (cw / 2 - 0.05), 0.5, D + 0.002, 0.014, 0.2, 0.02, 0.006);
     plain(B, "#c3c8ca", 0.4);
-    B.cbox(x, 0.1, D - 0.004, fw - 0.06, 0.05, 0.004);
+    B.cbox(x, 0.1, D - 0.004, cw - 0.07, 0.05, 0.004);
   }
   // Worktop, left open where the sink sits.
   B.paint(t.counter, S.stone, 0.28);
@@ -904,19 +888,20 @@ export function kitchen(B, w, d, c) {
     { end: true, flip: false },
   );
   metal(B, "#8d9294", 0.4);
-  B.cyl(sx, top - 0.162, zc, 0.03, 0.006, 14);
+  B.cyl(sx, top - 0.162, zc, 0.03, 0.006);
   metal(B, t.chrome, 0.12);
-  B.cyl(sx, top, z0 - 0.035, 0.022, 0.02, 14);
+  B.cyl(sx, top, z0 - 0.035, 0.022, 0.02);
   B.tube(
     [
       [sx, top, z0 - 0.035],
-      [sx, top + 0.2, z0 - 0.035],
-      [sx, top + 0.27, z0 - 0.005],
-      [sx, top + 0.28, z0 + 0.06],
-      [sx, top + 0.24, z0 + 0.1],
+      ...curve([
+        [sx, top + 0.2, z0 - 0.035],
+        [sx, top + 0.262, z0 - 0.01],
+        [sx, top + 0.28, z0 + 0.045],
+        [sx, top + 0.24, z0 + 0.1],
+      ]),
     ],
     0.011,
-    10,
   );
   B.tube(
     [
@@ -924,7 +909,6 @@ export function kitchen(B, w, d, c) {
       [sx + 0.075, top + 0.075, z0 - 0.03],
     ],
     0.006,
-    8,
   );
   // Hob.
   const hw = tiny ? 0.3 : w > 1.7 ? 0.58 : 0.5,
@@ -954,61 +938,53 @@ export function kitchen(B, w, d, c) {
         [0.078, top + 0.0135],
         [0.078, top + 0.0121],
       ],
-      28,
+      true,
     );
   }
   const [pa, pb] = rings[0];
   if (c.k % 2) {
     plain(B, t.cushB, 0.3);
-    B.turn(
-      hx + pa,
-      D * 0.52 + pb,
-      [
-        [0.001, top + 0.013],
-        [0.085, top + 0.013],
-        [0.092, top + 0.025],
-        [0.092, top + 0.11],
-        [0.095, top + 0.115],
-        [0.09, top + 0.118],
-        [0.001, top + 0.135],
-      ],
-      26,
-    );
-    plain(B, t.dark, 0.5).cyl(hx + pa, top + 0.13, D * 0.52 + pb, 0.014, 0.022, 10);
+    B.turn(hx + pa, D * 0.52 + pb, [
+      [0, top + 0.013],
+      [0.085, top + 0.013],
+      [0.092, top + 0.025],
+      [0.092, top + 0.11],
+      [0.095, top + 0.115],
+      [0.09, top + 0.118],
+      [0, top + 0.135],
+    ]);
+    plain(B, t.dark, 0.5).cyl(hx + pa, top + 0.13, D * 0.52 + pb, 0.014, 0.022);
     for (const s of [-1, 1]) plain(B, t.cushB, 0.3).cbox(hx + pa + s * 0.105, top + 0.085, D * 0.52 + pb, 0.035, 0.014, 0.05, 0.006);
   } else {
     metal(B, t.steel, 0.22);
-    B.turn(
-      hx + pa,
-      D * 0.52 + pb,
-      [
-        [0.001, top + 0.013],
-        [0.075, top + 0.013],
-        [0.085, top + 0.03],
-        [0.07, top + 0.11],
-        [0.03, top + 0.135],
-        [0.001, top + 0.137],
-      ],
-      24,
-    );
+    B.turn(hx + pa, D * 0.52 + pb, [
+      [0, top + 0.013],
+      [0.075, top + 0.013],
+      ...curve([
+        [0.08, top + 0.017],
+        [0.085, top + 0.035],
+        [0.075, top + 0.095],
+        [0.045, top + 0.127],
+        [0, top + 0.137],
+      ]),
+    ]);
     plain(B, "#2b2c2e", 0.5);
     B.tube(
-      [
-        [hx + pa - 0.06, top + 0.12, D * 0.52 + pb],
-        [hx + pa - 0.045, top + 0.19, D * 0.52 + pb],
-        [hx + pa + 0.045, top + 0.19, D * 0.52 + pb],
-        [hx + pa + 0.06, top + 0.12, D * 0.52 + pb],
-      ],
+      curve([
+        [hx + pa - 0.06, top + 0.115, D * 0.52 + pb],
+        [hx + pa - 0.05, top + 0.175, D * 0.52 + pb],
+        [hx + pa, top + 0.2, D * 0.52 + pb],
+        [hx + pa + 0.05, top + 0.175, D * 0.52 + pb],
+        [hx + pa + 0.06, top + 0.115, D * 0.52 + pb],
+      ]),
       0.007,
-      8,
     );
     metal(B, t.steel, 0.22).tube(
       [
         [hx + pa + 0.07, top + 0.06, D * 0.52 + pb],
         [hx + pa + 0.13, top + 0.12, D * 0.52 + pb],
       ],
-      0.011,
-      8,
+      (t) => 0.015 - 0.006 * t,
     );
   }
   const free0 = way > 0 ? hx + hw / 2 + 0.04 : sx + sl / 2 + 0.03,
@@ -1027,7 +1003,6 @@ export function kitchen(B, w, d, c) {
           [0.1, 0.028, -0.05],
         ],
         0.013,
-        8,
       );
     } else if (pr === 1) {
       plain(B, "#e9e7e2", 0.3);
@@ -1040,19 +1015,14 @@ export function kitchen(B, w, d, c) {
       plain(B, "#2b2d30", 0.5);
       B.cbox(0, 0.197, -0.1, 0.15, 0.006, 0.03, 0.002);
       plain(B, t.cushB, 0.4);
-      B.turn(
-        0.02,
-        0.1,
-        [
-          [0.001, 0],
-          [0.045, 0],
-          [0.05, 0.07],
-          [0.046, 0.07],
-          [0.04, 0.008],
-          [0.001, 0.008],
-        ],
-        16,
-      );
+      B.turn(0.02, 0.1, [
+        [0, 0],
+        [0.045, 0],
+        [0.05, 0.07],
+        [0.046, 0.07],
+        [0.04, 0.008],
+        [0, 0.008],
+      ]);
     }
     B.pop();
   }
@@ -1065,20 +1035,15 @@ export function kitchen(B, w, d, c) {
     ])
       if (x - q > free0) {
         plain(B, col, 0.25);
-        B.turn(
-          x - q,
-          0.06,
-          [
-            [0.001, top],
-            [0.026, top],
-            [0.028, top + 0.01],
-            [0.028, top + h * 0.62],
-            [0.012, top + h * 0.8],
-            [0.012, top + h],
-            [0.001, top + h],
-          ],
-          14,
-        );
+        B.turn(x - q, 0.06, [
+          [0, top],
+          [0.026, top],
+          [0.028, top + 0.01],
+          [0.028, top + h * 0.62],
+          [0.012, top + h * 0.8],
+          [0.012, top + h],
+          [0, top + h],
+        ]);
       }
   }
   onWall(B, c, () => {
@@ -1137,7 +1102,7 @@ export function washer(B, w, d, c) {
           r = r0 + (r1 - r0) * v;
         return [Math.cos(a) * r, Math.sin(a) * r, z0 + (z1 - z0) * v];
       },
-      28,
+      sides(r0),
       1,
       true,
       true,
@@ -1145,14 +1110,19 @@ export function washer(B, w, d, c) {
   };
   ring(0.2, 0.17, 0, 0.022, "#cfd4d6", 0.22, 0.7);
   ring(0.17, 0.15, 0.022, 0.012, "#e9ecec", 0.25, 0.4);
-  ring(0.151, 0.001, 0.012, 0.03, "#2c3a42", 0.06);
+  ring(0.151, 0, 0.012, 0.03, "#2c3a42", 0.06);
   B.pop();
   plain(B, "#2d3236", 0.25);
   B.cbox(0.1, 0.79, d - 0.012, w * 0.42, 0.055, 0.008, 0.003);
   metal(B);
-  B.push();
-  B.cbox(-w * 0.27, 0.785, d - 0.008, 0.05, 0.05, 0.03, 0.014, 2);
-  B.pop();
+  B.tube(
+    [
+      [-w * 0.27, 0.81, d - 0.02],
+      [-w * 0.27, 0.81, d + 0.005],
+      [-w * 0.27, 0.81, d + 0.008],
+    ],
+    (t) => (t < 1 ? 0.025 : 0.022),
+  );
   plain(B, "#dfe3e4", 0.3);
   B.cbox(0, 0.888, d * 0.52, w - 0.1, 0.008, d - 0.16, 0.004);
   cloth(B, c.st.throw, 1);
@@ -1168,20 +1138,15 @@ export function washer(B, w, d, c) {
       [0.07, c.st.cushB],
     ]) {
       plain(B, col, 0.35);
-      B.turn(
-        x,
-        0.1,
-        [
-          [0.001, 1.442],
-          [0.04, 1.442],
-          [0.042, 1.45],
-          [0.04, 1.6],
-          [0.018, 1.63],
-          [0.018, 1.66],
-          [0.001, 1.66],
-        ],
-        14,
-      );
+      B.turn(x, 0.1, [
+        [0, 1.442],
+        [0.04, 1.442],
+        [0.042, 1.45],
+        [0.04, 1.6],
+        [0.018, 1.63],
+        [0.018, 1.66],
+        [0, 1.66],
+      ]);
     }
   });
   c.block(-w / 2, 0, w / 2, d, 0.9);
@@ -1215,34 +1180,30 @@ export function vanity(B, w, d, c) {
     oval(bw * 0.5, bd * 0.5, h + 0.035, 0, z, 0.85),
     oval(0.05, 0.05, h + 0.032, 0, z, 1),
   ]);
-  metal(B, "#aab0b2", 0.25).cyl(0, h + 0.032, z, 0.018, 0.004, 12);
+  metal(B, "#aab0b2", 0.25).cyl(0, h + 0.032, z, 0.018, 0.004);
   metal(B, t.chrome, 0.1);
   B.tube(
     [
       [0, h, 0.05],
-      [0, h + 0.2, 0.05],
-      [0, h + 0.235, 0.08],
-      [0, h + 0.22, 0.14],
+      ...curve([
+        [0, h + 0.19, 0.05],
+        [0, h + 0.232, 0.08],
+        [0, h + 0.215, 0.14],
+      ]),
     ],
     0.011,
-    10,
   );
   if (w > 0.5) {
     plain(B, t.cushB, 0.3);
-    B.turn(
-      w / 2 - 0.07,
-      0.1,
-      [
-        [0.001, h],
-        [0.028, h],
-        [0.03, h + 0.01],
-        [0.03, h + 0.1],
-        [0.01, h + 0.115],
-        [0.01, h + 0.14],
-        [0.001, h + 0.14],
-      ],
-      14,
-    );
+    B.turn(w / 2 - 0.07, 0.1, [
+      [0, h],
+      [0.028, h],
+      [0.03, h + 0.01],
+      [0.03, h + 0.1],
+      [0.01, h + 0.115],
+      [0.01, h + 0.14],
+      [0, h + 0.14],
+    ]);
   }
   onWall(B, c, () => {
     const mw = Math.min(w - 0.04, 0.9);
@@ -1279,15 +1240,33 @@ export function toilet(B, w, d, c) {
   B.box(-tw / 2, 0.36, 0.01, tw, 0.4, 0.17, 0.04, 3);
   B.box(-tw / 2 - 0.008, 0.755, 0.004, tw + 0.016, 0.03, 0.185, 0.012, 2);
   metal(B, "#dfe3e5", 0.15);
-  B.cyl(0, 0.785, 0.09, 0.022, 0.008, 14);
+  B.cyl(0, 0.785, 0.09, 0.022, 0.008);
   onWall(B, c, () => {
     wood(B, c.st.wood);
     B.cbox(0, 1.25, 0.08, Math.max(0.4, W + 0.1), 0.02, 0.15, 0.004);
-    for (const x of [-0.12, 0]) {
+    for (const x of [-0.145, -0.037]) {
+      // Around a tube of cardboard, which is open at the top.
       plain(B, "#faf8f4", 0.85);
-      B.cyl(x, 1.27, 0.08, 0.052, 0.1, 18, 0.052, 0.006);
+      B.turn(x, 0.08, [
+        [0.046, 1.27],
+        [0.052, 1.276],
+        [0.052, 1.364],
+        [0.046, 1.37],
+        [0.02, 1.37],
+        [0.02, 1.272],
+        [0, 1.272],
+      ]);
+      plain(B, "#b99f7c", 0.9);
+      B.turn(x, 0.08, [
+        [0, 1.271],
+        [0.021, 1.271],
+        [0.021, 1.3705],
+        [0.0185, 1.3705],
+        [0.0185, 1.274],
+        [0, 1.274],
+      ]);
     }
-    B.push().move(0.14, 1.27, 0.08);
+    B.push().move(0.15, 1.27, 0.08);
     plant(B, c, 0.2, 3);
     B.pop();
   });
@@ -1312,7 +1291,7 @@ export function tub(B, w, d, c) {
     rr(w - 0.27, d - 0.27, 0.13, 0.13),
     rr(w - 0.36, d - 0.36, 0.1, 0.11),
   ]);
-  metal(B, "#c9cdcf", 0.2).cyl((cy[0] > cy[1] ? -1 : 0) * (w / 2 - 0.28), 0.11, (cy[0] > cy[1] ? 0 : -1) * (d / 2 - 0.28), 0.022, 0.005, 12);
+  metal(B, "#c9cdcf", 0.2).cyl((cy[0] > cy[1] ? -1 : 0) * (w / 2 - 0.28), 0.11, (cy[0] > cy[1] ? 0 : -1) * (d / 2 - 0.28), 0.022, 0.005);
   c.water?.(rr(w - 0.165, d - 0.165, 0.15, h - 0.13));
   c.block(-w / 2, -d / 2, w / 2, d / 2, h);
 }
@@ -1325,7 +1304,6 @@ export function shower(B, c) {
         [0, 1.95, 0.05],
       ],
       0.01,
-      10,
     );
     B.cbox(0, 1, 0.04, 0.24, 0.05, 0.07, 0.02, 2);
     B.tube(
@@ -1335,20 +1313,20 @@ export function shower(B, c) {
         [0, 1.79, 0.17],
       ],
       0.012,
-      8,
     );
     B.push().move(0, 1.755, 0.19);
-    B.cyl(0, 0, 0, 0.055, 0.022, 18, 0.04);
+    B.cyl(0, 0, 0, 0.055, 0.022, 0.04);
     B.pop();
     B.tube(
-      [
+      curve([
         [0.02, 1.0, 0.08],
-        [0.09, 0.72, 0.12],
-        [0.06, 1.1, 0.11],
+        [0.035, 0.8, 0.1],
+        [0.075, 0.72, 0.12],
+        [0.105, 0.82, 0.12],
+        [0.07, 1.2, 0.11],
         [0.01, 1.7, 0.08],
-      ],
+      ]),
       0.006,
-      6,
     );
     plain(B, "#e9ebea", 0.4);
     B.cbox(-0.3, 1.05, 0.06, 0.22, 0.012, 0.11, 0.004);
@@ -1358,25 +1336,20 @@ export function shower(B, c) {
       [-0.23, c.st.cushB],
     ]) {
       plain(B, col, 0.3);
-      B.cyl(x, 1.062, 0.06, 0.024, 0.15, 12);
+      B.cyl(x, 1.062, 0.06, 0.024, 0.15);
     }
   });
 }
 export function stool(B, c) {
   plain(B, "#f1efe9", 0.4);
-  B.turn(
-    0,
-    0,
-    [
-      [0.001, 0.24],
-      [0.13, 0.24],
-      [0.145, 0.25],
-      [0.15, 0.27],
-      [0.13, 0.285],
-      [0.001, 0.28],
-    ],
-    22,
-  );
+  B.turn(0, 0, [
+    [0, 0.24],
+    [0.13, 0.24],
+    [0.145, 0.25],
+    [0.15, 0.27],
+    [0.13, 0.285],
+    [0, 0.28],
+  ]);
   for (let i = 0; i < 4; i++) {
     const a = i * 1.571 + 0.785;
     B.tube(
@@ -1385,23 +1358,17 @@ export function stool(B, c) {
         [Math.cos(a) * 0.1, 0.25, Math.sin(a) * 0.1],
       ],
       0.013,
-      8,
     );
   }
   plain(B, c.st.throw, 0.4);
-  B.turn(
-    0.27,
-    0.05,
-    [
-      [0.001, 0],
-      [0.085, 0],
-      [0.115, 0.1],
-      [0.108, 0.1],
-      [0.08, 0.01],
-      [0.001, 0.01],
-    ],
-    22,
-  );
+  B.turn(0.27, 0.05, [
+    [0, 0],
+    [0.085, 0],
+    [0.115, 0.1],
+    [0.108, 0.1],
+    [0.08, 0.01],
+    [0, 0.01],
+  ]);
   c.block(-0.14, -0.14, 0.14, 0.14, 0.2);
 }
 
@@ -1425,7 +1392,6 @@ export function wardrobe(B, w, d, c) {
       [w / 2 - 0.02, 1.4, d * 0.52],
     ],
     0.011,
-    8,
   );
   let x = -w / 2 + 0.08;
   const gw = Math.min(0.46, D - 0.06),
@@ -1448,7 +1414,6 @@ export function wardrobe(B, w, d, c) {
           [x, 1.4, d * 0.52],
         ],
         0.004,
-        5,
       );
     }
     x += 0.052 + c.r() * 0.02;
@@ -1522,32 +1487,60 @@ export function shoeCabinet(B, w, d, c) {
     B.box(-w / 2 + (i * w) / n + 0.003, 0.09, d - 0.016, w / n - 0.006, h - 0.115, 0.014, 0.003);
   }
   plain(B, "#e8e3d8", 0.4);
-  B.turn(
-    -w * 0.2,
-    d / 2,
-    [
-      [0.001, h],
+  B.turn(-w * 0.2, d / 2, [
+    [0, h],
+    ...curve([
       [0.04, h],
+      [0.075, h + 0.014],
       [0.09, h + 0.035],
-      [0.085, h + 0.035],
-      [0.04, h + 0.008],
-      [0.001, h + 0.008],
-    ],
-    20,
-  );
+    ]),
+    ...curve([
+      [0.0865, h + 0.035],
+      [0.071, h + 0.018],
+      [0.04, h + 0.007],
+      [0, h + 0.005],
+    ]),
+  ]);
   B.push().move(w * 0.22, h, d * 0.45);
   plant(B, c, 0.24, 3);
   B.pop();
   c.block(-w / 2, 0, w / 2, d, h);
 }
+// A pair of low shoes with laces, the toes at +z.
 export function shoes(B, c, x, z, turn = 0, col = 0) {
+  const upper = ["#3a4550", "#a7563a", "#d9d3c7", "#5b6b5a"][col % 4];
   B.push().move(x, 0, z, turn);
   for (const s of [-1, 1]) {
+    // Slices of the shoe from the ground up: a heel, a wider ball and toes that turn in a little.
+    const slice = (y, heel, toe, w) =>
+      oval(w, toe - heel, y, 0, (heel + toe) / 2, 0.72).map(([px, , pz]) => {
+        const q = (pz + 0.13) / 0.26;
+        return [s * (0.055 - 0.02 * Math.max(0, q - 0.45) ** 2) + px * (0.78 + 0.22 * Math.sin((Math.min(1, q / 0.68) * Math.PI) / 2)), y, pz];
+      });
+    const cut = curve(
+      [
+        [0.02, -0.125, 0.124, 0.086],
+        [0.036, -0.127, 0.122, 0.087],
+        [0.05, -0.127, 0.108, 0.083],
+        [0.06, -0.126, 0.08, 0.078],
+        [0.072, -0.125, 0.045, 0.073],
+        [0.084, -0.124, 0.015, 0.068],
+        [0.09, -0.122, 0.004, 0.063],
+      ],
+      2,
+    ).map((g) => slice(...g));
     plain(B, "#f2efe9", 0.7);
-    B.cbox(s * 0.055, 0, 0, 0.085, 0.022, 0.25, 0.011, 2);
-    cloth(B, ["#3a4550", "#a7563a", "#d9d3c7", "#5b6b5a"][col % 4], 1);
-    B.puff(s * 0.055, 0.015, 0.02, 0.082, 0.075, 0.2, 0.55, 0.9);
-    B.puff(s * 0.055, 0.03, -0.06, 0.078, 0.085, 0.12, 0.6, 0.9);
+    B.loft([slice(0, -0.125, 0.125, 0.088), slice(0.004, -0.13, 0.13, 0.094), slice(0.021, -0.13, 0.13, 0.094), slice(0.025, -0.126, 0.126, 0.088)]);
+    cloth(B, upper, 1);
+    B.loft([...cut, slice(0.0905, -0.118, 0.001, 0.056)], { end: false });
+    cloth(B, mix(upper, "#000000", 0.45), 2);
+    B.loft([slice(0.0905, -0.118, 0.001, 0.056), slice(0.08, -0.117, 0.003, 0.055), slice(0.032, -0.115, 0.03, 0.06)]);
+    plain(B, "#f2efe9", 0.8);
+    for (const i of [6, 7, 8])
+      B.tube(
+        cut[i].slice(10, 22).map(([px, y, pz]) => [px, y + 0.002, pz + 0.001]),
+        0.0022,
+      );
   }
   B.pop();
 }
@@ -1557,7 +1550,7 @@ export function tv(B, w, c) {
     d = 0.38;
   wood(B, c.k % 2 ? t.dark : t.wood, 1);
   B.box(-w / 2, 0.1, 0, w, 0.32, d, 0.012, 2);
-  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) for (const z of [0.07, d - 0.07]) B.cyl(x, 0, z, 0.014, 0.1, 8);
+  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) for (const z of [0.07, d - 0.07]) B.cyl(x, 0, z, 0.014, 0.1);
   const n = w > 1.3 ? 3 : 2;
   for (let i = 0; i < n; i++) {
     wood(B, mix(c.k % 2 ? t.dark : t.wood, "#ffffff", 0.07), i);
@@ -1606,28 +1599,22 @@ export function bookcase(B, w, d, h, c) {
 }
 export function floorLamp(B, c) {
   metal(B, "#3a3835", 0.4);
-  B.cyl(0, 0, 0, 0.13, 0.02, 24);
+  B.cyl(0, 0, 0, 0.13, 0.02);
   B.tube(
     [
       [0, 0.02, 0],
       [0, 1.32, 0],
     ],
     0.01,
-    8,
   );
   B.paint("#ffedc8", S.glow, 0.9);
-  B.turn(
-    0,
-    0,
-    [
-      [0.17, 1.22],
-      [0.13, 1.5],
-      [0.122, 1.5],
-      [0.162, 1.22],
-    ],
-    28,
-  );
-  B.paint("#fff6dc", S.glow, 0.9).cyl(0, 1.3, 0, 0.04, 0.1, 12);
+  B.turn(0, 0, [
+    [0.17, 1.22],
+    [0.13, 1.5],
+    [0.122, 1.5],
+    [0.162, 1.22],
+  ]);
+  B.paint("#fff6dc", S.glow, 0.9).cyl(0, 1.3, 0, 0.04, 0.1);
   c.block(-0.08, -0.08, 0.08, 0.08, 0.1);
 }
 export function chest(B, w, d, c) {
@@ -1688,10 +1675,10 @@ export function art(B, w, h, c, y = 1.2) {
 const disc = (B, r, z) =>
   B.grid(
     (u, v) => {
-      const a = u * Math.PI * 2;
+      const a = -u * Math.PI * 2;
       return [Math.cos(a) * r * (1 - v), Math.sin(a) * r * (1 - v), z];
     },
-    28,
+    sides(r),
     1,
     false,
     true,
@@ -1723,7 +1710,6 @@ export function towel(B, c) {
         [0.2, 1.25, 0.06],
       ],
       0.008,
-      8,
     );
     cloth(B, c.st.throw, 2);
     B.cbox(0, 0.82, 0.062, 0.3, 0.445, 0.03, 0.013, 2);
@@ -1731,20 +1717,15 @@ export function towel(B, c) {
 }
 export function basket(B, c, r = 0.16, h = 0.34) {
   B.paint(mix(c.st.wood, "#ffffff", 0.15), S.rug, 0.9, 0, 5);
-  B.turn(
-    0,
-    0,
-    [
-      [0.001, 0],
-      [r * 0.85, 0],
-      [r * 0.9, 0.01],
-      [r, h],
-      [r * 0.92, h],
-      [r * 0.85, h - 0.05],
-      [0.001, h - 0.05],
-    ],
-    26,
-  );
+  B.turn(0, 0, [
+    [0, 0],
+    [r * 0.85, 0],
+    [r * 0.9, 0.01],
+    [r, h],
+    [r * 0.92, h],
+    [r * 0.85, h - 0.05],
+    [0, h - 0.05],
+  ]);
   cloth(B, "#f4f0e8", 1);
   B.puff(0, h - 0.1, 0, r * 1.7, 0.16, r * 1.7, 0.9, 0.8);
   c.block(-r, -r, r, r, h);
@@ -1752,7 +1733,7 @@ export function basket(B, c, r = 0.16, h = 0.34) {
 export function futon(B, w, d, c) {
   const t = c.st;
   cloth(B, "#f7f5f0");
-  B.cbox(0, 0.005, d / 2, w, 0.08, d, 0.035, 3);
+  B.cbox(0, 0.005, (d - 0.06) / 2, w - 0.04, 0.08, d - 0.06, 0.035, 3); // smaller than the blanket, which hangs over it on three sides
   cloth(B, t.throw, 2);
   B.drape(0, 0.5, w, d - 0.52, 0.125, 0.1, { r: 0.035, wave: 0.008, seed: c.k });
   cloth(B, "#ffffff", 1);
@@ -1761,54 +1742,141 @@ export function futon(B, w, d, c) {
   B.pop();
   c.block(-w / 2, 0, w / 2, d, 0.12);
 }
+// A small pot with its handle at the side, as green tea is poured from. The spout points to +x and the handle to +z.
+function teapot(B) {
+  const glaze = () => plain(B, "#3f5a57", 0.3);
+  glaze();
+  B.turn(0, 0, [
+    [0, 0],
+    [0.04, 0],
+    [0.041, 0.004],
+    ...curve([
+      [0.043, 0.005],
+      [0.062, 0.02],
+      [0.07, 0.042],
+      [0.063, 0.064],
+      [0.044, 0.078],
+    ]),
+    [0.044, 0.081],
+    [0.041, 0.081],
+    [0.04, 0.078],
+  ]);
+  // The lid sits inside the rim.
+  B.turn(0, 0, [
+    [0.039, 0.077],
+    ...curve([
+      [0.039, 0.081],
+      [0.025, 0.088],
+      [0.007, 0.091],
+    ]),
+    ...curve([
+      [0.0055, 0.094],
+      [0.0105, 0.1],
+      [0.0095, 0.106],
+      [0, 0.109],
+    ]),
+  ]);
+  const spout = curve([
+    [0.055, 0.034, 0],
+    [0.082, 0.047, 0],
+    [0.096, 0.066, 0],
+    [0.111, 0.08, 0],
+  ]);
+  B.tube(spout, (t) => 0.0165 - 0.0095 * t ** 0.7);
+  B.tube(
+    [
+      [0, 0.05, 0.06],
+      [0, 0.056, 0.085],
+      [0, 0.066, 0.124],
+      [0, 0.0668, 0.127],
+    ],
+    (t) => (t < 1 ? 0.0105 + 0.0055 * t : 0.0112),
+  );
+  // The opening of the spout
+  const [[x0, y0], [x1, y1]] = spout.slice(-2),
+    l = Math.hypot(x1 - x0, y1 - y0);
+  plain(B, "#1c2726", 0.8);
+  B.tube(
+    [
+      [x0, y0, 0],
+      [x1 + ((x1 - x0) / l) * 0.0004, y1 + ((y1 - y0) / l) * 0.0004, 0],
+    ],
+    0.005,
+  );
+}
+function teacup(B) {
+  plain(B, "#e9e3d5", 0.3);
+  B.turn(0, 0, [
+    [0, 0.002],
+    [0.017, 0.002],
+    [0.018, 0],
+    [0.02, 0],
+    [0.0205, 0.005],
+    ...curve([
+      [0.022, 0.006],
+      [0.03, 0.017],
+      [0.0335, 0.035],
+      [0.0345, 0.056],
+    ]),
+    [0.0335, 0.0572],
+    [0.0322, 0.056],
+    ...curve([
+      [0.0312, 0.035],
+      [0.027, 0.018],
+      [0.016, 0.01],
+      [0, 0.008],
+    ]),
+  ]);
+  plain(B, "#99975a", 0.12);
+  B.turn(0, 0, [
+    [0.0318, 0.044],
+    [0, 0.0442],
+  ]);
+}
 export function chabudai(B, s, c) {
   const t = c.st;
   wood(B, t.dark, 2);
-  if (c.k % 2) B.cyl(0, 0.29, 0, s / 2, 0.035, 44, s / 2, 0.012);
+  if (c.k % 2) B.cyl(0, 0.29, 0, s / 2, 0.035, s / 2, 0.012);
   else B.cbox(0, 0.29, 0, s, 0.035, s * 0.8, 0.014, 2);
   for (const x of [-1, 1]) for (const z of [-1, 1]) B.cbox(x * s * 0.3, 0, z * s * 0.25, 0.05, 0.29, 0.05, 0.008);
-  plain(B, "#3f5a57", 0.35);
-  B.turn(
-    -0.02,
-    0.02,
-    [
-      [0.001, 0.325],
-      [0.045, 0.325],
-      [0.07, 0.355],
-      [0.06, 0.4],
-      [0.025, 0.415],
-      [0.001, 0.418],
-    ],
-    18,
-  );
-  B.tube(
-    [
-      [0.04, 0.36, 0.02],
-      [0.085, 0.395, 0.02],
-    ],
-    0.009,
-    7,
-  );
+  B.push().move(-0.02, 0.325, 0.02);
+  teapot(B);
+  B.pop();
   for (const [x, z] of [
     [0.18, -0.12],
     [-0.2, 0.14],
   ]) {
-    plain(B, "#e9e3d5", 0.4);
-    B.turn(
-      x,
-      z,
-      [
-        [0.001, 0.325],
-        [0.024, 0.325],
-        [0.034, 0.38],
-        [0.03, 0.38],
-        [0.022, 0.333],
-        [0.001, 0.333],
-      ],
-      14,
-    );
+    B.push().move(x, 0.325, z);
+    teacup(B);
+    B.pop();
   }
   c.block(-s / 2, -s * 0.4, s / 2, s * 0.4, 0.32, 0.12);
+}
+// One stroke of a brush on paper, flat and facing +z, with round ends. Its points are [x, y, half the width].
+function stroke(B, line) {
+  const pts = curve(line, 8),
+    far = [0];
+  for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const long = far.at(-1),
+    [r0, r1] = [pts[0][2], pts.at(-1)[2]],
+    round = Array.from({ length: 7 }, (_, i) => 1 - Math.cos((i * Math.PI) / 12)),
+    stops = [...round.map((q) => q * r0), ...far.filter((q) => q > r0 * 1.1 && q < long - r1 * 1.1), ...round.map((q) => long - q * r1).reverse()];
+  B.grid(
+    (u, v) => {
+      const q = stops[Math.round(u * (stops.length - 1))],
+        i = Math.max(
+          1,
+          far.findIndex((f) => f >= q - 1e-9),
+        ),
+        [a, b] = [pts[i - 1], pts[i]],
+        [x, y, r] = a.map((p, k) => p + ((b[k] - p) * (q - far[i - 1])) / (far[i] - far[i - 1])),
+        e = Math.min(1, q / r0, (long - q) / r1),
+        k = ((v - 0.5) * 2 * r * Math.sqrt(Math.max(0.005, e * (2 - e)))) / (far[i] - far[i - 1]);
+      return [x + (b[1] - a[1]) * k, y - (b[0] - a[0]) * k, 0];
+    },
+    stops.length - 1,
+    1,
+  );
 }
 export function alcove(B, c, w) {
   onWall(B, c, () => {
@@ -1826,27 +1894,39 @@ export function alcove(B, c, w) {
             [0.22, 0, 0],
           ],
           0.011,
-          8,
         )
         .pop();
+    // 山, "mountain", in brush strokes: a line of points and how wide the brush is there. Below it stands the writer's red seal.
+    B.push().move(0, 1.42, 0.0155);
     B.paint("#2d2f31", 0, 0.9);
-    B.push().move(0, 1.42, 0.016);
-    for (const [x0, y0, x1, y1, r] of [
-      [-0.06, 0.17, 0.08, 0.15, 0.014],
-      [0, 0.2, -0.02, -0.02, 0.013],
-      [-0.09, 0.06, 0.09, 0.07, 0.012],
-      [-0.02, 0.02, -0.1, -0.13, 0.012],
-      [0, 0.02, 0.1, -0.12, 0.013],
+    for (const line of [
+      [
+        [-0.006, 0.118, 0.012],
+        [0.004, 0.098, 0.0165],
+        [0.002, 0.03, 0.012],
+        [0.001, -0.07, 0.0135],
+      ],
+      [
+        [-0.104, 0.036, 0.009],
+        [-0.094, 0.018, 0.0145],
+        [-0.092, -0.03, 0.0115],
+        [-0.088, -0.076, 0.0135],
+      ],
+      [
+        [-0.091, -0.068, 0.0125],
+        [-0.03, -0.07, 0.0105],
+        [0.04, -0.067, 0.0105],
+        [0.096, -0.062, 0.0125],
+      ],
+      [
+        [0.084, 0.05, 0.01],
+        [0.096, 0.03, 0.016],
+        [0.095, -0.03, 0.0125],
+        [0.093, -0.098, 0.0125],
+      ],
     ])
-      B.tube(
-        [
-          [x0, y0, 0],
-          [(x0 + x1) / 2 + 0.01, (y0 + y1) / 2 + 0.01, 0.001],
-          [x1, y1, 0],
-        ],
-        r * 0.8,
-        6,
-      );
+      stroke(B, line);
+    B.paint("#b3382c", 0, 0.9).cbox(-0.09, -0.29, 0, 0.026, 0.028, 0.001);
     B.pop();
   });
 }
@@ -1864,16 +1944,44 @@ export function car(B, w, L, c) {
   dark();
   B.loft([body(0.14, w - 0.16, L - 0.3, 0.3), body(0.3, w - 0.06, L - 0.12, 0.34)], { start: true });
   paint();
-  B.loft([
-    body(0.24, w - 0.08, L - 0.1, 0.34),
-    body(0.34, w - 0.01, L - 0.02, 0.4),
-    body(0.6, w, L, 0.42),
-    body(0.78, w - 0.04, L - 0.06, 0.42),
-    body(0.88, w - 0.14, L - 0.22, 0.42),
-    body(0.9, w - 0.3, L - 0.5, 0.4),
-  ]);
+  // The body, as height, width, length and corners.
+  const shell = [
+    [0.24, w - 0.08, L - 0.1, 0.34],
+    [0.34, w - 0.01, L - 0.02, 0.4],
+    [0.6, w, L, 0.42],
+    [0.78, w - 0.04, L - 0.06, 0.42],
+    [0.88, w - 0.14, L - 0.22, 0.42],
+    [0.9, w - 0.3, L - 0.5, 0.4],
+  ];
+  B.loft(shell.map((g) => body(...g)));
+  // A lamp lies on the body's own skin and bends around the corner with it. "along" runs from where the corner begins, over the nose (end = 1)
+  // or the tail (-1), to the side "s".
+  const lamp = (s, end, along, high, long, tall, out) =>
+    B.grid(
+      (u, v) => {
+        const a = -s * end * u * Math.PI * 2,
+          bow = (q) => Math.sign(q) * Math.abs(q) ** 0.75,
+          y = high + bow(Math.sin(a)) * (1 - v) * tall,
+          i = shell.findIndex((g) => g[0] > y),
+          [, W, l, r] = shell[i].map((q, k) => q + ((shell[i - 1][k] - q) * (shell[i][0] - y)) / (shell[i][0] - shell[i - 1][0])),
+          m = along + bow(Math.cos(a)) * (1 - v) * long,
+          t = Math.max(0, m) / r,
+          far = r + 0.001 + out * Math.sqrt(1 - (1 - v) ** 4);
+        return [s * (W / 2 - r + Math.min(0, m) + far * Math.sin(t)), y, end * (l / 2 - r + far * Math.cos(t))];
+      },
+      sides(long),
+      5,
+      false,
+      true,
+    );
   B.paint("#3a4a54", 0, 0.1, 0.1);
-  B.loft([body(0.86, w - 0.16, L * 0.66, 0.36, -L * 0.06), body(1.02, w - 0.2, L * 0.61, 0.34, -L * 0.07), body(1.34, w - 0.36, L * 0.47, 0.3, -L * 0.085)]);
+  // The windows all around, as height, width, length, corners and middle.
+  const glass = [
+    [0.86, w - 0.16, L * 0.66, 0.36, -L * 0.06],
+    [1.02, w - 0.2, L * 0.61, 0.34, -L * 0.07],
+    [1.34, w - 0.36, L * 0.47, 0.3, -L * 0.085],
+  ];
+  B.loft(glass.map((g) => body(...g)));
   paint();
   B.loft([
     body(1.325, w - 0.35, L * 0.478, 0.3, -L * 0.085),
@@ -1884,19 +1992,16 @@ export function car(B, w, L, c) {
   const side = (y) => hw - (y > 0.6 ? (y - 0.6) * 0.16 : 0) + 0.0025; // how far out the flank is at a height
   for (const s of [-1, 1]) {
     paint();
-    for (const [z, sl] of [
-      [L * 0.175, 0.11],
-      [-L * 0.06, 0],
-      [-L * 0.3, -0.07],
-    ])
+    // The posts between the windows lean with the glass: one in each corner of it, and one between the doors.
+    for (const end of [1, -1])
       B.tube(
-        [
-          [s * (hw - 0.075), 0.88, z],
-          [s * (hw - 0.175), 1.36, z - sl * 1.6],
-        ],
+        glass.map(([y, W, l, r, z]) => [s * (W / 2 - r + r * Math.cos(0.7)), y, z + end * (l / 2 - r + r * Math.sin(0.7))]),
         0.024,
-        8,
       );
+    B.tube(
+      glass.map(([y, W]) => [(s * W) / 2, y, -L * 0.06]),
+      0.024,
+    );
     for (const z of [F, R]) {
       dark();
       B.push().move(s * (hw - 0.004), 0.31, z, (s * Math.PI) / 2);
@@ -1906,7 +2011,7 @@ export function car(B, w, L, c) {
             r = 0.365 - v * 0.07;
           return [Math.cos(a) * r, Math.max(-0.13, Math.sin(a) * r), 0.008];
         },
-        32,
+        sides(0.365),
         1,
         true,
         true,
@@ -1926,7 +2031,6 @@ export function car(B, w, L, c) {
           [s * side(0.84), 0.84, z],
         ],
         0.0045,
-        5,
       );
     for (const [a, b, y] of [
       [L * 0.15, -L * 0.235, 0.36],
@@ -1938,7 +2042,6 @@ export function car(B, w, L, c) {
           [s * side(y), y, b],
         ],
         0.0045,
-        5,
       );
     B.paint("#d5d9db", 0, 0.25, 0.7);
     for (const z of [-L * 0.02, -L * 0.2])
@@ -1948,7 +2051,6 @@ export function car(B, w, L, c) {
           [s * (side(0.72) + 0.012), 0.72, z - 0.13],
         ],
         0.009,
-        6,
       );
     paint();
     B.tube(
@@ -1957,13 +2059,15 @@ export function car(B, w, L, c) {
         [s * (hw + 0.05), 0.93, L * 0.165],
       ],
       0.016,
-      6,
     );
     B.puff(s * (hw + 0.07), 0.885, L * 0.165, 0.16, 0.11, 0.09, 0.5, 0.7);
+    dark();
+    lamp(s, 1, 0.17, 0.62, 0.17, 0.082, 0.006);
+    lamp(s, -1, 0.27, 0.65, 0.13, 0.107, 0.006);
     B.paint("#fff8e6", S.glow, 0.2);
-    B.puff(s * (hw - 0.3), 0.56, L / 2 - 0.15, 0.3, 0.13, 0.22, 0.6, 0.7);
+    lamp(s, 1, 0.17, 0.62, 0.155, 0.067, 0.016);
     B.paint("#c2352b", 0, 0.15);
-    B.puff(s * (hw - 0.24), 0.6, -L / 2 + 0.12, 0.22, 0.16, 0.18, 0.4, 0.6);
+    lamp(s, -1, 0.27, 0.65, 0.115, 0.092, 0.016);
   }
   dark();
   B.cbox(0, 0.5, L / 2 - 0.02, w * 0.42, 0.11, 0.05, 0.03, 2);
@@ -1981,7 +2085,6 @@ export function car(B, w, L, c) {
       [w * 0.33, 0.905, L * 0.235],
     ],
     0.005,
-    5,
   );
   c.block(-w / 2, -L / 2, w / 2, L / 2, 0.9);
 }
@@ -1994,7 +2097,7 @@ function wheel(B) {
             r = r0 + (r1 - r0) * v;
           return [Math.cos(a) * r, Math.sin(a) * r, z0 + (z1 - z0) * v];
         },
-        28,
+        sides(r0),
         1,
         true,
         true,
@@ -2005,7 +2108,7 @@ function wheel(B) {
   B.paint("#c9ccce", 0, 0.25, 0.7);
   ring(0.19, 0.17, 0.11, 0.08);
   ring(0.17, 0.05, 0.085, 0.1);
-  ring(0.05, 0.001, 0.1, 0.105);
+  ring(0.05, 0, 0.1, 0.105);
   B.paint("#3a3d40", 0, 0.5);
   for (let i = 0; i < 5; i++) {
     const a = i * 1.2566;
@@ -2031,7 +2134,7 @@ export function acUnit(B, c) {
           q = r + v * 0.012;
         return [Math.cos(a) * q, Math.sin(a) * q, 0.006];
       },
-      28,
+      sides(r),
       1,
       true,
       true,
@@ -2059,7 +2162,6 @@ export function tree(B, c, h) {
       [-0.02, h * 0.55, 0],
     ],
     0.045,
-    8,
   );
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4,

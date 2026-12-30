@@ -523,6 +523,9 @@
     padding: 0;
     list-style: none;
   }
+  .found:has(li:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .found li {
     display: grid;
   }
@@ -549,17 +552,19 @@
   .found .plan {
     height: 108px;
     margin: 0 -12px 9px;
+  }
+  :is(.found, .mail) .plan {
     padding: 8px;
     background: #f3eee8;
     color-scheme: light;
   }
-  .found svg {
+  :is(.found, .mail) .plan svg {
     display: block;
     width: 100%;
     height: 100%;
   }
   /* Too small to read here */
-  .found svg text {
+  :is(.found, .mail) .plan text {
     display: none;
   }
   .found b,
@@ -656,6 +661,111 @@
     height: 8px;
     border-radius: 0 4px 4px 0;
     background: var(--blue);
+  }
+  /* An email as readers would get it: a sheet of its own, with its subject on top */
+  .mail {
+    border: 1px solid var(--field-edge);
+    border-radius: 12px;
+    font-size: 14px;
+    background: light-dark(#fff, #1f1f1f);
+    overflow: hidden;
+  }
+  .mail :is(header, footer) {
+    padding: 11px 18px;
+    background: var(--box);
+  }
+  .mail header {
+    border-bottom: 1px solid var(--rule);
+  }
+  .mail header b {
+    margin-inline-start: 6px;
+    font-weight: 590;
+  }
+  .mail footer {
+    border-top: 1px solid var(--rule);
+  }
+  .mail :is(small, dt) {
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .mail h3 {
+    margin: 0;
+    padding: 18px 18px 0;
+    font: 590 20px / 1.3 var(--font);
+    letter-spacing: 0;
+  }
+  .mail h4 {
+    margin: 0;
+    font: 590 15px / 1.35 var(--font);
+    letter-spacing: 0;
+  }
+  .mail section {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+    margin: 0 18px;
+    padding: 16px 0;
+  }
+  .mail section + section {
+    border-top: 1px solid var(--rule);
+  }
+  .mail section p {
+    margin: 3px 0 0;
+  }
+  .mail .cover {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+    background: #f3eee8;
+  }
+  .mail .plan {
+    height: 112px;
+    border-radius: 8px;
+  }
+  /* The homes at a glance, before each of them */
+  .mail ol {
+    display: grid;
+    gap: 5px;
+    margin: 10px 18px 2px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--rule);
+    list-style: none;
+    counter-reset: home;
+  }
+  .mail ol li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    counter-increment: home;
+  }
+  .mail ol li::before {
+    content: counter(home);
+    width: 8px;
+    color: var(--quiet);
+  }
+  .mail ol span {
+    flex: 1;
+  }
+  .mail ol small {
+    white-space: nowrap;
+  }
+  .mail ol b {
+    font-weight: 590;
+    font-variant-numeric: tabular-nums;
+  }
+  .mail dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 9px 0 0;
+  }
+  .mail :is(dt, dd) {
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: start;
   }
   .letter {
     display: grid;
@@ -1144,7 +1254,8 @@
     .approval button {
       min-height: 44px;
     }
-    .found {
+    .found,
+    .found:has(li:nth-child(4)) {
       grid-template-columns: 1fr;
     }
     .found a {
@@ -1170,6 +1281,42 @@
     }
     .found small {
       padding-bottom: 9px;
+    }
+    /* Only the name stands beside the picture. Everything else has the whole width. */
+    .mail section {
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 0 13px;
+      margin: 0 14px;
+      > div:last-child {
+        display: contents;
+      }
+      > :first-child {
+        grid-row: 1 / span 2;
+      }
+      small {
+        align-self: end;
+      }
+      h4:first-child {
+        grid-row: 1 / span 2;
+        align-self: center;
+      }
+      :is(p, dl) {
+        grid-column: 1 / -1;
+        margin-top: 9px;
+      }
+    }
+    .mail .plan {
+      height: 72px;
+      padding: 5px;
+    }
+    .mail :is(header, footer) {
+      padding-inline: 14px;
+    }
+    .mail h3 {
+      padding-inline: 14px;
+    }
+    .mail ol {
+      margin-inline: 14px;
     }
     .list li {
       grid-template-columns: auto 1fr;
