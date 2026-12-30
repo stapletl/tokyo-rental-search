@@ -5,6 +5,7 @@ import { MAKER } from "~/features/site/Maker.tsx";
 import { wordsIn } from "~/i18n/index.ts";
 import { LOCALES, type Locale, pageAt, pagePath, SITE, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
+import { HOLD_EARLY } from "~/ui/early.ts";
 import { SET_THEME } from "~/ui/theme.ts";
 import "~/styles/index.css";
 
@@ -17,7 +18,7 @@ export const Route = createRootRoute({
       { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
-    scripts: [{ children: SET_THEME }],
+    scripts: [{ children: SET_THEME }, { children: HOLD_EARLY }],
   }),
   component: Root,
   notFoundComponent: NotFound,

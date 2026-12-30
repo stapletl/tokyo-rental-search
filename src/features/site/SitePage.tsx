@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { wordsIn } from "~/i18n/index.ts";
 import { type PageName, startPath } from "~/i18n/locale.ts";
 import { useLocale } from "~/i18n/useLocale.ts";
+import { Early } from "~/ui/early.ts";
 import { Footer } from "./Footer.tsx";
 import { Logo } from "./Logo.tsx";
 import { Byline } from "./Maker.tsx";
@@ -39,6 +40,7 @@ export function SitePage({ name, heading, lead, children }: { name: PageName; he
         <div className="in">{children}</div>
       </main>
       <Footer />
+      <Early />
     </div>
   );
 }
