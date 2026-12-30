@@ -10,12 +10,20 @@ export interface Photo {
   n: number;
   canvas: HTMLCanvasElement;
 }
+/** A room that has a photo, with its name in full and as short as a small phone needs it. */
+export interface Room {
+  k: string;
+  name: string;
+  short: string;
+}
+/** What the 3D view starts from: the direction of a photo from outside, or a room and all that one can go to from there. Without either it turns by itself. */
+export type From = string | { room: string; rooms: Room[] } | undefined;
 /** The window made by view3d.js. */
 interface View {
   box: HTMLDialogElement;
   stage: { lost: boolean };
   readonly open: string | null;
-  show(id: string, side?: string): void;
+  show(id: string, from: From): void;
   shut(): void;
   photos(id: string, onPhoto: (album: Photo[], one?: Photo) => void): void;
   stopPhotos(): void;
@@ -101,14 +109,14 @@ export class Viewer {
   }
 
   /** Opens the 3D view, unless `stillWanted` says the person has moved on while it loaded. Calls `onLeft` when it closes. */
-  async show(id: string, side: string | undefined, stillWanted: () => boolean, onLeft: () => void) {
+  async show(id: string, from: From, stillWanted: () => boolean, onLeft: () => void) {
     let view = await this.get();
     if (view.stage.lost) {
       this.drop(view);
       view = await this.get();
     }
     if (!stillWanted()) return null;
-    view.show(id, side);
+    view.show(id, from);
     view.box.addEventListener("left", onLeft, { once: true });
     return view;
   }

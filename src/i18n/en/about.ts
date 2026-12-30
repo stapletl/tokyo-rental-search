@@ -125,7 +125,7 @@ export const about = ({ price }: Format) => ({
     note: "No listings, addresses or photos are real.",
   },
 
-  /** How the plan of that home is made, then its 3D model. A test checks the numbers and the washing machine. */
+  /** How the plan of that home is made, then its 3D model and the photos of its rooms. A test checks the numbers and the washing machine. */
   making: {
     title: "From rectangles to a 3D home",
     parts: [
@@ -135,8 +135,10 @@ export const about = ({ price }: Format) => ({
       ["Walls go up", "The same plan, 2.4\u00a0m high"],
       ["Furniture in 3D", "About 250,000 triangles, all from code"],
       ["Light and surfaces", "Sun, shade and wood grain, all calculated"],
+      ["Find the best angle", "The best of about 7,000 views"],
+      ["Render the photo", "From eye level, one for every main room"],
     ],
-    note: "No 3D files and no AI pictures. The furniture is placed ahead of time, and your browser builds the rest.",
+    note: "No 3D files and no AI pictures. The furniture positions are calculated ahead of time, and your browser builds the rest.",
   },
 
   /** The byline at the top of every page leads here. The name and the links are in features/site/Maker.tsx. */

@@ -1,15 +1,17 @@
 // Draws the pictures of the About page from our own data: a dot for each home, one floor plan without its words, how that plan
 // is made, and for the diagram its map and what the search engine finds.
 //   node scripts/about/pictures.mts
-// Run it after `npm run generate`. model.mts makes the three of the same home in 3D. The one that is left, photo.webp, is a picture
+// Run it after `npm run generate`. model.mts makes the four of the same home in 3D. The one that is left, photo.webp, is a picture
 // of its 3D view, saved by hand.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createEngine, type Listing, type Region } from "../../src/domain/engine/index.ts";
-import { createPlan, drawPlan, PLAN_DEFS, type Plan, type RoomKind, type RoomRecords } from "../../src/domain/plans/index.ts";
+import { createPlan, drawPlan, modelOf, PLAN_DEFS, type Plan, type Rect, type RoomKind, type RoomRecords } from "../../src/domain/plans/index.ts";
 import { dots, found, GROUND, HOME } from "../../src/features/about/found.ts";
+import { spotOf } from "../../src/features/about/spot.ts";
 import { washerOf } from "../../src/features/about/washer.ts";
 import { LOOK, type Look } from "../../src/features/map/look.ts";
 import { inPreview } from "../../src/features/map/preview.ts";
+import { isIn, LENS, SHAPE } from "../../src/features/viewer3d/model/spots.ts";
 import { railPaths, seaPath } from "../map/ground.mts";
 
 /** The part of the map that is beside the plan and the photo. */
@@ -82,6 +84,46 @@ save(
     .replace(/viewBox="[^"]*"/, `viewBox="${[atX + CLOSE.x * zoom - width / 2, atY + CLOSE.y * zoom - height / 2, width, height].map(n2).join(" ")}"`)
     .replace(furniture, ghost + furniture)
     .replace(/<\/g>\s*<\/svg>$/, `${arrow}</g></svg>`),
+);
+
+// Last the living room, with a dot for each point where the search for its photo has stood: the larger, the better the best view from there.
+// The camera stands on the best one, and what it sees is lighter.
+if (plan.turn.join() !== "1,0,0,1") throw new Error(`${HOME} is turned in its 3D model, so the dots have to be turned back.`);
+const { points, spot, level, room } = spotOf(plan);
+const living = modelOf(plan).floors[level].rooms[room].rects;
+const inPlan = plan.rooms.find(([kind]) => kind === "l")?.slice(1) as Rect[];
+// The plan is measured from its corner, the model from the middle of the home.
+const start = (rects: Rect[], side: 0 | 1) => Math.min(...rects.map((rect) => rect[side]));
+const from = [0, 1].map((side) => start(inPlan, side as 0 | 1) - start(living, side as 0 | 1));
+const place = (x: number, z: number) => [n2(x + from[0]), n2(z + from[1])];
+const [eyeX, , eyeZ] = spot.from;
+const ahead = Math.atan2(spot.at[0] - eyeX, spot.at[2] - eyeZ);
+const half = Math.atan(Math.tan((LENS * Math.PI) / 360) * SHAPE);
+const RAYS = 60;
+const seen = Array.from({ length: RAYS + 1 }, (_, i) => {
+  const angle = ahead + half * ((2 * i) / RAYS - 1);
+  let far = 0;
+  while (isIn(living, eyeX + Math.sin(angle) * far, eyeZ + Math.cos(angle) * far)) far += 0.005;
+  return place(eyeX + Math.sin(angle) * far, eyeZ + Math.cos(angle) * far).join(" ");
+});
+const [camera, worst, best] = [place(eyeX, eyeZ), Math.min(...points.map(({ score }) => score)), Math.max(...points.map(({ score }) => score))];
+const tried = points.map(({ x, z, score }) => {
+  const [cx, cy] = place(x, z);
+  return `<circle cx="${cx}" cy="${cy}" r="${n2(0.025 + 0.055 * ((score - worst) / (best - worst)) ** 2)}"/>`;
+});
+const view = `<path d="M${camera.join(" ")}L${seen.join("L")}z" fill="#fff" fill-opacity=".6"/><path d="M${seen[0]}L${camera.join(" ")}L${seen[RAYS]}" fill="none" stroke="${INK}" stroke-width=".035"/>`;
+const others = `<mask id="others"><path fill="#fff" d="M-9-9h40v40h-40z"/>${inPlan.map(([x, y, w, h]) => `<path d="M${n2(x - 0.1)} ${n2(y - 0.1)}h${n2(w + 0.2)}v${n2(h + 0.2)}h${n2(-w - 0.2)}z"/>`).join("")}</mask><path mask="url(#others)" fill="#f3efe8" fill-opacity=".6" d="M-9-9h40v40h-40z"/>`;
+const [side, middleX, middleY] = [8 * zoom, inPlan[0][0] + inPlan[0][2] / 2, inPlan[0][1] + inPlan[0][3] / 2];
+save(
+  "spots",
+  finished
+    .replace("Floor plan", "Living room")
+    .replace(/viewBox="[^"]*"/, `viewBox="${[atX + middleX * zoom - side / 2, atY + middleY * zoom - side * 0.375, side, side * 0.75].map(n2).join(" ")}"`)
+    .replace(furniture, view + furniture)
+    .replace(
+      /<\/g>\s*<\/svg>$/,
+      `${others}<g fill="${INK}">${tried.join("")}</g><circle cx="${camera[0]}" cy="${camera[1]}" r=".17" fill="${INK}" stroke="#fff" stroke-width=".08"/></g></svg>`,
+    ),
 );
 
 const inks = ({ ink, halo }: Look) => `.e{stroke:${halo}}.d{stroke:${ink}}`;

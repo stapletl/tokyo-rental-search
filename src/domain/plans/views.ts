@@ -1,4 +1,4 @@
-import type { Direction, PlanModel, Rect } from "./types.ts";
+import type { Direction, PlanModel, Rect, RoomKind } from "./types.ts";
 
 /** Clockwise from north. */
 export const DEGREES: Record<Direction, number> = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 };
@@ -25,5 +25,36 @@ export function viewsOf({ floors, north: [nx, nz] }: Pick<PlanModel, "floors" | 
     const x = Math.abs(nx * Math.cos(angle) - nz * Math.sin(angle));
     const y = Math.abs(nz * Math.cos(angle) + nx * Math.sin(angle));
     return x * width + y * height > 1.3 * (y * width + x * height) ? CORNERS[side] : side;
+  });
+}
+
+/** A photo taken inside a room. */
+export interface RoomView {
+  /** Its name among all pictures of the home. */
+  k: string;
+  /** The floor, and which of its rooms. */
+  level: number;
+  room: number;
+  type: PhotoRoom;
+  /** Counts the rooms of a kind from 1, if there are several. */
+  number?: number;
+}
+export type PhotoRoom = Extract<RoomKind, "l" | "r" | "t" | "k" | "b" | "u">;
+const isPhotographed = (type: RoomKind): type is PhotoRoom => "lrtkbu".includes(type);
+/** Smaller ones, in m², leave no space for a camera. */
+const SMALLEST = 1.2;
+/** The kitchen follows the main room, and baths come last, as most look alike. */
+const TURN: Record<PhotoRoom, number> = { l: 0, k: 1, r: 2, t: 3, b: 4, u: 4 };
+
+/** The rooms of a home that get a photo, in the order they are shown: the main one first, and of the same kind the largest. */
+export function roomsOf({ floors, studio }: Pick<PlanModel, "floors" | "studio">): RoomView[] {
+  const rooms = floors.flatMap(({ rooms }, level) =>
+    rooms.flatMap(({ type, area }, room) => (isPhotographed(type) && area >= SMALLEST ? [{ k: `${level}-${room}`, level, room, type, area }] : [])),
+  );
+  const turn = ({ type }: { type: PhotoRoom }) => (studio && type === "r" ? 0 : TURN[type]);
+  rooms.sort((a, b) => turn(a) - turn(b) || b.area - a.area);
+  return rooms.map(({ area: _, ...view }) => {
+    const alike = rooms.filter(({ type }) => type === view.type);
+    return alike.length > 1 ? { ...view, number: alike.findIndex(({ k }) => k === view.k) + 1 } : view;
   });
 }

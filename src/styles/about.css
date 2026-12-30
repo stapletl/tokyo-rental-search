@@ -53,11 +53,8 @@
   .strip li + li {
     box-shadow: -1px 0 var(--line);
   }
-  /* The plan in the first row, the 3D model in the second */
-  .making {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .making li:nth-child(n + 4) {
+  /* The whole home in the first row, its living room in the second */
+  .making li:nth-child(n + 5) {
     border-top: 1px solid var(--line);
   }
   .strip div {

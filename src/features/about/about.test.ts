@@ -12,6 +12,7 @@ import listings from "../../../data/listings.json" with { type: "json" };
 import rooms from "../../../data/rooms.json" with { type: "json" };
 import { argsOf, FORGOTTEN, found, HOME, REQUESTS } from "./found.ts";
 import saved from "./pictures/found.json";
+import { spotOf } from "./spot.ts";
 import { washerOf } from "./washer.ts";
 
 const requests = Object.entries(REQUESTS) as [keyof typeof REQUESTS, (typeof REQUESTS)["cat"]][];
@@ -95,5 +96,12 @@ describe("how the home on the About page is made", () => {
     for (const how of [en, ja]) expect(how[3]).toContain(`${WALL}`);
     expect(en[4]).toContain(`${triangles}0,000`);
     expect(ja[4]).toContain(`${triangles}万`);
+  });
+
+  it("has a living room whose photo was picked from as many views as the words say, from eye level", () => {
+    const { views, spot } = spotOf(plan);
+    for (const how of words) expect(how[6]).toContain(`${Math.round(views / 1000)},000`);
+    expect(spot.from[1]).toBeGreaterThan(1.4);
+    expect(spot.from[1]).toBeLessThan(1.6);
   });
 });

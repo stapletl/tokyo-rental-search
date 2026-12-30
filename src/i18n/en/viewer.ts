@@ -22,7 +22,14 @@ export const plan = {
 };
 
 type Help = [title: string, rows: [what: string, does: string][]];
-const help: Record<"mouse" | "touch" | "keyboard" | "walls", Help> = {
+const help: Record<"room" | "mouse" | "touch" | "keyboard" | "walls", Help> = {
+  room: [
+    "In a room",
+    [
+      ["Drag", "Look around"],
+      ["Zoom out", "See the whole home"],
+    ],
+  ],
   mouse: [
     "Mouse",
     [
@@ -66,6 +73,7 @@ const help: Record<"mouse" | "touch" | "keyboard" | "walls", Help> = {
 
 export const viewer = {
   canvas: "3D model. Arrow keys turn it, plus and minus zoom, shift with arrows moves it.",
+  canvasInRoom: "Inside a room of the 3D model. Arrow keys look around, plus zooms in, and zero shows the whole home.",
   building: "Building the model…",
   reloading: "Reloading the 3D view…",
   ready: "The 3D view is ready.",
@@ -86,6 +94,10 @@ export const viewer = {
   start: "Back to the start view",
   controls: "Controls",
   closeControls: "Close the list of controls",
+  /** The switch between the room of a photo, by its name, and all of the home. */
+  where: "Where to look from",
+  wholeHome: "Whole home",
+  chooseRoom: "Choose a room",
   viewFrom: "View from",
   from: "From",
   fromSide: (side: string) => `View from the ${side}`,
@@ -109,6 +121,7 @@ export const viewer = {
   floor: (n: number) => `Floor ${n}`,
   onlyFloor: (n: number) => `Only floor ${n}`,
   tip: {
+    room: "Drag to look around.",
     touch: "Drag to turn. Pinch to zoom.",
     twoFingers: " Two fingers to move.",
     mouse: "Drag to turn. Scroll to zoom. Right-drag to move.",

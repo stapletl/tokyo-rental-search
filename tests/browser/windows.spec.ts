@@ -193,6 +193,73 @@ test.describe("windows", () => {
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#list"))).toBe(true);
   });
 
+  test("the arrow keys, A and D go through the photos from anywhere in the details, and only there", async ({ page }) => {
+    await open(page, "/search?home=TR-1330");
+    const caption = page.locator("#s-body .cap");
+    const small = page.locator("#s-body .thumbs button");
+    await expect(caption).toHaveText("Floor plan");
+    const steps = async (...all: [key: string, name: string][]) => {
+      for (const [key, name] of all) {
+        await page.keyboard.press(key);
+        await expect(caption, key).toHaveText(name);
+      }
+    };
+    await steps(["d", "Living room"], ["ArrowRight", "Bedroom 1"], ["a", "Living room"], ["ArrowLeft", "Floor plan"], ["a", "All floors"], ["d", "Floor plan"]);
+    // A press on the text puts the focus on the window, which gets no ring around it.
+    await page.locator("#s-body h4").first().click();
+    await steps(["d", "Living room"]);
+    await expect(page.locator("#sheet")).toHaveCSS("outline-style", "none");
+    // Shortcuts of the browser stay what they are.
+    await steps(["Control+a", "Living room"], ["Shift+ArrowRight", "Living room"]);
+    // The focus goes along from one small picture to the next.
+    await small.nth(3).click();
+    await steps(["d", "Bedroom 3"]);
+    await expect(small.nth(4)).toBeFocused();
+    // Another window lies over the details.
+    await page.locator("#sheet [data-view]").click();
+    await expect(page.locator("#brief")).toBeVisible();
+    await steps(["d", "Bedroom 3"], ["ArrowRight", "Bedroom 3"]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#brief")).toBeHidden();
+    await steps(["d", "Tatami room"]);
+  });
+
+  test("arrows scroll the small pictures, and each is there only if there is more that way", async ({ page }) => {
+    await open(page, "/search?home=TR-1330");
+    const [back, on] = [page.getByRole("button", { name: "Show earlier pictures" }), page.getByRole("button", { name: "Show more pictures" })];
+    const small = page.locator("#s-body .thumbs button");
+    await expect(back).toBeHidden();
+    await expect(small.last()).not.toBeInViewport();
+    await on.click();
+    await expect(small.last()).toBeInViewport({ ratio: 1 });
+    await expect(on).toBeHidden();
+    await back.click();
+    await expect(small.first()).toBeInViewport({ ratio: 1 });
+    await expect(back).toBeHidden();
+    // Only the row has moved.
+    await expect(page.locator("#s-body .cap")).toHaveText("Floor plan");
+  });
+
+  for (const width of [320, 360, 390, 430, 820])
+    test.describe(`fingers, ${width} px`, () => {
+      test.use(onDevice({ width, height: 800, touch: true }));
+      test("part of the next small picture shows that the row goes on", async ({ page }) => {
+        await open(page, "/search?home=TR-1330");
+        const shown = await page.locator("#s-body .thumbs").evaluate((row) => {
+          const { right } = row.getBoundingClientRect();
+          const all = [...row.children].map((e) => e.getBoundingClientRect());
+          const cut = all.find((r) => r.right > right) as DOMRect;
+          return { part: (right - cut.left) / cut.width, narrowest: Math.min(...all.map((r) => r.width)) };
+        });
+        expect(shown.part).toBeGreaterThan(0.25);
+        expect(shown.part).toBeLessThan(0.6);
+        expect(shown.narrowest).toBeGreaterThanOrEqual(76);
+        await expect(page.locator("#s-body .film .nav").first()).toBeHidden();
+        await expect(page.locator("#s-body .film .nav").last()).toBeHidden();
+        await noSidewaysScroll(page);
+      });
+    });
+
   test("a shortlist survives a reload, and its copy opens it for someone else", async ({ page, context, browser }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await open(page, searchFor({ pet: "cat", commute_to: "Shibuya" }));

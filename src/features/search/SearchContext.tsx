@@ -1,6 +1,7 @@
 import { createContext, type Dispatch, useContext } from "react";
 import type { SearchArgs } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
+import type { From } from "~/features/viewer3d/viewer.ts";
 import type { Lang } from "~/i18n/index.ts";
 import type { FieldKey } from "./filters.ts";
 import type { Results } from "./results.ts";
@@ -26,7 +27,7 @@ export interface Search {
   askStaff(homes: string[]): void;
   showOnMap(id: string): void;
   /** Opens the 3D view, looking from one side if given. */
-  tour(id: string, side: string | undefined, button: HTMLElement): void;
+  tour(id: string, from: From, button: HTMLElement): void;
 }
 
 const SearchContext = createContext<Search | null>(null);

@@ -1,7 +1,9 @@
 // The 3D side of the page: renders the fixed photos for the details, and runs the full-screen 3D view.
-import { DEGREES, viewsOf } from "~/domain/plans/index.ts";
+import { DEGREES, roomsOf, viewsOf } from "~/domain/plans/index.ts";
+import { along, gaze, hop, lensFor } from "./inside.ts";
 import { buildHome } from "./model/house.js";
-import { Stage } from "./stage.js";
+import { LENS, spotFinder } from "./model/spots.ts";
+import { Stage, SUNS } from "./stage.js";
 import "./view3d.css";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
@@ -11,6 +13,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   TOUCH = matchMedia("(hover: none)").matches;
 /** How many pictures are averaged into a smooth one. The browser tests draw without a graphics card, where each takes seconds, so they make do with a few. */
 const SAMPLES = import.meta.env.MODE === "test" ? { quick: 1, best: 2, still: 2 } : TOUCH ? { quick: 4, best: 20, still: 24 } : { quick: 5, best: 32, still: 48 };
+/** How many finished pictures are kept, for homes that are opened again. One takes 3 to 4 MB, and a home has 6 to 11. */
+const KEPT = TOUCH ? 12 : 36;
+/** How long the search for a place to stand in a room may go on before the page gets its turn, in milliseconds. */
+const SLICE = 8;
 const ico = (d, w = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // The sides with a button. A photo can also be taken from a corner, and then the view opens there with no button pressed.
@@ -19,6 +25,16 @@ const EL = 0.8,
   EL_STACK = 0.64,
   GAP = 2.1,
   NEAR = 1.8;
+const FOV = 30,
+  TAN = Math.tan((FOV * Math.PI) / 360);
+/** In a room the camera is this far from what it turns around, which is as good as nothing. */
+const HEAD = 0.01;
+/** How much closer the lens gets in a room, and how far someone has to zoom out from its widest to leave: more than one notch of a wheel. */
+const CLOSER = 2.5,
+  LEAVE = 0.3;
+/** How long the way out of a room and back takes, in seconds. */
+const GLIDE = 1.2,
+  HOP = 1.5;
 
 export function create3D({ model, title, onDetails, words }) {
   // One drawing surface for everything: browsers only allow a few at a time, and the map already has one.
@@ -54,7 +70,12 @@ export function create3D({ model, title, onDetails, words }) {
   // ---- fixed photos ----
   const albums = new Map();
   let job = 0;
-  const shotsOf = (id, many) => [...viewsOf(model(id)).map((k) => ({ k, deg: DEGREES[k] })), ...(many ? [{ k: "all", deg: 150 }] : [])];
+  // In the order of the gallery: the rooms, then the home from outside.
+  const shotsOf = (plan, many) => [
+    ...roomsOf(plan).map(({ k, level, room }) => ({ k, level, room })),
+    ...viewsOf(plan).map((k) => ({ k, deg: DEGREES[k] })),
+    ...(many ? [{ k: "all", deg: 150 }] : []),
+  ];
   const paint = (s, many) => {
     const c = s.canvas,
       x = c.getContext("2d"),
@@ -66,7 +87,7 @@ export function create3D({ model, title, onDetails, words }) {
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);
     x.drawImage(canvas, 0, 0, w, h);
-    if (!many) return;
+    if (!many || s.spot) return;
     const f = Math.round(w / 38),
       stacked = s.k === "all";
     x.font = `600 ${f}px "DM Sans Variable", system-ui, sans-serif`;
@@ -83,6 +104,25 @@ export function create3D({ model, title, onDetails, words }) {
       x.fillText(`${i + 1}F`, X, Y + f * 0.06);
     });
   };
+  // The pictures of the homes looked at last stay, as many as there is memory for.
+  const trim = (id) => {
+    let n = 0;
+    for (const [key, album] of [...albums].reverse()) {
+      n += album.length;
+      if (n > KEPT && key !== id) albums.delete(key);
+    }
+  };
+  // Where to stand in a room. Nothing if the page has moved on meanwhile.
+  const seek = async (search, tick, over) => {
+    for (let from = performance.now(); ; ) {
+      const { done, value } = search.next();
+      if (done) return value;
+      if (performance.now() - from < SLICE) continue;
+      await tick();
+      if (over()) return null;
+      from = performance.now();
+    }
+  };
   // Quick versions of every photo first, then each one is finished in turn. Work is cut into slices so the page stays responsive.
   async function photos(id, on, { w = TOUCH ? 1080 : 1200, h = TOUCH ? 720 : 800, quick = SAMPLES.quick, best = SAMPLES.best } = {}) {
     const mine = ++job,
@@ -94,21 +134,25 @@ export function create3D({ model, title, onDetails, words }) {
     await tick();
     if (over()) return;
     const home = built(id),
-      many = home.floors.length > 1;
+      plan = model(id),
+      many = home.floors.length > 1,
+      find = spotFinder(home, plan);
     let a = albums.get(id);
     if (!a) {
-      a = shotsOf(id, many).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
+      a = shotsOf(plan, many).map((s) => ({ ...s, canvas: Object.assign(document.createElement("canvas"), { width: w, height: h }), n: 0 }));
       albums.set(id, a);
-      if (albums.size > (TOUCH ? 2 : 6)) albums.delete(albums.keys().next().value);
+      trim(id);
     }
     on(a);
     for (const goal of [quick, best])
       for (const s of a) {
         if (s.n >= goal) continue;
+        if (s.room !== undefined) s.spot ??= await seek(find(s.level, s.room), tick, over);
         if (over()) return;
         use(id);
         stage.resize(w, h, 1);
-        stage.pose(s.k, s.deg, w / h);
+        if (s.spot) stage.enter(s.level, s.spot, LENS, w / h);
+        else stage.pose(s.k, s.deg, w / h);
         for (let i = 0; i < goal; i++) {
           stage.refine(w, h, goal);
           if (TOUCH || i % 2) {
@@ -136,17 +180,18 @@ export function create3D({ model, title, onDetails, words }) {
   box.setAttribute("aria-labelledby", "t3-title");
   box.innerHTML = `<div class="all"><div class="sky"></div><div class="pad"><div class="names"></div></div><div class="wait"><i></i><span></span></div><p class="sr" role="status"></p>
 <div class="bar3"><div class="who"><h2 id="t3-title"></h2><p id="t3-sub"></p></div><div class="acts3"><button class="b sq" data-do="full" aria-label="${words.fullScreen}" title="${words.key(words.fullScreen, "F")}" hidden>${ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="b det" data-do="details">${words.details}</button><button class="b sq" data-do="close" aria-label="${words.close}" title="${words.key(words.closeShort, "Esc")}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div></div>
+<div class="seg where" role="group" aria-label="${words.where}" hidden><div class="pick"><button data-do="room"></button><button data-do="rooms" aria-label="${words.chooseRoom}" title="${words.chooseRoom}" aria-haspopup="menu" aria-expanded="false" aria-controls="t3-rooms">${ico('<path d="M7 10l5 5 5-5"/>', 2.4)}</button></div><button data-do="whole">${words.wholeHome}</button><div class="rooms" id="t3-rooms" role="menu" aria-label="${words.chooseRoom}" hidden></div></div>
 <div class="seg storeys" role="group" aria-label="${words.floors}"></div>
 <div class="side"><button class="dial" data-do="north" aria-label="${words.north}" title="${words.north}"><svg viewBox="0 0 52 52" aria-hidden="true"><g id="t3-needle"><path d="M26 9l5.500 15h-11z" fill="#e2502a"/><path d="M26 43l-5.500-15h11z" fill="currentColor" opacity=".32"/></g></svg></button><div class="zoom"><button data-do="in" aria-label="${words.zoomIn}" title="${words.key(words.zoomIn, "+")}">${ico('<path d="M12 5v14M5 12h14"/>', 2.2)}</button><button data-do="out" aria-label="${words.zoomOut}" title="${words.key(words.zoomOut, "−")}">${ico('<path d="M5 12h14"/>', 2.2)}</button></div><button class="b sq home3" data-do="home" aria-label="${words.start}" title="${words.key(words.start, "0")}">${ico('<path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9"/>')}</button></div>
 <div class="tip" aria-hidden="true"></div>
 <div class="help" id="t3-help" role="region" aria-label="${words.controls}" hidden><div class="hh">${words.controls}<button class="shut" data-do="help" aria-label="${words.closeControls}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 2.2)}</button></div>${(TOUCH
-    ? ["touch", "walls"]
-    : ["mouse", "keyboard", "walls"]
+    ? ["room", "touch", "walls"]
+    : ["room", "mouse", "keyboard", "walls"]
   )
-    .map((k) => words.help[k])
-    .map(([h, rows]) => `<h3>${h}</h3><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`)
+    .map((k) => [k, ...words.help[k]])
+    .map(([k, h, rows]) => `<h3 class="h-${k}">${h}</h3><dl class="h-${k}">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`)
     .join("")}</div>
-<div class="deck"><div class="seg" role="group" aria-label="${words.viewFrom}"><span class="from">${words.from}</span>${SIDES.map((k) => [
+<div class="deck"><div class="seg sides" role="group" aria-label="${words.viewFrom}"><span class="from">${words.from}</span>${SIDES.map((k) => [
     k,
     words.sides[k].letter,
     words.fromSide(words.sides[k].name),
@@ -154,7 +199,7 @@ export function create3D({ model, title, onDetails, words }) {
     .map(([k, letter, from]) => `<button data-side="${k}" aria-pressed="false" aria-label="${from}" title="${words.key(from, k.toUpperCase())}">${letter}</button>`)
     .join(
       "",
-    )}<button data-side="t" aria-pressed="false" title="${words.key(words.above, "T")}">${words.top}</button></div><div class="seg" role="group" aria-label="${words.walls}"><span>${words.walls}</span>${["cut", "low", "full"].map((k) => `<button data-walls="${k}" aria-pressed="${k === "cut"}" title="${words.wallKinds[k][1]}">${words.wallKinds[k][0]}</button>`).join("")}</div><div class="seg"><button data-do="names" aria-pressed="true" title="${words.key(words.roomNames, "L")}">${words.names}</button><button data-do="spin" aria-pressed="false" title="${words.key(words.spinLong, words.space)}">${words.spin}</button><button data-do="help" aria-expanded="false" aria-controls="t3-help" aria-label="${words.controls}" title="${words.key(words.controls, "?")}">?</button></div></div><p class="fine"></p></div>`;
+    )}<button data-side="t" aria-pressed="false" title="${words.key(words.above, "T")}">${words.top}</button></div><div class="seg kinds" role="group" aria-label="${words.walls}"><span>${words.walls}</span>${["cut", "low", "full"].map((k) => `<button data-walls="${k}" aria-pressed="${k === "cut"}" title="${words.wallKinds[k][1]}">${words.wallKinds[k][0]}</button>`).join("")}</div><div class="seg"><button data-do="names" aria-pressed="true" title="${words.key(words.roomNames, "L")}">${words.names}</button><button data-do="spin" aria-pressed="false" title="${words.key(words.spinLong, words.space)}">${words.spin}</button><button data-do="help" aria-expanded="false" aria-controls="t3-help" aria-label="${words.controls}" title="${words.key(words.controls, "?")}">?</button></div></div><p class="fine"></p></div>`;
   const $ = (q) => box.querySelector(q),
     all = (q) => [...box.querySelectorAll(q)],
     frameBox = $(".all"),
@@ -178,38 +223,48 @@ export function create3D({ model, title, onDetails, words }) {
     floor = null,
     tipT = 0,
     lostT = 0,
-    free = { top: 74, low: 70 };
+    walls = "cut",
+    free = { top: 74, low: 70 },
+    rooms = [], // the rooms that have a photo, if the view was opened from one of them
+    place = null, // the one that someone is in, or was in last
+    wanted = null, // the one that someone chose, while its spot is looked for
+    standing = false, // whether the camera is in that room
+    glide = null, // the way out of it or back, while it lasts
+    closer = 1, // how much the lens has zoomed in there
+    pull = 0, // how far someone has zoomed out beyond its widest
+    pullT = 0,
+    rolling = 0; // until when the wheel still belongs to the scroll that led out of the room
   let live = 1,
     ratio = 1,
     count = 0,
     spent = 0,
     dpr = 0; // live: how sharp the picture is while it moves, lowered on slow devices
-  const cur = { th: 0, ph: 1, r: 10, x: 0, y: 0, z: 0, gap: 0, lay: 0 },
+  const cur = { th: 0, ph: 1, r: 10, x: 0, y: 0, z: 0, gap: 0, lay: 0, f: TAN },
     goal = { ...cur };
   let fit = 10,
     centre = goal,
     start = null,
     keepSide = null,
     axis = [1, 0];
-  const FOV = 30,
-    tanF = Math.tan((FOV * Math.PI) / 360),
-    many = () => home.floors.length > 1 && floor === null,
+  const many = () => home.floors.length > 1 && floor === null,
     ready = () => open && home && !stage.lost && box.classList.contains("on");
   const say = (text, stuck = false) => {
     $(".wait").classList.toggle("stuck", stuck);
     $(".wait span").textContent = $(".sr").textContent = text;
   };
 
+  // The way from what the camera looks at to the camera.
+  const toward = ({ th, ph }) => [Math.sin(th) * Math.sin(ph), Math.cos(ph), Math.cos(th) * Math.sin(ph)];
   const apply = () => {
     const c = stage.cam,
-      s = Math.sin(cur.ph),
-      d = [Math.sin(cur.th) * s, Math.cos(cur.ph), Math.cos(cur.th) * s];
+      d = toward(cur),
+      near = standing || glide;
     stage.target.set(cur.x, cur.y, cur.z);
     c.position.set(cur.x + d[0] * cur.r, cur.y + d[1] * cur.r, cur.z + d[2] * cur.r);
-    c.fov = FOV;
+    c.fov = (Math.atan(cur.f) * 360) / Math.PI;
     c.aspect = W / H;
-    c.near = Math.max(0.1, cur.r - stage.radius * 2.4 - 6);
-    c.far = cur.r + stage.radius * 4 + 40;
+    c.near = near ? 0.05 : Math.max(0.1, cur.r - stage.radius * 2.4 - 6);
+    c.far = near ? 200 : cur.r + stage.radius * 4 + 40;
     c.lookAt(stage.target);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
@@ -217,6 +272,7 @@ export function create3D({ model, title, onDetails, words }) {
   };
   const wake = () => {
     still = 0;
+    stage.fine = standing || !!glide;
     stage.stale();
     if (!raf && open && !stage.lost) {
       last = performance.now();
@@ -229,15 +285,30 @@ export function create3D({ model, title, onDetails, words }) {
     const gapMs = now - last,
       dt = clamp(gapMs / 1000 || 0.016, 0.004, 0.15);
     last = now;
-    if (spin && !hands.size) goal.th += dt * 0.28;
-    const k = 1 - Math.exp(-dt * (CALM.matches ? 60 : 11));
-    let move = 0;
+    if (spin && !hands.size) goal.th += dt * (standing ? -0.2 : 0.28);
+    // In a room the picture has to stay under the finger that drags it.
+    const k = 1 - Math.exp(-dt * (CALM.matches ? 60 : standing && hands.size ? 30 : 11));
+    let move = glide ? 1 : 0;
+    const flying = glide;
+    if (glide) fly(dt);
+    // The shadows get soft as the camera comes down into the room, and hard again as it leaves.
+    const soft = standing && !(glide?.t < 0.7) ? 1 : 0;
+    if (stage.softness !== soft) {
+      stage.softness = CALM.matches ? soft : clamp(stage.softness + (soft ? dt : -dt) / 0.3, 0, 1);
+      move = 1;
+    }
     for (const q in cur) {
+      // The way out of a room sets the camera itself. The floors move apart as ever, once all of them are there.
+      if (flying && !(flying.all && (q === "gap" || q === "lay"))) continue;
       const d = goal[q] - cur[q];
       move = Math.max(move, Math.abs(d) * (q === "th" || q === "ph" ? 4 : 1));
       cur[q] = Math.abs(d) < 1e-4 ? goal[q] : cur[q] + d * k;
     }
-    if (Math.abs(cur.gap - stage.apart) > 0.002 || Math.abs(cur.lay - stage.lay) > 0.002) stage.spread(cur.gap, cur.lay, axis);
+    // What is as good as there arrives now, before the names and the compass get their places.
+    if (!flying && move <= 0.0012) for (const q in cur) cur[q] = goal[q];
+    // In steps that can be seen, and then exactly to where they belong.
+    const adrift = (q, now) => Math.abs(cur[q] - now) > (cur[q] === goal[q] ? 0 : 0.002);
+    if (adrift("gap", stage.apart) || adrift("lay", stage.lay)) stage.spread(cur.gap, cur.lay, axis);
     apply();
     const falling = stage.walls(false, dt),
       busy = move > 0.0012 || falling || spin || hands.size > 0;
@@ -292,6 +363,7 @@ export function create3D({ model, title, onDetails, words }) {
     const d = $(".deck"),
       s = $(".zoom");
     frameBox.style.setProperty("--deck", `${H - d.offsetTop + 8}px`);
+    frameBox.style.setProperty("--where", `${$(".where").offsetWidth}px`);
     frameBox.style.setProperty("--head", `${$(".who").offsetTop + $(".who").offsetHeight + 10}px`);
     const row = getComputedStyle($(".side")).display === "contents",
       lv = $(".storeys"),
@@ -301,13 +373,19 @@ export function create3D({ model, title, onDetails, words }) {
   const room = () => ({ fov: FOV, fill: free.row ? 0.94 : W < 1000 ? 0.74 : 0.8, tall: Math.max(0.45, (H - free.top - free.low) / H), rise: (free.low - free.top) / H });
   // Where the camera has to be to show the whole home from an angle, clear of the buttons.
   const whole = (th, el, round = false) => {
+    const alone = glide && !glide.all,
+      shown = stage.show.indexOf(true);
+    if (alone) stage.only(floor);
     stage.spread(goal.gap, goal.lay, axis);
     stage.frame(th, el, W / H, { ...room(), round });
     const t = stage.target,
       o = { r: stage.dist, x: t.x, y: t.y, z: t.z };
+    if (alone) stage.only(shown);
     stage.spread(cur.gap, cur.lay, axis);
     return o;
   };
+  // The same angle, but without a turn all the way round to get there.
+  const closest = (th) => th + Math.round((goal.th - th) / TAU) * TAU;
   const measure = () => whole(goal.th, Math.PI / 2 - goal.ph);
   function best(side, snap, all = false) {
     const top = side === "t",
@@ -321,7 +399,7 @@ export function create3D({ model, title, onDetails, words }) {
     round = all;
     fit = v.r;
     centre = v;
-    Object.assign(goal, v, { th: th + Math.round((goal.th - th) / TAU) * TAU, ph: Math.PI / 2 - el });
+    Object.assign(goal, v, { th: closest(th), ph: Math.PI / 2 - el, f: TAN });
     if (snap) {
       Object.assign(cur, goal);
       stage.spread(cur.gap, cur.lay, axis);
@@ -365,6 +443,10 @@ export function create3D({ model, title, onDetails, words }) {
   };
   const mark = () => all("[data-side]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.side === keepSide));
   const limits = () => {
+    if (standing) {
+      $('[data-do="in"]').setAttribute("aria-disabled", closer >= CLOSER - 0.01);
+      return $('[data-do="out"]').setAttribute("aria-disabled", false); // It leads out of the room.
+    }
     $('[data-do="in"]').setAttribute("aria-disabled", goal.r <= NEAR + 0.01);
     $('[data-do="out"]').setAttribute("aria-disabled", goal.r >= fit * 1.7 - 0.01);
   };
@@ -382,6 +464,10 @@ export function create3D({ model, title, onDetails, words }) {
     limits();
   };
   const within = () => {
+    if (standing) {
+      goal.ph = clamp(goal.ph, 0.5, Math.PI / 2 + 0.2);
+      return;
+    }
     const b = stage.box,
       m = 0,
       up = stage.lift.filter((_, i) => stage.show[i]);
@@ -417,6 +503,8 @@ export function create3D({ model, title, onDetails, words }) {
   };
   // Zoom towards a point on the screen: what is under the pointer stays under it. Zooming all the way out brings the home back to the middle.
   const zoom = (k, px = W / 2, py = H / 2) => {
+    if (glide) return;
+    if (standing) return zoomIn(k, px, py);
     const r = clamp(goal.r * k, NEAR, fit * 1.7),
       q = r / goal.r,
       p = under(px, py);
@@ -430,15 +518,19 @@ export function create3D({ model, title, onDetails, words }) {
     nudge();
     wake();
   };
+  // From outside the home turns with the hand. In a room the picture moves with it, so the camera turns the other way.
   const turn = (dx, dy) => {
-    goal.th -= dx;
-    goal.ph -= dy;
+    const way = standing ? -1 : 1;
+    goal.th -= dx * way;
+    goal.ph -= dy * way;
     within();
     nudge();
     wake();
   };
   const pan = (dx, dy) => {
-    const m = (2 * goal.r * tanF) / H,
+    if (standing) return turn(dx * grain(), dy * grain());
+    if (glide) return;
+    const m = (2 * goal.r * TAN) / H,
       s = Math.sin(cur.th),
       c = Math.cos(cur.th),
       up = (dy * m) / Math.max(0.4, Math.cos(cur.ph));
@@ -449,6 +541,7 @@ export function create3D({ model, title, onDetails, words }) {
     wake();
   };
   const go = (p, r) => {
+    if (standing || glide) return;
     goal.x = p.x;
     goal.y = p.y;
     goal.z = p.z;
@@ -462,6 +555,191 @@ export function create3D({ model, title, onDetails, words }) {
     goal.ph = Math.min(goal.ph, 0.8);
     go({ x: n.x + X, y: stage.lift[n.i] + 0.25, z: n.z + Z }, clamp(Math.sqrt(n.area) * 2.9, 3.4, fit));
   };
+
+  // ---- in a room: the view that was opened from its photo starts where that was taken ----
+  // Most of the time the photos have found the spot already. Says whether there is one.
+  async function findSpot(id, r) {
+    try {
+      const shot = albums.get(id)?.find((s) => s.k === r.k),
+        tick = () => new Promise((r) => setTimeout(r));
+      r.spot = shot?.spot ?? (await seek(spotFinder(built(id), model(id))(r.level, r.room), tick, () => wanted !== r));
+      if (shot && r.spot) shot.spot = r.spot;
+    } catch (e) {
+      // The home can still be seen from outside.
+      console.error(e);
+    }
+    return !!r.spot;
+  }
+  // At the spot of the photo, with its floor alone and all walls up. It has to be called with the floors on top of each other.
+  const atSpot = () => {
+    const { from } = place.spot,
+      [X, Z] = stage.shift[place.level],
+      { th, ph } = gaze(place.spot);
+    closer = 1;
+    pull = 0;
+    return { x: from[0] + X, y: from[1] + stage.lift[place.level], z: from[2] + Z, r: HEAD, th: closest(th), ph, gap: 0, lay: 0, f: lensFor(W / H) };
+  };
+  function stand() {
+    standing = true;
+    floor = place.level;
+    stage.only(floor);
+    markFloor();
+    wallsTo("full");
+    round = false;
+    keepSide = null;
+    mark();
+    Object.assign(goal, atSpot());
+    Object.assign(cur, goal);
+    stage.lamp = goal.th;
+    stage.soften(floor, goal.th);
+    stage.softness = 1;
+  }
+  const here = () => {
+    const lamp = stage.lamp ?? cur.th;
+    return { ...cur, lamp: lamp + Math.round((cur.th - lamp) / TAU) * TAU };
+  };
+  // The side of the home that one already looks from.
+  const facing = () => SIDES.reduce((a, b) => (Math.cos(stage.way(DEGREES[b]) - goal.th) > Math.cos(stage.way(DEGREES[a]) - goal.th) ? b : a));
+  /** Out of the room, up and back until the whole home is in view, or one floor of it. */
+  function leave(side = facing(), i = null) {
+    setSpin(false);
+    wanted = null;
+    start ??= facing();
+    glide = { t: 0, out: true, from: here(), all: false };
+    standing = false;
+    rolling = performance.now() + 160;
+    floor = i;
+    markFloor();
+    tagSetup();
+    wallsTo("cut");
+    stage.mode = "full"; // They come down once the camera is above them.
+    dress();
+    best(side);
+    hint();
+  }
+  /** To where the photo of a room was taken: back into the last one, or into another. */
+  async function enter(r = place) {
+    wanted = r;
+    if (standing && r === place) return;
+    if (!r.spot && !(await findSpot(open, r))) return;
+    if (wanted !== r || !ready()) return;
+    setSpin(false);
+    // From inside of a room the way leads up over the walls first.
+    const { lift } = stage,
+      low = stage.cam.position.y < lift[place.level] + 3,
+      inside = standing;
+    glide = { t: 0, out: false, from: here(), all: true, top: low ? Math.max(lift[place.level], lift[r.level]) + 5.4 : 0, suns: 0 };
+    place = r;
+    standing = true;
+    floor = r.level;
+    if (!low) stage.only(floor);
+    markFloor();
+    tagSetup();
+    wallsTo("full");
+    round = false;
+    keepSide = null;
+    mark();
+    stage.spread(0, 0);
+    Object.assign(goal, atSpot());
+    stage.spread(cur.gap, cur.lay, axis);
+    glide.lamp = goal.th;
+    dress();
+    if (!inside) hint();
+    wake();
+  }
+  // The camera circles what it looks at: first what is in front of it in the room, and in the end the middle of the home. So the home
+  // stays in the picture all the way.
+  const AHEAD = 3;
+  function fly(dt) {
+    const { from, out, top } = glide;
+    glide.t = CALM.matches ? 1 : Math.min(1, glide.t + dt / (top ? HOP : GLIDE));
+    const { up, across } = top ? hop(glide.t) : along(glide.t, out),
+      [a, b] = [from, goal].map((p) => {
+        const d = toward(p),
+          far = p.r > 1 ? p.r : AHEAD,
+          back = p.r - far;
+        return { x: p.x + d[0] * back, y: p.y + d[1] * back, z: p.z + d[2] * back, away: far * Math.sin(p.ph), height: p.y + d[1] * p.r };
+      });
+    for (const q of ["x", "y", "z"]) cur[q] = mix(a[q], b[q], across);
+    const away = mix(a.away, b.away, across),
+      over = (top ? mix((glide.t < 0.5 ? a : b).height, top, up) : mix(a.height, b.height, up)) - cur.y;
+    cur.r = Math.hypot(away, over);
+    cur.ph = Math.atan2(away, over);
+    cur.th = mix(from.th, goal.th, across);
+    // The lens gets narrower as fast as the camera rises, or the home would shrink and then grow again.
+    cur.f = from.f * (goal.f / from.f) ** (top ? across : up);
+    stage.lamp = mix(from.lamp, glide.lamp ?? goal.th, across);
+    if (out && cur.y + over > stage.lift[place.level] + 2.6) stage.mode = walls;
+    // The other floor takes the place of this one while the camera is above both.
+    if (top && glide.t >= 0.5 && !stage.show[floor]) stage.only(floor);
+    if (standing) {
+      const suns = Math.round(clamp((glide.t - 0.35) / 0.3, 0, 1) * SUNS);
+      if (suns > glide.suns) stage.soften(floor, goal.th, glide.suns, suns);
+      glide.suns = suns;
+    }
+    // The other floors come once the camera is well clear of them.
+    if (!glide.all && across > 0.6) showFloors();
+    if (glide.t === 1) arrive();
+  }
+  const showFloors = () => {
+    glide.all = true;
+    stage.only(floor);
+  };
+  function arrive() {
+    if (!glide.all) showFloors();
+    stage.mode = walls;
+    glide = null;
+    for (const q of ["th", "ph", "r", "f", "x", "y", "z"]) cur[q] = goal[q];
+    if (!standing) stage.lamp = null;
+    limits();
+  }
+  // How far the camera turns for each pixel, so that what is under the finger stays there.
+  const grain = () => (2 * cur.f) / H;
+  // There is no room to step back or forward, so the lens zooms. Zooming out beyond its widest gives a little, and then leads out of the room.
+  function zoomIn(k, px, py) {
+    const widest = lensFor(W / H),
+      was = goal.f;
+    pull = k > 1 && closer === 1 ? pull + Math.log(k) : 0;
+    if (pull > LEAVE) return leave();
+    closer = clamp(closer / k, 1, CLOSER);
+    goal.f = (widest / closer) * (1 + pull * 0.2);
+    if (!pull) {
+      // What is under the pointer stays there.
+      goal.th -= ((px / W) * 2 - 1) * (W / H) * (was - goal.f);
+      goal.ph += (1 - (py / H) * 2) * (was - goal.f);
+    }
+    clearTimeout(pullT);
+    pullT = setTimeout(() => {
+      pull = 0;
+      if (!standing) return;
+      goal.f = lensFor(W / H) / closer;
+      wake();
+    }, 350);
+    within();
+    nudge();
+    wake();
+  }
+  const back = (k) => (standing && closer === 1 ? leave() : zoom(k));
+  // What the window offers depends on where one stands.
+  function dress() {
+    const lead = standing ? words.wholeHome : words.start,
+      home3 = $('[data-do="home"]'),
+      switched = $(".where");
+    box.classList.toggle("in", standing);
+    box.classList.toggle("from-room", !!place);
+    home3.setAttribute("aria-label", lead);
+    home3.title = words.key(lead, "0");
+    canvas.setAttribute("aria-label", standing ? words.canvasInRoom : words.canvas);
+    switched.hidden = !place;
+    if (place) {
+      $('[data-do="room"]').textContent = W < 350 ? place.short : place.name;
+      $('[data-do="rooms"]').hidden = rooms.length < 2;
+      all(".rooms button").forEach((b, i) => b.setAttribute("aria-checked", rooms[i] === place));
+      $('[data-do="room"]').setAttribute("aria-pressed", standing);
+      $('[data-do="whole"]').setAttribute("aria-pressed", !standing);
+    }
+    bars();
+  }
 
   // ---- pointer, wheel, keys. They work on the room names too, so that a name never gets in the way ----
   const hands = new Map();
@@ -494,6 +772,7 @@ export function create3D({ model, title, onDetails, words }) {
     if (hands.size > 1) several = true;
     pinch = hands.size === 2 ? grip() : null;
     if (help()) act("help");
+    list(false);
     goal.th = mix(goal.th, cur.th, 0.9);
     goal.ph = mix(goal.ph, cur.ph, 0.9);
     wake();
@@ -523,17 +802,18 @@ export function create3D({ model, title, onDetails, words }) {
       let t = g.a - pinch.a;
       if (t > Math.PI) t -= TAU;
       if (t < -Math.PI) t += TAU;
-      goal.th += t;
+      if (!standing) goal.th += t;
       pan(g.x - pinch.x, g.y - pinch.y);
       pinch = g;
       return;
     }
     if (hands.size > 2) return;
     if (h.pan) return pan(dx, dy);
-    const s = (Math.PI * 1.15) / Math.min(W, H),
+    const s = standing ? grain() : (Math.PI * 1.15) / Math.min(W, H),
+      v = standing ? s : s * 0.8,
       q = clamp(ms / 40, 0.1, 1);
-    turn(dx * s, dy * s * 0.8);
-    speed = [mix(speed[0], (dx * s) / ms, q), mix(speed[1], (dy * s * 0.8) / ms, q)];
+    turn(dx * s, dy * v);
+    speed = [mix(speed[0], (dx * s) / ms, q), mix(speed[1], (dy * v) / ms, q)];
   });
   const lift = (e) => {
     const h = hands.get(e.pointerId);
@@ -552,7 +832,8 @@ export function create3D({ model, title, onDetails, words }) {
     if (up && one && !h.moved && now - h.t < 350 && e.button === 0) {
       if (h.name) visit(names[+h.name.dataset.room]);
       else if (tap && now - tap.t < 350 && Math.hypot(h.x - tap.x, h.y - tap.y) < 26) {
-        go(under(h.x, h.y), Math.max(3, goal.r * 0.5));
+        if (standing) zoom(closer > 1.2 ? closer : 0.55, h.x, h.y);
+        else go(under(h.x, h.y), Math.max(3, goal.r * 0.5));
         tap = null;
       } else tap = { t: now, x: h.x, y: h.y };
     } else {
@@ -569,6 +850,10 @@ export function create3D({ model, title, onDetails, words }) {
     (e) => {
       e.preventDefault();
       if (!ready()) return;
+      if (glide || e.timeStamp < rolling) {
+        rolling = e.timeStamp + 160;
+        return;
+      }
       const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 300 : 1;
       if (e.shiftKey && !e.ctrlKey) return pan(-(e.deltaX || e.deltaY) * u, 0);
       zoom(Math.exp(e.ctrlKey ? clamp(e.deltaY * u, -28, 28) * 0.009 : clamp(e.deltaY * u, -240, 240) * 0.0017), e.clientX, e.clientY);
@@ -598,6 +883,17 @@ export function create3D({ model, title, onDetails, words }) {
     if (!ready() || e.altKey || e.metaKey || e.ctrlKey || (e.target.closest?.("button") && [" ", "Enter"].includes(e.key))) return;
     const k = e.key.toLowerCase(),
       A = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+    if (listed()) {
+      // The arrows go through the list. Tab leaves it.
+      const items = all(".rooms button"),
+        n = items.length,
+        at = items.indexOf(document.activeElement),
+        to = { arrowdown: (at + 1) % n, arrowup: (Math.max(at, 0) + n - 1) % n, home: 0, end: n - 1 }[k];
+      if (k === "tab") list(false);
+      if (to === undefined) return;
+      e.preventDefault();
+      return items[to].focus();
+    }
     if (A) {
       e.preventDefault();
       if (e.shiftKey) pan(-A[0] * 60, -A[1] * 60);
@@ -605,7 +901,7 @@ export function create3D({ model, title, onDetails, words }) {
       return;
     }
     if (k === "+" || k === "=") zoom(0.8);
-    else if (k === "-" || k === "_") zoom(1.25);
+    else if (k === "-" || k === "_") back(1.25);
     else if (k === "0" || k === "r") act("home");
     else if (k === "l") act("names");
     else if (k === "?") act("help");
@@ -620,17 +916,33 @@ export function create3D({ model, title, onDetails, words }) {
   });
 
   // ---- buttons ----
+  // ---- the list of rooms ----
+  const listed = () => !$(".rooms").hidden;
+  function list(on) {
+    if (on === listed()) return;
+    const menu = $(".rooms"),
+      b = $('[data-do="rooms"]');
+    if (!on && menu.contains(document.activeElement)) b.focus({ preventScroll: true });
+    menu.hidden = !on;
+    b.setAttribute("aria-expanded", on);
+    if (!on) return;
+    $(".tip").classList.remove("show");
+    menu.querySelector('[aria-checked="true"]')?.focus();
+  }
   const help = () => !$(".help").hidden,
     look = (side) => {
+      if (standing) return leave(side);
       setSpin(false);
       best(side);
     };
+  const markFloor = () => all("[data-floor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.floor === String(floor)));
   function storey(i) {
+    if (standing) return leave(facing(), i);
     const before = measure(),
       side = keepSide;
     floor = i;
-    stage.only(i);
-    all("[data-floor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.floor === String(i)));
+    if (!glide || glide.all) stage.only(i);
+    markFloor();
     tagSetup();
     if (side) return best(side);
     goal.gap = many() ? GAP : 0;
@@ -660,10 +972,12 @@ export function create3D({ model, title, onDetails, words }) {
     }
     if (!ready()) return;
     if (k === "in") return zoom(0.72);
-    if (k === "out") return zoom(1.39);
+    if (k === "out") return back(1.39);
+    if (k === "rooms") return list(true);
+    if (k === "room") return standing && rooms.length > 1 ? list(true) : enter();
+    if (k === "whole") return standing ? leave() : act("home");
     if (k === "north") {
-      const th = stage.way(180);
-      goal.th = th + Math.round((goal.th - th) / TAU) * TAU;
+      goal.th = closest(stage.way(180));
       if (keepSide && keepSide !== "s" && keepSide !== "t") {
         keepSide = null;
         mark();
@@ -671,11 +985,13 @@ export function create3D({ model, title, onDetails, words }) {
       return wake();
     }
     if (k === "home") {
+      if (standing) return leave();
       wallsTo("cut");
       if (floor !== null) storey(null);
       return look(start);
     }
     if (k === "names") {
+      if (standing) return;
       showNames = !showNames;
       $('[data-do="names"]').setAttribute("aria-pressed", showNames);
       return tags();
@@ -683,7 +999,7 @@ export function create3D({ model, title, onDetails, words }) {
     if (k === "spin") return setSpin(!spin);
   }
   const wallsTo = (m) => {
-    stage.mode = m;
+    walls = stage.mode = m;
     all("[data-walls]").forEach((q) => q.setAttribute("aria-pressed", q.dataset.walls === m));
     wake();
   };
@@ -706,20 +1022,28 @@ export function create3D({ model, title, onDetails, words }) {
   };
   // Names are pressed through the pointer code above; this is for the keyboard.
   box.addEventListener("click", (e) => {
-    const b = e.target.closest("button");
+    const b = e.target.closest("button"),
+      was = listed();
+    list(false);
     if (!b) return;
-    const { do: d, side, walls, floor: f, room: n } = b.dataset;
+    const { do: d, side, walls, floor: f, room: n, k } = b.dataset;
+    // A second press on what opened the list closes it.
+    if (was && (d === "rooms" || (d === "room" && standing))) return;
     if (d) return act(d);
     if (!ready()) return;
     if (help()) act("help");
     if (side) look(side);
     else if (walls) wallsTo(walls);
     else if (f !== undefined) storey(f === "null" ? null : +f);
-    else if (n !== undefined && !e.detail) visit(names[+n]);
+    else if (k) {
+      canvas.focus({ preventScroll: true });
+      enter(rooms.find((r) => r.k === k));
+    } else if (n !== undefined && !e.detail) visit(names[+n]);
   });
   box.addEventListener("cancel", (e) => {
     e.preventDefault();
-    if (help()) act("help");
+    if (listed()) list(false);
+    else if (help()) act("help");
     else shut();
   });
 
@@ -754,6 +1078,11 @@ export function create3D({ model, title, onDetails, words }) {
     n.e.style.transform = `translate(${(x - n.w / 2).toFixed(1)}px,${(y - n.h / 2).toFixed(1)}px)`;
   };
   function tags() {
+    // In a room there are none: they are no use there, and those of the rooms next door would shine through the walls.
+    if (standing || glide) {
+      for (const n of [...names, ...levels]) put(n, 0, 0, false);
+      return;
+    }
     const c = stage.cam,
       o = c.position,
       v = o.clone(),
@@ -812,7 +1141,8 @@ export function create3D({ model, title, onDetails, words }) {
       m.content = was;
     }, 500);
   };
-  function show(id, side) {
+  /** Opens at the angle of a photo from outside (`from` is its direction), in the room of a photo (its key and its name), or turning by itself. */
+  function show(id, from) {
     unzoom();
     stopPhotos();
     open = id;
@@ -824,10 +1154,27 @@ export function create3D({ model, title, onDetails, words }) {
     box.classList.remove("on");
     say(stage.lost ? words.reloading : words.building);
     floor = null;
-    start = side in DEGREES ? side : null;
-    spin = touched = false;
+    start = from in DEGREES ? from : null;
+    const views = from?.room ? roomsOf(model(id)) : [];
+    rooms = (from?.rooms ?? []).map((r) => ({ ...views.find(({ k }) => k === r.k), ...r }));
+    place = wanted = rooms.find(({ k }) => k === from.room) ?? null;
+    standing = spin = false;
+    glide = stage.lamp = null;
+    stage.fine = false;
+    stage.softness = 0;
+    $(".where").hidden = $(".rooms").hidden = true;
+    $(".rooms").replaceChildren(
+      ...rooms.map(({ k, name, level }) => {
+        const b = Object.assign(document.createElement("button"), { textContent: name });
+        b.dataset.k = k;
+        b.setAttribute("role", "menuitemradio");
+        if (views.some((v) => v.level !== level)) b.append(Object.assign(document.createElement("small"), { textContent: `${level + 1}F` }));
+        return b;
+      }),
+    );
+    $('[data-do="rooms"]').setAttribute("aria-expanded", false);
     hands.clear();
-    stage.mode = "cut";
+    walls = stage.mode = "cut";
     all("[data-walls]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.walls === "cut"));
     $('[data-do="spin"]').setAttribute("aria-pressed", false);
     $(".help").hidden = true;
@@ -836,12 +1183,13 @@ export function create3D({ model, title, onDetails, words }) {
     document.documentElement.classList.add("touring");
     canvas.focus({ preventScroll: true });
     // Let the frame with the spinner appear before the work starts.
-    if (!stage.lost)
-      requestAnimationFrame(() =>
-        setTimeout(() => {
-          if (open === id) begin(id);
-        }, 20),
-      );
+    if (!stage.lost) requestAnimationFrame(() => setTimeout(() => prepare(id), 20));
+  }
+  async function prepare(id) {
+    const mine = place;
+    if (mine && !mine.spot && !(await findSpot(id, mine)) && place === mine) place = null;
+    // Meanwhile it may have been closed, opened on another room or lost its graphics.
+    if (open === id && place === (mine?.spot ? mine : null) && !home && !stage.lost) begin(id);
   }
   function begin(id) {
     try {
@@ -869,12 +1217,16 @@ export function create3D({ model, title, onDetails, words }) {
       bars();
       tagSetup();
       goal.lay = cur.lay = 0;
-      goal.gap = cur.gap = n > 1 ? GAP : 0;
+      goal.gap = cur.gap = n > 1 && !place ? GAP : 0;
       stage.spread(cur.gap, 0);
       // From a picture it stays at the angle of the picture. Otherwise it turns by itself until someone takes hold of it.
-      const turning = start === null && !CALM.matches;
-      start ??= roomiest();
-      best(start, true, turning);
+      const turning = start === null && !place && !CALM.matches;
+      if (place) stand();
+      else {
+        start ??= roomiest();
+        best(start, true, turning);
+      }
+      dress();
       apply();
       stage.walls(true);
       stage.draw();
@@ -885,20 +1237,25 @@ export function create3D({ model, title, onDetails, words }) {
       say(words.ready);
       setSpin(turning);
       wake();
-      const tip = $(".tip");
-      tip.textContent = TOUCH ? words.tip.touch + (W > 350 ? words.tip.twoFingers : "") : words.tip.mouse;
-      tip.classList.add("show");
-      clearTimeout(tipT);
-      tipT = setTimeout(() => tip.classList.remove("show"), 7000);
+      hint();
     } catch (e) {
       console.error(e);
       if (!stage.lost) say(words.noStart, true);
     }
   }
+  // Says how to move, until somebody does.
+  function hint() {
+    const tip = $(".tip");
+    touched = false;
+    tip.textContent = standing ? words.tip.room : TOUCH ? words.tip.touch + (W > 350 ? words.tip.twoFingers : "") : words.tip.mouse;
+    tip.classList.add("show");
+    clearTimeout(tipT);
+    tipT = setTimeout(() => tip.classList.remove("show"), 7000);
+  }
   function shut() {
     if (!open) return;
     const id = open;
-    open = null;
+    open = wanted = null;
     cancelAnimationFrame(raf);
     raf = 0;
     hands.clear();
@@ -906,6 +1263,7 @@ export function create3D({ model, title, onDetails, words }) {
     pad.classList.remove("grab");
     clearTimeout(tipT);
     clearTimeout(lostT);
+    clearTimeout(pullT);
     $(".tip").classList.remove("show");
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     box.close();
@@ -915,10 +1273,11 @@ export function create3D({ model, title, onDetails, words }) {
   }
   new ResizeObserver(() => {
     if (!ready()) return;
-    const before = measure();
+    const before = standing ? null : measure();
     size(true);
     bars();
-    if (keepSide) best(keepSide);
+    if (standing) goal.f = cur.f = lensFor(W / H) / closer;
+    else if (keepSide) best(keepSide);
     else refit(before);
     apply();
     stage.draw();
@@ -955,9 +1314,13 @@ export function create3D({ model, title, onDetails, words }) {
     clearTimeout(lostT);
     stage.revive();
     if (!open) return box.dispatchEvent(new CustomEvent("again"));
-    if (!home) return begin(open);
+    if (!home) return prepare(open);
     stage.only(floor);
     stage.spread(cur.gap, cur.lay, axis);
+    if (standing) {
+      stage.soften(floor, stage.lamp);
+      stage.softness = 1;
+    }
     size(true);
     apply();
     stage.walls(true);

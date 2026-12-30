@@ -14,6 +14,7 @@ export const plan: Words["plan"] = {
 
 export const viewer: Words["viewer"] = {
   canvas: "3Dモデル。矢印キーで回転、プラスとマイナスで拡大・縮小、Shiftと矢印で移動します。",
+  canvasInRoom: "3Dモデルの部屋の中。矢印キーで見回し、プラスで拡大、ゼロで家全体を表示します。",
   building: "モデルを作成しています…",
   reloading: "3D表示を再読み込みしています…",
   ready: "3D表示の準備ができました。",
@@ -33,6 +34,9 @@ export const viewer: Words["viewer"] = {
   start: "最初の表示に戻す",
   controls: "操作方法",
   closeControls: "操作方法を閉じる",
+  where: "見る場所",
+  wholeHome: "家全体",
+  chooseRoom: "部屋を選ぶ",
   viewFrom: "見る方向",
   from: "方向",
   fromSide: (side) => `${side}側から見る`,
@@ -56,11 +60,19 @@ export const viewer: Words["viewer"] = {
   floor: (n) => `${n}階`,
   onlyFloor: (n) => `${n}階だけ`,
   tip: {
+    room: "ドラッグで見回せます。",
     touch: "ドラッグで回転、ピンチで拡大・縮小。",
     twoFingers: "2本指で移動。",
     mouse: "ドラッグで回転、スクロールで拡大・縮小、右ドラッグで移動。",
   },
   help: {
+    room: [
+      "部屋の中",
+      [
+        ["ドラッグ", "見回す"],
+        ["縮小", "家全体を見る"],
+      ],
+    ],
     mouse: [
       "マウス",
       [

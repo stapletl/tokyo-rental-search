@@ -30,6 +30,18 @@ html.touring {
   inset: 0;
   background: radial-gradient(90% 75% at 50% 46%, light-dark(#fbf8f3, #3a3e44) 0, light-dark(#ece6db, #24272b) 58%, light-dark(#ddd5c7, #15171a) 100%);
 }
+/* In a room it is as light as behind the photos in the dark theme too, because it shows through the windows. */
+#tour .sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 72vw at 50% 46%, #fbf8f3, #efe9df 60%, #e2dacd);
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+#tour.in .sky::after {
+  opacity: 1;
+}
 #tour .pad {
   position: absolute;
   inset: 0;
@@ -327,7 +339,105 @@ html.touring {
   border-radius: 14px;
   min-width: 52px;
 }
-#tour .storeys[hidden] {
+#tour .storeys[hidden],
+#tour .where[hidden] {
+  display: none;
+}
+/* The switch between a room and the whole home. It stands at the top, and on a phone held upright beside the zoom, near the thumb. */
+#tour .where {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3; /* Its list lies over the other buttons. */
+}
+/* The name of the room and the arrow for the others are one button to look at. */
+#tour .pick {
+  display: flex;
+  min-width: 0;
+  border-radius: 99px;
+}
+#tour .where [data-do="rooms"] {
+  min-width: 34px;
+  padding: 0 8px 0 0;
+  display: grid;
+  place-items: center;
+}
+#tour .where [data-do="rooms"][hidden] {
+  display: none;
+}
+#tour .where [data-do="rooms"] svg {
+  width: 16px;
+  height: 16px;
+}
+#tour .where [data-do="room"]:not(:has(+ [hidden])) {
+  padding-right: 4px;
+}
+#tour .pick button[aria-pressed],
+#tour .pick button[aria-expanded] {
+  background: none;
+  color: inherit;
+}
+#tour .pick:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+#tour.in .pick {
+  background: var(--ink);
+  color: var(--card);
+}
+#tour .pick button {
+  color: inherit;
+}
+#tour .rooms {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 190px;
+  max-height: calc(100vh - 84px);
+  overflow: auto;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 34px #00000038;
+}
+#tour .rooms[hidden] {
+  display: none;
+}
+#tour .rooms,
+#tour .rooms * {
+  touch-action: pan-y;
+}
+#tour .where .rooms button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+#tour .rooms small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+#tour .where .rooms button[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--card);
+}
+#tour.from-room .who {
+  max-width: calc(50vw - var(--where) / 2 - 28px);
+}
+/* In a room nothing stands in front of a wall, and there are no names. */
+#tour.in .deck :is(.kinds, [data-do="names"]) {
+  display: none;
+}
+/* The help is about where one is. The keys work in both places. */
+#tour:not(.in) .h-room,
+#tour.in :is(.h-mouse, .h-touch, .h-walls) {
   display: none;
 }
 #tour .tip {
@@ -560,6 +670,40 @@ html.touring {
     left: 2px;
     bottom: calc(100% + 8px);
   }
+  /* The switch stands where the button for the start view is without it, as it does the same. The names move down, beside the walls. */
+  #tour .where {
+    top: auto;
+    left: 12px;
+    bottom: var(--deck);
+    translate: none;
+    max-width: calc(100% - 126px);
+  }
+  #tour .where [data-do="room"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tour .where [data-do="whole"] {
+    flex: none;
+  }
+  /* The list opens upwards, over the room. */
+  #tour .rooms {
+    top: auto;
+    bottom: calc(100% + 8px);
+    max-height: calc(100vh - 230px);
+  }
+  #tour.from-room .who {
+    max-width: none;
+  }
+  #tour.from-room :is(.home3, .kinds > span) {
+    display: none;
+  }
+  #tour.from-room .deck .seg:last-child {
+    position: static;
+  }
+  /* A small screen should show the room, and the switch leads out of it. */
+  #tour.in .sides {
+    display: none;
+  }
   #tour .zoom {
     display: flex;
   }
@@ -597,6 +741,10 @@ html.touring {
     min-width: 40px;
     font-size: 14px;
   }
+  #tour .where button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
 }
 @media (max-height: 480px) {
   #tour .deck {
@@ -617,6 +765,15 @@ html.touring {
   }
   #tour .bar3 {
     padding-top: 8px;
+  }
+  #tour .where {
+    top: calc(8px + env(safe-area-inset-top));
+  }
+  #tour .rooms {
+    max-height: calc(100vh - 70px);
+  }
+  #tour .where .rooms button {
+    min-height: 38px;
   }
   #tour .side {
     top: calc(50% + 4px);

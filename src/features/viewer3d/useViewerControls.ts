@@ -5,7 +5,7 @@ import { furnitureNote, layoutName } from "~/features/listings/describe.ts";
 import type { Lang } from "~/i18n/index.ts";
 import { useCloseOnBack } from "~/ui/backButton.ts";
 import { toast } from "~/ui/toast.ts";
-import { useNo3D, Viewer } from "./viewer.ts";
+import { type From, useNo3D, Viewer } from "./viewer.ts";
 
 /** The 3D view for the page: opens it from a button, and tells the details window when pictures can be drawn. */
 export function useViewerControls(catalogue: Catalogue, lang: Lang, details: string | null, openHome: (id: string) => void) {
@@ -50,12 +50,12 @@ export function useViewerControls(catalogue: Catalogue, lang: Lang, details: str
   }, [catalogue]);
 
   const tour = useCallback(
-    async (id: string, side: string | undefined, button: HTMLElement) => {
+    async (id: string, from: From, button: HTMLElement) => {
       const mine = ++asked.current;
       const wanted = () => mine === asked.current;
       button.setAttribute("aria-busy", "true");
       try {
-        const view = await viewer().show(id, side, wanted, () => {
+        const view = await viewer().show(id, from, wanted, () => {
           // At once, or a quick Back would go to this window, which is already gone.
           flushSync(() => setClose(null));
         });
