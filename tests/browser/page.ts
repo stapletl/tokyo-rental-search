@@ -47,8 +47,9 @@ export async function open(page: Page, address = "/") {
   await page.goto(address);
   await ready(page);
 }
-export async function ready(page: Page, of = "#q") {
-  await page.waitForFunction((of) => Object.keys(document.querySelector(of) ?? {}).some((k) => k.startsWith("__reactProps")), of);
+/** Of two presses before this, the page would only do the last. After a link, name something that the page before didn't have. */
+export async function ready(page: Page, of = "#gear") {
+  await page.waitForFunction((of) => !window.early && Object.keys(document.querySelector(of) ?? {}).some((k) => k.startsWith("__reactProps")), of);
 }
 export const mapReady = (page: Page) => page.locator("#map.ready").waitFor();
 export const searchFor = (args: SearchArgs) => `/search?${new URLSearchParams(Object.entries(args).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]))}`;

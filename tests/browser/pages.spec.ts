@@ -1,6 +1,6 @@
 // The pages beside the search: the staff page and the About page.
 import type { Page } from "@playwright/test";
-import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, PHONE, press, searchFor, switchLanguage, test } from "./page.ts";
+import { expect, LAPTOP, leftoverEnglish, named, noSidewaysScroll, onDevice, open, PHONE, press, ready, searchFor, switchLanguage, test } from "./page.ts";
 
 // Chat apps read the page as it is sent and run no scripts.
 for (const [address, title, picture] of [
@@ -76,7 +76,7 @@ for (const size of [LAPTOP, PHONE])
     };
 
     test("a chat on the staff page goes on where it is, for real, and asks a person before it acts", async ({ page }) => {
-      await page.goto("/staff#client");
+      await open(page, "/staff#client");
       const app = page.locator(".chatapp");
       const send = app.locator("[data-send]");
       await expect(app.locator(".found svg")).toHaveCount(3);
@@ -117,7 +117,7 @@ for (const size of [LAPTOP, PHONE])
       await expect(last.locator("pre", { hasText: "create_event" })).toBeVisible();
       await noSidewaysScroll(page);
 
-      const open = async (id: string, name: string) => {
+      const chat = async (id: string, name: string) => {
         await sidebar(page);
         await press(app.locator(`[data-scene=${id}]`), size);
         await expect(app.locator(".chatname")).toContainText(name);
@@ -131,21 +131,21 @@ for (const size of [LAPTOP, PHONE])
         return widths.map((width) => Math.round((width / Math.max(...widths)) * 120));
       };
       // Photos that come with a message stand above it, next to each other.
-      await open("ad", "Put a new home online");
+      await chat("ad", "Put a new home online");
       const photos = app.locator(".photos img");
       await expect(photos).toHaveCount(3);
       await expect.poll(() => photos.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
       const boxes = await photos.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, width }) => [Math.round(top), Math.round(width)]));
       expect(new Set(boxes.map(String)).size).toBe(1);
       await noSidewaysScroll(page);
-      await open("guide", "Write the next guide");
+      await chat("guide", "Write the next guide");
       expect(await bars(0, 5)).toEqual([47, 54, 64, 86, 120]);
       // An email is shown as readers would get it, and nothing in it is wider than its sheet.
       for (const [id, name, inside] of [
         ["weekly", "Fill the weekly email", 3],
         ["fourHomes", "Email four homes", 4],
       ] as const) {
-        await open(id, name);
+        await chat(id, name);
         await press(send, size);
         await press(send, size);
         const mail = app.locator(".mail");
@@ -156,7 +156,7 @@ for (const size of [LAPTOP, PHONE])
         await press(app.locator(".yes"), size);
         await expect(app.locator(".done")).toBeInViewport();
       }
-      await open("report", "See what brings clients");
+      await chat("report", "See what brings clients");
       await press(send, size);
       expect([await bars(0), await bars(1)]).toEqual([
         [120, 80, 40, 32],
@@ -167,7 +167,7 @@ for (const size of [LAPTOP, PHONE])
       await expect(app.locator(".done")).toHaveText("OK, I won't.");
       await noSidewaysScroll(page);
       // Each chat is as it was left, until it is started again.
-      await open("client", "Get ready for a client");
+      await chat("client", "Get ready for a client");
       await expect(app.locator(".message")).toHaveCount(3);
       await expect(app.locator(".done")).toContainText("The time is blocked in Aiko's calendar.");
       await press(send, size);
@@ -212,7 +212,7 @@ for (const size of [LAPTOP, PHONE])
       });
 
     test("on the staff page one account stays signed in, and the others see what their role may", async ({ page }) => {
-      await page.goto("/staff");
+      await open(page, "/staff");
       const user = page.locator(".user");
       const groups = page.locator(".side .folder");
       // On a phone a dot on the button leads to the account, which is behind it.
@@ -260,7 +260,7 @@ for (const size of [LAPTOP, PHONE])
     });
 
     test("projects and the search work in the window on the staff page", async ({ page }) => {
-      await page.goto("/staff");
+      await open(page, "/staff");
       const name = page.locator(".chatname");
       await sidebar(page);
       await press(page.locator("[data-project=marketing]"), size);
@@ -310,7 +310,7 @@ for (const size of [LAPTOP, PHONE])
         }, ends);
       const button = page.locator(".chatname .share");
       const copied = page.locator("#toast");
-      await page.goto("/ja/staff?from=somewhere");
+      await open(page, "/ja/staff?from=somewhere");
       const address = new URL("/ja/staff", page.url()).href;
       for (const ends of [undefined, "AbortError"]) {
         await menu(ends);
@@ -344,7 +344,7 @@ for (const size of [LAPTOP, PHONE])
     if (size.touch)
       test("the sidebar on the staff page covers the chat, until something is chosen in it", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await page.goto("/staff");
+        await open(page, "/staff");
         const fold = page.locator(".fold");
         const side = page.locator(".side");
         await expect(side).toBeHidden();
@@ -386,7 +386,7 @@ for (const size of [LAPTOP, PHONE])
     else
       test("the sidebar on the staff page folds away, and the arrows go back and forward", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await page.goto("/staff");
+        await open(page, "/staff");
         const name = page.locator(".chatname b");
         const side = page.locator(".side");
         // On its way the chat pushes the sidebar out: they never lie over each other, nor does the name over the buttons.
@@ -467,7 +467,7 @@ for (const size of [LAPTOP, PHONE])
     });
 
     test("both pages in Japanese have no English left, and link to each other", async ({ page }) => {
-      await page.goto("/ja/about");
+      await open(page, "/ja/about");
       await expect(page).toHaveTitle(/^このデモについて/);
       // The small print was once squeezed by a rule for the cards.
       await page.locator(".print summary").evaluate((e: HTMLElement) => e.click());
@@ -482,6 +482,7 @@ for (const size of [LAPTOP, PHONE])
       }
       await noSidewaysScroll(page);
       await press(page.locator("footer a[href='/ja/staff']"), size);
+      await ready(page, "[data-send]");
       const clean = async () => {
         await noSidewaysScroll(page);
         expect(await leftoverEnglish(page)).toEqual([]);

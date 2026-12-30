@@ -1,4 +1,4 @@
-import { type FormEvent, type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type ChangeEvent, type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Listing } from "~/domain/engine/index.ts";
 import type { Catalogue } from "~/features/data/catalogue.ts";
 import { layoutName } from "~/features/listings/describe.ts";
@@ -9,6 +9,7 @@ import { type Results, waysTo } from "~/features/search/results.ts";
 import { useSearch, useWords } from "~/features/search/SearchContext.tsx";
 import type { Lang } from "~/i18n/index.ts";
 import { useCloseOnBack } from "~/ui/backButton.ts";
+import { showHeld } from "~/ui/early.ts";
 import { CloseIcon, ExpandIcon, FitIcon, MapCrossIcon, MinusIcon, PencilIcon, PlusIcon, SearchIcon } from "~/ui/icons.tsx";
 import { isTouch } from "~/ui/motion.ts";
 import { toast } from "~/ui/toast.ts";
@@ -102,6 +103,8 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
   const moved = useRef(0);
 
   const starting = useRef<Promise<MapHandle> | null>(null);
+  /** Whether the map answers its own buttons by now. */
+  const there = useRef(false);
   /** Loads the map the first time, with the homes of now on it. */
   const start = useCallback(() => {
     const now = () => latest.current;
@@ -133,6 +136,7 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
           },
         },
       })) as MapHandle;
+      there.current = true;
       made.update(placesOf(now().results, now().state.pinned), true, false);
       moved.current = now().state.moves;
       setHandle(made);
@@ -162,6 +166,27 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
     [start, words],
   );
   const openFull = () => withMap((map) => map.setFull(true));
+
+  /**
+   * What was pressed or chosen before the map was there, the last of it only. The buttons take `onClickCapture`, because with `onClick`
+   * React sets their `onclick` to nothing whenever it draws them again, and that is where map.js listens.
+   */
+  const early = useRef<{ act(): void; calm(): void } | null>(null);
+  function hold(control: Animatable, act: () => void) {
+    if (there.current) return;
+    early.current?.calm();
+    const held = { act, calm: showHeld(control) };
+    early.current = held;
+    withMap(() => early.current === held && act()).finally(held.calm);
+  }
+  const pressEarly = ({ currentTarget: button }: MouseEvent<HTMLButtonElement>) => hold(button, () => button.click());
+  const chooseEarly = ({ currentTarget: menu }: ChangeEvent<HTMLSelectElement>) => {
+    const { value } = menu;
+    hold(menu, () => {
+      menu.value = value;
+      menu.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  };
 
   useImperativeHandle(
     map,
@@ -227,21 +252,21 @@ export function MapPanel({ map, onFull }: { map: RefObject<MapControls | null>; 
         <button type="button" id="m-open" aria-label={words.fullScreenMap} title={words.fullScreen} onClick={openFull}>
           <ExpandIcon />
         </button>
-        <button type="button" id="m-in" aria-label={words.zoomIn} title={words.zoomIn}>
+        <button type="button" id="m-in" aria-label={words.zoomIn} title={words.zoomIn} onClickCapture={pressEarly}>
           <PlusIcon />
         </button>
-        <button type="button" id="m-out" aria-label={words.zoomOut} title={words.zoomOut}>
+        <button type="button" id="m-out" aria-label={words.zoomOut} title={words.zoomOut} onClickCapture={pressEarly}>
           <MinusIcon />
         </button>
-        <button type="button" id="m-fit" aria-label={words.fit} title={words.fit}>
+        <button type="button" id="m-fit" aria-label={words.fit} title={words.fit} onClickCapture={pressEarly}>
           <FitIcon />
         </button>
-        <button type="button" id="m-draw" aria-label={words.draw} title={words.draw} aria-pressed="false">
+        <button type="button" id="m-draw" aria-label={words.draw} title={words.draw} aria-pressed="false" onClickCapture={pressEarly}>
           <PencilIcon />
         </button>
       </div>
       <div className="m-left">
-        <select id="m-shade" aria-label={words.shadeBy}>
+        <select id="m-shade" aria-label={words.shadeBy} onChange={chooseEarly}>
           <option value="none">{words.shades.none}</option>
           <option value="travel">{words.shades.travel}</option>
           <option value="price">{words.shades.price}</option>

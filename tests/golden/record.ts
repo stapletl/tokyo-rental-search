@@ -8,6 +8,11 @@
 // newest listings were added. The tests take the new details out of the homes first, and every answer was the same.
 // So were 680 homes in plans.json and 71 in houses.json, when 13 floor plans got a wider toilet room. The other homes came out the same.
 // So were 309 homes in plans.json and 29 in houses.json, when no door was allowed to hit the furniture any more. The other homes came out the same.
+// So was all of houses.json, when round shapes got as many sides as their size needs (`sides` in mesh.js) and the teapot, cups, bowls and taps a better
+// form. In all 1,500 homes the rest stayed as it was but for the edge of the bath water: the walls, the blocks that shade and where each piece stands.
+// They were recorded once more when faults in single pieces were put right: the car's window posts and lights, the sun in some pictures, the fan of the
+// outdoor unit, the small fridge, the office chair, the futon, the shoes, the scroll, the paper rolls, the throw on the sofa, and the rings on plates and
+// cooktops, which had been drawn as solid discs. In all 1,500 homes the walls, the blocks that shade and the outer size stayed the same.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
